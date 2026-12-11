@@ -11,7 +11,7 @@ from sqlalchemy.orm import aliased, load_only
 from . import demo
 from .database import (
     DB, Audit, Commit, Component, Dependency, Impact, Incident, Job, LogRecord, LogUpload,
-    Report, Repository, Session, Snapshot, SourceFile, User, iso, uid, utcnow,
+    Repository, Session, Snapshot, SourceFile, User, iso, uid, utcnow,
 )
 from .engines import impacttrace, incidentbrain, repomind
 from .security.inputs import redact

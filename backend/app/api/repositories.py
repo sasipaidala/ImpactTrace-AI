@@ -35,7 +35,7 @@ def upload(db, user, request, data):
     name = clean_filename(data["filename"])
     if not name.lower().endswith(".zip"):
         fail(422, "Select a .zip archive containing Python source files.")
-    if repo_id := data.get("repo_id"):
+    if data.get("repo_id"):
         repo = owner(db, user, string(data, "repo_id", 32))
         if repo.origin != "upload":
             fail(422, "Upload a new revision for a ZIP repository.")
