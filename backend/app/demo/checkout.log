@@ -1,0 +1,19 @@
+2026-12-10T08:35:00Z INFO Checkout revision activated
+2026-12-10T08:38:12Z ERROR Request failed request_id=demo-104
+Traceback (most recent call last):
+  File "/srv/store/api.py", line 12, in post_checkout
+    return checkout(cart["items"], cart.get("discount", 0))
+  File "/srv/store/services.py", line 7, in checkout
+    amount = price(items, discount)
+  File "/srv/store/pricing.py", line 8, in discounted_total
+    return subtotal // int(discount)
+ZeroDivisionError: integer division or modulo by zero
+2026-12-10T08:38:13Z INFO: 127.0.0.1 - "POST /checkout HTTP/1.1" 500
+2026-12-10T08:39:41Z ERROR Request failed request_id=demo-105
+Traceback (most recent call last):
+  File "/srv/store/services.py", line 7, in checkout
+    amount = price(items, discount)
+  File "/srv/store/pricing.py", line 8, in discounted_total
+    return subtotal // int(discount)
+ZeroDivisionError: integer division or modulo by zero
+2026-12-10T08:40:00Z INFO: 127.0.0.1 - "GET /orders/17 HTTP/1.1" 200

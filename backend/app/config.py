@@ -1,0 +1,73 @@
+import os
+import re
+import secrets
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
+
+def sqlalchemy_url(value):
+    if value.startswith(("postgresql://", "postgres://")):
+        return "postgresql+psycopg://" + value.split("://", 1)[1]
+    return value
+
+
+PRODUCTION = os.getenv("APP_ENV") == "production"
+DATABASE_URL = sqlalchemy_url(os.getenv("DATABASE_URL") or "sqlite:///./impacttrace.db")
+DIRECT_DATABASE_URL = sqlalchemy_url(os.getenv("DIRECT_DATABASE_URL") or "")
+JWT_SECRET = os.getenv("JWT_SECRET_KEY") or ("" if PRODUCTION else secrets.token_urlsafe(48))
+PAGES_PROXY_SECRET = os.getenv("PAGES_PROXY_SECRET", "")
+REGISTRATION_MODE = os.getenv("REGISTRATION_MODE", "disabled" if PRODUCTION else "open")
+if REGISTRATION_MODE not in {"open", "disabled"}:
+    raise RuntimeError("REGISTRATION_MODE must be open or disabled.")
+
+
+def production_database(url):
+    try:
+        parts = urlsplit(url)
+        sslmode = parse_qs(parts.query).get("sslmode", [])
+        return parts.scheme == "postgresql+psycopg" and bool(parts.hostname) and sslmode in (
+            ["require"], ["verify-ca"], ["verify-full"],
+        )
+    except ValueError:
+        return False
+
+
+if PRODUCTION and (len(JWT_SECRET) < 32 or not production_database(DATABASE_URL)):
+    raise RuntimeError("Production requires PostgreSQL with TLS and a JWT secret of at least 32 characters.")
+if PRODUCTION and (PAGES_PROXY_SECRET == JWT_SECRET or not re.fullmatch(r"[A-Za-z0-9_-]{43,128}", PAGES_PROXY_SECRET)):
+    raise RuntimeError("Production requires a separate, randomly generated Pages proxy secret.")
+ORIGINS = tuple(
+    item.strip().rstrip("/")
+    for item in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if item.strip()
+)
+def valid_origin(origin):
+    try:
+        parts = urlsplit(origin)
+        return (parts.scheme in ({"https"} if PRODUCTION else {"https", "http"})
+                and bool(parts.hostname) and parts.port != 0 and not parts.username and not parts.password
+                and not any(char in origin for char in "*?#\\") and not parts.path
+                and all(32 < ord(char) < 127 for char in origin))
+    except ValueError:
+        return False
+
+
+if not ORIGINS or not all(valid_origin(origin) for origin in ORIGINS):
+    raise RuntimeError("Set explicit trusted browser origins.")
+
+MAX_FILES = int(os.getenv("MAX_REPOSITORY_FILES", "300"))
+MAX_UPLOAD = int(os.getenv("MAX_UPLOAD_SIZE", str(25 * 1024 * 1024)))
+MAX_LOG = int(os.getenv("MAX_LOG_SIZE", str(10 * 1024 * 1024)))
+DEMO = os.getenv("ENABLE_DEMO_MODE", "true").lower() == "true"
+MAX_DEMO_ACCOUNTS = int(os.getenv("MAX_DEMO_ACCOUNTS", "24" if PRODUCTION else "120"))
+if not 1 <= MAX_DEMO_ACCOUNTS <= 120:
+    raise RuntimeError("MAX_DEMO_ACCOUNTS must be between 1 and 120.")
+AI = os.getenv("ENABLE_AI", "false").lower() == "true"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.7-flash").strip()
+GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite").strip()
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()

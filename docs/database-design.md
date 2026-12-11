@@ -1,0 +1,25 @@
+# Database design
+
+Repository ownership is enforced through the user, repository and snapshot chain. The account role supports developer and administrator privileges. A repository owns immutable revision-and-branch snapshots. Each snapshot owns its files and outputs.
+
+```mermaid
+erDiagram
+    USERS ||--o{ SESSIONS : owns
+    USERS ||--o{ REPOSITORIES : owns
+    USERS ||--o{ AUDIT_LOGS : records
+    REPOSITORIES ||--o{ REPOSITORY_SNAPSHOTS : versions
+    REPOSITORIES ||--o{ COMMITS : records
+    REPOSITORIES ||--o{ ANALYSIS_JOBS : queues
+    REPOSITORY_SNAPSHOTS ||--o{ SOURCE_FILES : contains
+    REPOSITORY_SNAPSHOTS ||--o{ SOFTWARE_COMPONENTS : identifies
+    REPOSITORY_SNAPSHOTS ||--o{ DEPENDENCY_EDGES : links
+    REPOSITORY_SNAPSHOTS ||--o{ IMPACT_ANALYSES : scopes
+    REPOSITORY_SNAPSHOTS ||--o{ INCIDENTS : scopes
+    REPOSITORY_SNAPSHOTS ||--o{ LOG_METADATA : accepts
+    LOG_METADATA ||--o{ INCIDENT_EVENTS : groups
+    REPOSITORY_SNAPSHOTS ||--o{ REPORTS : scopes
+```
+
+Unique constraints identify snapshots by repository, revision and branch, files by snapshot and path, and named symbols by snapshot and qualified name. Session refresh tokens are stored as hashes. The user preferences, redacted structured event fields and immutable analysis evidence use JSON payloads. Incident fingerprints are unique per snapshot. Versioned SQLAlchemy rows and database cascades support transactional cleanup when a repository or demo user expires.
+
+The tool groups roles, preferences, impacted-component paths and incident-correlation details into the records that own them. Foreign keys and indexes cover resources that need independent ownership, lookup or cleanup.

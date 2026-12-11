@@ -1,0 +1,103 @@
+{
+  "revision": "8c3c67f0",
+  "focus": "store.pricing.discounted_total",
+  "nodes": [
+    {
+      "id": "store.api.post_checkout",
+      "label": "post_checkout",
+      "kind": "function",
+      "path": "store/api.py",
+      "line": 9,
+      "end": 12,
+      "module": "store.api"
+    },
+    {
+      "id": "store.auth.verify_session",
+      "label": "verify_session",
+      "kind": "function",
+      "path": "store/auth.py",
+      "line": 4,
+      "end": 8,
+      "module": "store.auth"
+    },
+    {
+      "id": "store.pricing.discounted_total",
+      "label": "discounted_total",
+      "kind": "function",
+      "path": "store/pricing.py",
+      "line": 4,
+      "end": 8,
+      "module": "store.pricing"
+    },
+    {
+      "id": "store.services.checkout",
+      "label": "checkout",
+      "kind": "function",
+      "path": "store/services.py",
+      "line": 6,
+      "end": 8,
+      "module": "store.services"
+    },
+    {
+      "id": "store.validation.validate_discount",
+      "label": "validate_discount",
+      "kind": "function",
+      "path": "store/validation.py",
+      "line": 5,
+      "end": 8,
+      "module": "store.validation"
+    }
+  ],
+  "edges": [
+    {
+      "source": "store.api.post_checkout",
+      "target": "store.auth.verify_session",
+      "kind": "calls",
+      "line": 11,
+      "path": "store/api.py",
+      "certainty": "static"
+    },
+    {
+      "source": "store.api.post_checkout",
+      "target": "store.services.checkout",
+      "kind": "service",
+      "line": 12,
+      "path": "store/api.py",
+      "certainty": "static"
+    },
+    {
+      "source": "store.pricing.discounted_total",
+      "target": "store.validation.validate_discount",
+      "kind": "calls",
+      "line": 6,
+      "path": "store/pricing.py",
+      "certainty": "static"
+    },
+    {
+      "source": "store.services.checkout",
+      "target": "store.pricing.discounted_total",
+      "kind": "calls",
+      "line": 7,
+      "path": "store/services.py",
+      "certainty": "static"
+    }
+  ],
+  "impact": {
+    "affected": 5,
+    "visible": [
+      "store.pricing.discounted_total",
+      "store.services.checkout",
+      "store.api.post_checkout"
+    ]
+  },
+  "trace": {
+    "visible": [
+      "store.api.post_checkout",
+      "store.services.checkout",
+      "store.pricing.discounted_total"
+    ],
+    "exception": "ZeroDivisionError",
+    "line": 8,
+    "path": "store/pricing.py"
+  }
+}

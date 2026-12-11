@@ -1,0 +1,103 @@
+name: Verify ImpactTrace AI
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      APP_ENV: development
+      ENABLE_AI: "false"
+      REGISTRATION_MODE: open
+      DATABASE_URL: sqlite:///./ci-migration.db
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+      - name: Install and verify the exact Linux runtime
+        id: runtime
+        run: |
+          python -m venv "$RUNNER_TEMP/runtime"
+          runtime="$RUNNER_TEMP/runtime/bin/python"
+          "$runtime" -m pip install --require-hashes --only-binary=:all: -r requirements-linux.lock
+          "$runtime" -m pip check
+          "$runtime" -m pip freeze | tee "$RUNNER_TEMP/runtime-freeze.txt"
+          "$runtime" -c "from psycopg import pq; assert pq.__impl__ == 'binary'; from app.main import app; assert app.title == 'ImpactTrace AI'"
+          "$runtime" -m alembic upgrade head
+          "$runtime" -m alembic check
+          "$runtime" -m alembic current
+      - name: Audit only the production runtime
+        run: |
+          python -m venv "$RUNNER_TEMP/auditor"
+          auditor="$RUNNER_TEMP/auditor/bin/python"
+          "$auditor" -m pip install 'pip-audit==2.10.1'
+          "$auditor" -m pip_audit --strict --no-deps --disable-pip -r "$RUNNER_TEMP/runtime-freeze.txt"
+      - name: Backend lint and tests
+        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
+        run: |
+          python -m venv "$RUNNER_TEMP/backend-checks"
+          checks="$RUNNER_TEMP/backend-checks/bin/python"
+          "$checks" -m pip install -c "$RUNNER_TEMP/runtime-freeze.txt" -r requirements-dev.txt -r requirements-test.txt
+          "$checks" -m pip check
+          "$checks" -m ruff check app tests scripts alembic check_integrations.py
+          "$checks" -m pytest -q
+
+  browser-and-publication:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install preview backend
+        run: |
+          python -m venv "$RUNNER_TEMP/preview"
+          "$RUNNER_TEMP/preview/bin/python" -m pip install --require-hashes --only-binary=:all: -r backend/requirements-linux.lock
+      - name: Install, audit, and build the frontend
+        working-directory: frontend
+        run: |
+          npm ci --no-audit
+          npm audit --audit-level=low
+          npm audit --omit=dev --audit-level=low
+          npm test
+          npm run typecheck
+          npm run lint
+          npm run build
+          npx --no-install playwright install --with-deps chromium
+      - name: Full Chromium regression against isolated preview databases
+        working-directory: backend
+        run: '"$RUNNER_TEMP/preview/bin/python" -m scripts.verify_chromium --workers 2'
+      - name: Build the restricted portfolio frontend
+        working-directory: frontend
+        env:
+          VITE_REGISTRATION_MODE: disabled
+        run: npm run build
+      - name: Verify closed signup, demo, and deep links in Chromium
+        working-directory: backend
+        run: '"$RUNNER_TEMP/preview/bin/python" -m scripts.verify_chromium --release'
+      - name: Scan Git index and production assets for credentials
+        run: python backend/scripts/check_publication.py --build frontend/dist

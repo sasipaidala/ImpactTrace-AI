@@ -1,0 +1,18 @@
+# Security and data handling
+
+| Boundary | Implementation |
+| --- | --- |
+| Uploaded source | Validate an in-memory ZIP without extracting paths. Reject unsafe entries, symlinks, encryption and oversized archives. Parse Python as text. |
+| Outbound repository reads | Accept canonical GitHub repository URLs. Use an anonymous request or the caller's per-request token. The API never uses the operator diagnostic token. Archive redirects must match the exact repository and immutable commit. |
+| User isolation | Validate the session and apply user ownership to repository, snapshot, job, incident and report queries. Demo accounts and data expire. |
+| Credentials | Use Argon2 in production and scrypt in the offline local fallback. Access tokens expire after ten minutes. Refresh values are hashed, rotated and delivered through an HttpOnly cookie. |
+| Browser trust | Origin checks protect cookie-authenticated mutations. Pages proxies API calls at the same origin and serves a restrictive content-security policy. |
+| Logs and reports | Redact common credentials, connection strings, tokens and email addresses prior to storage or export. CSV export neutralizes formula-prefixed cells. |
+| AI | Eligible repositories require explicit opt-in for each request. Gemini receives a fixed topic, temporary evidence IDs and allowlisted numeric or Boolean facts and types. Requested evidence is selected locally from the question. Source code, source paths, log text, questions and credentials stay out of the prompt. The application renders only validated references and recorded evidence. Private repositories and ZIP imports use Local evidence. |
+| Service cost | Bound source files, upload size, graph nodes, graph edges, API traffic, pending jobs and concurrent heavy work. Add per-snapshot limits for saved analysis and reports and cap active demo accounts. |
+
+Treat all analyzed source, log messages, diff text and provider responses as untrusted. Avoid storing code or logs about systems without permission. Automated masking covers known patterns and can miss provider-specific or free-form secrets. Repository snapshots retain bounded source to support code exploration. Account owners can delete a connected repository and its associated data.
+
+Production requires HTTPS, explicitly configured trusted origins and a TLS-enabled PostgreSQL connection. Deploy with a single API worker. Multiple replicas need shared limits and a separate durable queue. Administrator elevation is a trusted database operation. Registration creates developer accounts only.
+
+See the [application audit](security-audit.md) for verification and residual risks and the [threat model](threat-model.md) for role and object boundaries.

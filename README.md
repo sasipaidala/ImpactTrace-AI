@@ -1,0 +1,115 @@
+# ImpactTrace AI
+
+ImpactTrace AI links Python repository architecture, code changes and production incident evidence to an immutable revision. It helps an engineer answer what a function depends on, what a proposed change could affect, and which source locations an error actually points to.
+
+| Engine | Reads | Produces |
+| --- | --- | --- |
+| RepoMind | Python files from an authorized GitHub or ZIP snapshot | Qualified symbols, directed dependencies, route and model hints, and circular paths |
+| ImpactTrace | A component, proposed edit, unified diff or pinned Git revisions | Direct and indirect dependents, dependency paths, and a transparent risk score |
+| IncidentBrain | Uploaded logs and supplied deployment events | Grouped errors, UTC timeline and source-linked candidate causes |
+
+RepoMind parses Python source with the standard-library AST and builds qualified-symbol, module and dependency relationships using NetworkX. ImpactTrace follows dependency paths from a proposed change against the selected snapshot. IncidentBrain correlates redacted logs and traceback locations with that revision. Static analysis supports investigation and leaves runtime behavior for independent verification.
+
+The frontend uses React, TypeScript, Vite, React Flow, Monaco, Recharts and Motion. FastAPI and SQLAlchemy run with SQLite locally and PostgreSQL in the proposed hosted setup. Browser requests use a same-origin Pages Function in that setup. App sessions are revocable, refresh cookies are scoped to auth routes, repository access is owner-scoped, and analyses are bounded. The Engineering Assistant uses **Local evidence**. Gemini generation is disabled.
+
+![ImpactTrace AI landing page with synthetic checkout-service evidence](docs/screenshots/phase6/landing-desktop-dark.png)
+
+[Architecture and minimap](docs/screenshots/phase6/architecture-desktop-dark.png) · [Dependency Explorer](docs/screenshots/phase6/dependency-minimap-after.png) · [Monaco source navigation](docs/screenshots/phase6/code-desktop-dark.png) · [IncidentBrain](docs/screenshots/phase6/incidentbrain-desktop-dark.png)
+
+## Local startup on Windows
+
+Install Python 3.13 and Node.js 22.12 or newer. Use two PowerShell terminals from the project root.
+
+**Terminal 1 — API**
+
+```powershell
+cd backend
+py -3.13 -m venv .venv-clean
+.\.venv-clean\Scripts\python.exe -m pip install -r requirements.txt
+$env:APP_ENV = 'development'
+$env:DATABASE_URL = 'sqlite:///./impacttrace.db'
+$env:ENABLE_AI = 'false'
+.\.venv-clean\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+**Terminal 2 — UI**
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The API health check is [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health). FastAPI serves [OpenAPI documentation](http://127.0.0.1:8000/docs) in development.
+
+If the Windows launcher lacks the registration for Python 3.13, replace the first `py -3.13` command with your Python 3.13 executable. The frontend and API must use different ports. Use `npm.cmd` when PowerShell restricts `npm.ps1`.
+
+Check that `backend/.venv-clean/pyvenv.cfg` says `include-system-site-packages = false`. The original workspace environment inherited workstation packages. See the [clean-runtime audit procedure](docs/security-audit.md#clean-runtime-advisory-commands) for testing and auditing in isolation.
+
+### Same-origin local preview
+
+After `npm.cmd ci` and `npm.cmd run build` in `frontend`, start this from `backend` in the development environment.
+
+```powershell
+$env:ALLOWED_ORIGINS = 'http://127.0.0.1:8765'
+$env:APP_ENV = 'development'
+$env:DATABASE_URL = 'sqlite:///./impacttrace-preview.db'
+$env:ENABLE_AI = 'false'
+.\.venv-clean\Scripts\python.exe -m uvicorn app.preview:app --host 127.0.0.1 --port 8765
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Reloading the application requires the same host and port so cookies remain scoped correctly.
+
+## Demo workflow
+
+1. Select **Explore live demo**. The demo uses the same analysis and persistence code as the developer workspace.
+2. Open **Architecture** and select `store.pricing`. Its source code, relationships and revision identify the evidence.
+3. Open **What-if simulator**, choose `store/pricing.py`, and select **Try sample fix**. Run the analysis and inspect the affected checkout function and API.
+4. Open **Log explorer** and upload [checkout.log](backend/app/demo/checkout.log). Add an optional deployment timestamp of `2026-12-10 08:35 UTC`.
+5. Inspect **ZeroDivisionError** in **Incidents**. Review its traceback frames, affected checkout path, and overlapping example commit.
+6. Select **Incident report**, generate it, and download the PDF.
+
+The demo fixture and history are synthetic. Demo accounts expire after eight hours. Production repository imports and incident uploads use the analysis engines on authorized input.
+
+## Tests
+
+The latest local release run passed 77 backend tests, 12 frontend unit tests, 29 Chromium scenarios and a separate closed-signup smoke test. TypeScript, ESLint and the production build passed. The initial production JavaScript and preloaded runtime total 250,817 bytes. [Release verification](docs/release-verification.md)
+
+```powershell
+# From backend
+.\.venv-clean\Scripts\python.exe -m pip install -r requirements-dev.txt -r requirements-test.txt
+.\.venv-clean\Scripts\python.exe -m pytest -q
+.\.venv-clean\Scripts\python.exe -m ruff check app tests scripts alembic check_integrations.py
+
+# From frontend
+npm.cmd test
+npm.cmd run lint
+npm.cmd run build
+```
+
+Optional browser tests can use the Vite and API servers or the same-origin bundled preview. Use an isolated SQLite database with external AI disabled for the demo suite.
+
+```powershell
+# From frontend, after npm.cmd ci
+npx.cmd playwright install chromium
+npx.cmd playwright test
+```
+
+For reproducible browser runs, build the frontend and run `python -m scripts.verify_chromium` from `backend`. The runner starts a fresh SQLite preview per spec. The release report records current tests, advisory checks and bundle measurements. Route splitting keeps the editor, charting and workspace code deferred from the initial entry. [Release verification](docs/release-verification.md) · [Local performance measurements](docs/performance.md)
+
+## Deployment and configuration
+
+The intended deployment uses Cloudflare Pages with a same-origin API proxy, a Free Render web service and Neon PostgreSQL. The first release proposes closed public registration, existing authorized logins and the public demo. Hosted verification and a portfolio URL remain pending. [Deployment guide](docs/deployment.md) · [Release checklist](docs/release-checklist.md)
+
+- [System architecture](docs/architecture.md)
+- [Database design](docs/database-design.md)
+- [Analysis methodology](docs/analysis-methodology.md)
+- [API guide](docs/api-documentation.md)
+- [Security and data handling](docs/security.md)
+- [Phase 9 security audit and advisory status](docs/security-audit.md)
+- [Threat model and API authorization matrix](docs/threat-model.md)
+- [User guide](docs/user-guide.md)
+- [Known limitations](docs/limitations.md)
+- [Phase 8 live verification and remaining provider limitations](docs/live-provider-verification.md)
+
+See [environment settings](.env.example) for configuration names. Keep credentials in environment settings or an ignored root `.env`.

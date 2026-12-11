@@ -1,0 +1,9 @@
+--- a/store/pricing.py
++++ b/store/pricing.py
+@@ -5,4 +5,4 @@
+     subtotal = sum(items)
+     discount = validate_discount(discount)
+-    # Fixture defect for the incident: fractional values are used as integers.
+-    return subtotal // int(discount)
++    # Discounts are fractions of the monetary subtotal.
++    return round(subtotal * (1 - discount))

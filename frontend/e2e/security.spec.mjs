@@ -1,0 +1,20 @@
+import { expect, test } from "@playwright/test"
+
+test("same-origin tabs clear private workspace state after sign-out", async ({ page, context }) => {
+  const landing = await page.goto("/")
+  expect(landing.headers()["content-security-policy"]).toContain("worker-src 'self'")
+  await page.getByRole("button", { name: "Explore live demo" }).click()
+  await expect(page.getByRole("heading", { name: "Engineering overview" })).toBeVisible()
+  const other = await context.newPage()
+  await other.goto("/app/settings")
+  await expect(other.getByRole("heading", { name: "Settings" })).toBeVisible()
+  const storage = await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }))
+  expect(storage.local).toEqual(["impacttrace-theme"])
+  expect(storage.session).toEqual([])
+  const [refresh] = (await context.cookies()).filter(cookie => cookie.name === "impacttrace_refresh")
+  expect(refresh).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/api/v1/auth" })
+  await other.getByRole("button", { name: "Sign out", exact: true }).last().click()
+  await expect(page.getByRole("heading", { name: "Sign in to ImpactTrace" })).toBeVisible()
+  await expect(page.getByText("DEMO DATA", { exact: true })).toHaveCount(0)
+  expect((await context.cookies()).some(cookie => cookie.name === "impacttrace_refresh")).toBe(false)
+})
