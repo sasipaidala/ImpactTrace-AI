@@ -24,12 +24,15 @@ export function useRemote<T>(path: string | null) {
 export function useAction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const running = useRef(false)
   async function run(work: () => Promise<void>) {
+    if (running.current) return
+    running.current = true
     setBusy(true)
     setError("")
-    try { await work() } catch (reason) { setError(describe(reason)) } finally { setBusy(false) }
+    try { await work() } catch (reason) { setError(describe(reason)) } finally { running.current = false; setBusy(false) }
   }
-  return { busy, error, run }
+  return { busy, error, run, clearError: () => setError("") }
 }
 
 export function describe(error: unknown) {

@@ -1,5 +1,8 @@
 import { useState } from "react"
-import { Play, Upload } from "lucide-react"
+import { LiquidTabs } from "./LiquidTabs"
+import { Orbit } from "./Orbit"
+import { FileWell } from "./Transfers"
+import { Play } from "lucide-react"
 import { api, payload } from "./api"
 import { RiskHistory } from "./AnalyticsPanels"
 import { ImpactResult } from "./ImpactResult"
@@ -14,13 +17,14 @@ export function Changes({ snapshot, graph, query }: { snapshot: Snapshot; graph:
   const [selectionId, selectResult] = useState(query.get("id") || "")
   const [diff, setDiff] = useState("")
   const action = useAction()
+  const [patch, setPatch] = useState<File | null>(null)
   const [result, setResult] = useState<Impact | null>(null)
   const latest = result ?? history.data?.find(item => item.id === selectionId) ?? null
   return <div className="page-stack"><Heading title="Impact analysis">Trace how a change can propagate through the selected snapshot.</Heading>
     <Panel title="Analyze a change" caption={"Base " + snapshot.branch + " · " + snapshot.revision.slice(0, 8)}>
       <div className="panel-body">
-        <div className="segments"><button aria-pressed={mode === "component"} onClick={() => setMode("component")}>Component or file</button>
-          <button aria-pressed={mode === "diff"} onClick={() => setMode("diff")}>Git diff</button></div>
+        <LiquidTabs label="Change source" value={mode} onChange={setMode} disabled={action.busy}
+          options={[{ value: "component", label: "Component or file" }, { value: "diff", label: "Git diff" }]}/>
         <form className="form section-gap" onSubmit={event => {
           event.preventDefault()
           void action.run(async () => {
@@ -32,15 +36,20 @@ export function Changes({ snapshot, graph, query }: { snapshot: Snapshot; graph:
         }}>
           {mode === "component" ? <label>Changed component<select value={selected} onChange={event => setSelected(event.target.value)} required>
             {graph.nodes.map(node => <option key={node.id} value={node.id}>{node.id} · {node.kind}</option>)}</select></label> : <>
-            <label>Unified diff<textarea value={diff} maxLength={250000} rows={6} placeholder="Paste git diff output" onChange={event => setDiff(event.target.value)} required/></label>
-            <label className="row"><Upload size={16}/> Upload a .diff or .patch
-              <input type="file" aria-label="Git diff file" accept=".diff,.patch,.txt" onChange={event => {
-                const file = event.target.files?.[0]
-                if (file) void action.run(async () => { if (file.size > 250000) throw new Error("Choose a diff below 250 KB."); setDiff(await file.text()) })
-              }}/></label>
+            <label>Unified diff<textarea value={diff} maxLength={250000} rows={6} placeholder="Paste git diff output" onChange={event => { setPatch(null); setDiff(event.target.value) }} required/></label>
+            <FileWell label="Git diff file" title="Drop a .diff or .patch here" hint="DIFF, PATCH or TXT · up to 250 KB"
+              accept=".diff,.patch,.txt" file={patch} optional disabled={action.busy} onFile={file => {
+                if (!file) { setPatch(null); setDiff(""); action.clearError(); return }
+                void action.run(async () => {
+                  if (file.size > 250000) throw new Error("Choose a diff below 250 KB.")
+                  const contents = await file.text()
+                  setPatch(file)
+                  setDiff(contents)
+                })
+              }}/>
           </>}
           {action.error && <ErrorBox message={action.error}/>}
-          <Button variant="primary" disabled={action.busy || !graph.nodes.length}><Play size={16}/>{action.busy ? "Tracing dependencies…" : "Run impact analysis"}</Button>
+          <Button variant="primary" disabled={action.busy || !graph.nodes.length}>{action.busy ? <Orbit/> : <Play size={16}/>}{action.busy ? "Tracing dependencies…" : "Run impact analysis"}</Button>
         </form>
       </div>
     </Panel>

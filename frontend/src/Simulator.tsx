@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react"
 import { GitBranch, Play } from "lucide-react"
 import type { editor } from "monaco-editor"
+import { Orbit } from "./Orbit"
 import { api, payload } from "./api"
 import { DiffView, ImpactResult } from "./ImpactResult"
 import { useAction, useRemote } from "./hooks"
@@ -58,7 +59,7 @@ function SimulationEditor({ source, snapshot, graph, demo, notify }: {
         if (!model) return
         setResult(await api<Impact>("/simulations/" + snapshot.id,
           payload({ path: source.path, proposed: model.getValue(undefined, true) })))
-      })}><Play size={16}/>{action.busy ? "Analyzing…" : "Analyze proposed change"}</Button>
+      })}>{action.busy ? <Orbit/> : <Play size={16}/>}{action.busy ? "Analyzing…" : "Analyze proposed change"}</Button>
     </div>}>
       {action.error && <ErrorBox message={action.error}/>}
       {copy.error && <ErrorBox message={copy.error}/>}

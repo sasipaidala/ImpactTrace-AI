@@ -2,6 +2,10 @@
 
 ## Status
 
+Phase 10B.2A.1 is ready for local review on `ui/neon-obsidian-optics`. Neon Obsidian replaces the green dark palette. Platinum Mocha remains available. Liquid selectors, file transfers, job indicators and explicit deletion confirmations use real application state. All 129 local automated checks passed across isolated runs. Fresh registry audits and Ruff are still blocked. See the [review guide, measurements, inventory and limitations](docs/optics-review.md). No push, deployment, new analysis language or 3D work.
+
+## Previous UI checkpoint
+
 Phase 10B.2A is available for local theme review on `ui/living-architecture-2a`. Obsidian Forest and Platinum Mocha cover the public routes, workspace, graphs, minimaps, charts and Monaco. The 123 local automated checks passed. Fresh npm and Python audits and Ruff remain blocked by local tooling and network access. See the [review instructions, file inventory, measurements and limitations](docs/theme-review.md). Manual approval is pending. No 3D implementation or deployment has started.
 
 ## Phase 10B private release

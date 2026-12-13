@@ -27,7 +27,7 @@ function subscribeTheme(update: () => void) {
 }
 
 function editorTheme() {
-  return document.documentElement.dataset.theme === "dark" ? "trace-forest" : "trace-mocha"
+  return document.documentElement.dataset.theme === "dark" ? "trace-obsidian" : "trace-mocha"
 }
 
 // Monaco needs concrete hex values. Read the resolved palette once per scheme.
@@ -37,7 +37,7 @@ function registerTheme(name: string) {
   const tokens = getComputedStyle(document.documentElement)
   const color = (key: string) => tokens.getPropertyValue("--" + key).trim()
   monaco.editor.defineTheme(name, {
-    base: name === "trace-forest" ? "vs-dark" : "vs",
+    base: name === "trace-obsidian" ? "vs-dark" : "vs",
     inherit: true,
     rules: [
       { token: "", foreground: color("editor-text") },

@@ -1,6 +1,7 @@
 import { useState } from "react"
-import { Activity, ArrowDownToLine, ArrowRight, FileText, Search, Upload } from "lucide-react"
-import { api, download, payload } from "./api"
+import { Activity, ArrowRight, FileText, Search } from "lucide-react"
+import { FileWell, DownloadButton, UploadButton, useTransfer } from "./Transfers"
+import { api, payload } from "./api"
 import { useAction, useRemote } from "./hooks"
 import type { Graph, Incident, LogRecord, Snapshot } from "./types"
 import { Button, Disclosure, Empty, ErrorBox, Heading, Loading, NavLink, Panel } from "./ui"
@@ -17,8 +18,9 @@ export function Logs({ snapshot, graph, demo, notify }: { snapshot: Snapshot; gr
   const records = useRemote<LogResponse>(filtered + "&offset=" + (page * 50))
   const [file, setFile] = useState<File | null>(null)
   const [result, setResult] = useState<{ records: number; incidents: Incident[]; truncated: boolean } | null>(null)
-  const action = useAction()
-  const exportAction = useAction()
+  const action = useTransfer()
+  const sample = useAction()
+  const [fileError, setFileError] = useState("")
   const loaded = (value: typeof result) => {
     setResult(value)
     setPage(0)
@@ -26,41 +28,49 @@ export function Logs({ snapshot, graph, demo, notify }: { snapshot: Snapshot; gr
     notify("Log ingestion complete")
   }
   return <div className="page-stack">
-    <Heading title="Log explorer" action={<Button disabled={!records.data?.records.length || exportAction.busy}
-      onClick={() => void exportAction.run(async () => { await download(filtered + "&format=csv", "impacttrace-logs.csv"); notify("CSV exported") })}>
-      <ArrowDownToLine size={17}/> Export filtered CSV
-    </Button>}>Search redacted records, inspect tracebacks and associate events with source.</Heading>
-    {exportAction.error && <ErrorBox message={exportAction.error}/>}
+    <Heading title="Log explorer" action={<DownloadButton disabled={!records.data?.records.length}
+      path={filtered + "&format=csv"} filename="impacttrace-logs.csv" label="Export filtered CSV"/>}>
+      Search redacted records, inspect tracebacks and associate events with source.</Heading>
     <Panel title="Ingest logs" caption="TXT, LOG, CSV, JSON or JSONL · up to 10 MB"
-      action={demo && <Button disabled={action.busy} onClick={() => void action.run(async () => loaded(await api(path + "/sample", payload({}))))}>
-        <FileText size={16}/> Ingest sample logs
+      action={demo && <Button disabled={action.busy || sample.busy} onClick={() => void sample.run(async () => {
+          action.reset()
+          loaded(await api(path + "/sample", payload({})))
+        })}>
+        <FileText size={16}/> {sample.busy ? "Reading sample…" : "Ingest sample logs"}
       </Button>}>
       <form className="panel-body form" onSubmit={event => {
         event.preventDefault()
+        if (!file || sample.busy) return
+        sample.clearError()
         const form = event.currentTarget
         const body = new FormData(form)
-        if (file) body.set("file", file)
+        body.set("file", file)
         const timestamp = String(body.get("deployment_time") || "")
         body.set("deployments", JSON.stringify(timestamp ? [{ timestamp: timestamp + "Z", label: body.get("deployment_label") || "Deployment" }] : []))
         body.delete("deployment_time")
         body.delete("deployment_label")
-        void action.run(async () => {
-          loaded(await api(path + "/upload", { method: "POST", body }))
+        void action.runTransfer(async progress => {
+          loaded(await api(path + "/upload", { method: "POST", body, onUpload: progress }))
           form.reset()
           setFile(null)
         })
       }}>
-        <label className="drop-zone" onDragOver={event => event.preventDefault()} onDrop={event => {
-          event.preventDefault()
-          setFile(event.dataTransfer.files[0] ?? null)
-        }}><Upload size={24}/><b>{file?.name || "Drop a UTF-8 log file here"}</b><span>Or choose a file from your computer.</span>
-          <input aria-label="Log file" name="file" type="file" accept=".csv,.txt,.log,.json,.jsonl,.ndjson" required={!file}
-            onChange={event => setFile(event.target.files?.[0] ?? null)}/></label>
+        <FileWell label="Log file" title="Drop a UTF-8 log file here" accept=".csv,.txt,.log,.json,.jsonl,.ndjson"
+          hint="TXT, LOG, CSV, JSON or JSONL · up to 10 MB" file={file} disabled={action.busy} errorId={fileError ? "log-error" : undefined}
+          onFile={next => {
+            action.reset()
+            const error = next && !/\.(csv|txt|log|json|jsonl|ndjson)$/i.test(next.name) ? "Choose a supported log file." :
+              next && next.size > 10 * 1024 * 1024 ? "Choose a log file up to 10 MB." : ""
+            setFileError(error)
+            setFile(error ? null : next)
+          }}/>
+        {fileError && <small id="log-error" className="field-error" role="alert">{fileError}</small>}
         <Disclosure className="compact-details" title="Add a deployment event">
           <div className="split section-gap"><label>Deployment time (UTC)<input type="datetime-local" name="deployment_time"/></label>
             <label>Deployment label<input name="deployment_label" maxLength={160}/></label></div></Disclosure>
+        {sample.error && <ErrorBox message={sample.error}/>}
         {action.error && <ErrorBox message={action.error}/>}
-        <Button variant="primary" disabled={action.busy}><Upload size={16}/>{action.busy ? "Parsing records…" : "Upload and analyze"}</Button>
+        <UploadButton transfer={action} disabled={sample.busy} label="Upload and analyze" processing="File sent · awaiting analysis" success="Logs processed"/>
       </form>
     </Panel>
     {result && <div className="notice" role="status"><Activity size={17}/><span>Processed {result.records} {result.records === 1 ? "record" : "records"} and found {result.incidents.length} incident {result.incidents.length === 1 ? "group" : "groups"}.

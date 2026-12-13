@@ -1,6 +1,9 @@
 import { useState } from "react"
-import { ArrowDownToLine, ArrowRight, FileText, Sparkles, Trash2 } from "lucide-react"
-import { api, download, payload } from "./api"
+import { ArrowRight, FileText, Sparkles, Trash2 } from "lucide-react"
+import { Orbit } from "./Orbit"
+import { SplitConfirm } from "./SplitConfirm"
+import { DownloadButton } from "./Transfers"
+import { api, payload } from "./api"
 import { useAction, useRemote } from "./hooks"
 import type { Repo, Report, Snapshot } from "./types"
 import { Button, CodeLink, Dialog, Empty, ErrorBox, Flag, Heading, Hint, Loading, NavLink, Panel, utc } from "./ui"
@@ -60,13 +63,8 @@ export function Reports({ snapshot, query, notify }: { snapshot: Snapshot; query
   const [deleteId, setDelete] = useState("")
   const preview = useRemote<Report & { sections: [string, string[], Record<string, number>?][] }>(previewId ? "/report/" + previewId + "?format=json" : null)
   const generate = useAction()
-  const fileAction = useAction()
-  const remove = useAction()
-  const getPdf = (id: string) => void fileAction.run(async () => {
-    await download("/report/" + id, "ImpactTrace-" + id.slice(0, 8) + ".pdf")
-    notify("PDF downloaded")
-  })
-
+  const pdf = (id: string, label: string, disabled = false) => <DownloadButton key={id} label={label}
+    disabled={disabled} path={"/report/" + id} filename={"ImpactTrace-" + id.slice(0, 8) + ".pdf"}/>
   return <div className="page-stack"><Heading title="Engineering reports">Create and export evidence from the selected repository revision.</Heading>
     <Panel title="Generate report" caption={snapshot.branch + " · " + snapshot.revision.slice(0, 8)}>
       <form className="panel-body form" onSubmit={event => {
@@ -85,35 +83,31 @@ export function Reports({ snapshot, query, notify }: { snapshot: Snapshot; query
         </select></label>
         {query.has("analysis") && <Flag>Linked change analysis</Flag>}{query.has("incident") && <Flag>Linked incident</Flag>}
         {generate.error && <ErrorBox message={generate.error}/>}
-        <Button variant="primary" disabled={generate.busy}><FileText size={16}/>{generate.busy ? "Assembling evidence…" : "Generate report"}</Button>
+        <Button variant="primary" disabled={generate.busy}>{generate.busy ? <Orbit/> : <FileText size={16}/>}{generate.busy ? "Assembling evidence…" : "Generate report"}</Button>
       </form>
     </Panel>
     <Panel title="Saved reports">
       {reportData.loading && <Loading/>}{reportData.error && <ErrorBox message={reportData.error} retry={reportData.refresh}/>}
-      {fileAction.error && <ErrorBox message={fileAction.error}/>}
       {reportData.data && (reportData.data.length ? <div className="record-list">{reportData.data.map(item => <div className="record report-row" key={item.id}>
         <div className="feature-icon cyan"><FileText size={17}/></div><div className="record-main"><b>{item.title}</b><small>{utc(item.created)}</small></div>
-        <Button onClick={() => setPreview(item.id)}>Preview</Button><Button onClick={() => getPdf(item.id)} disabled={fileAction.busy}><ArrowDownToLine size={16}/> PDF</Button>
+        <Button onClick={() => setPreview(item.id)}>Preview</Button>{pdf(item.id, "PDF")}
         <Button variant="danger" aria-label={"Delete " + item.title} onClick={() => setDelete(item.id)}><Trash2 size={16}/></Button>
       </div>)}</div> : <Empty title="No reports in this revision"/>)}
     </Panel>
     {previewId && <Dialog title={preview.data?.title ?? "Report preview"} onClose={() => setPreview("")}>
       {preview.loading && <Loading/>}{preview.error && <ErrorBox message={preview.error} retry={preview.refresh}/>}
-      {fileAction.error && <ErrorBox message={fileAction.error}/>}
       {preview.data && <div className="report-preview">{preview.data.sections.map(([title, values, chart]) => <section key={title}><h3>{title}</h3>
         {chart && Object.keys(chart).length > 0 && <Bars values={chart}/>}
         <ul className="plain-list">{values.map((line, index) => <li key={index}>{line}</li>)}</ul></section>)}</div>}
-      <Button variant="primary" disabled={!preview.data || fileAction.busy} onClick={() => getPdf(previewId)}><ArrowDownToLine size={17}/> Download PDF</Button>
+      {pdf(previewId, "Download PDF", !preview.data)}
     </Dialog>}
-    {deleteId && <Dialog title="Delete this report?" onClose={() => setDelete("")}><div className="form">
-      <p>The saved report will be permanently removed.</p>{remove.error && <ErrorBox message={remove.error}/>}
-      <Button variant="danger" disabled={remove.busy} onClick={() => void remove.run(async () => {
+    {deleteId && <SplitConfirm subject="report" onClose={() => setDelete("")}
+      detail={"The saved report “" + (reportData.data?.find(item => item.id === deleteId)?.title ?? "Selected report") + "” will be permanently removed."}
+      onConfirm={async () => {
         await api("/report/" + deleteId, { method: "DELETE" })
-        setDelete("")
         reportData.refresh()
         notify("Report deleted")
-      })}>Delete report</Button>
-    </div></Dialog>}
+      }}/>}
   </div>
 }
 

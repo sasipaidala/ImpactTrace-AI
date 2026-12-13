@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react"
 import * as m from "motion/react-m"
-import { ArrowRight, GitFork, Maximize, Search } from "lucide-react"
+import { ArrowRight, GitFork, LayoutGrid, Network, Maximize, Search } from "lucide-react"
 import { RepoMindAnalytics } from "./AnalyticsPanels"
 import { GraphView } from "./GraphView"
 import { kinds } from "./graph-appearance"
@@ -8,6 +8,7 @@ import { moduleGraph, type Layout } from "./graph-model"
 import { useRemote } from "./hooks"
 import type { Edge, Graph, Node, Source } from "./types"
 import { Button, CodeLink, Disclosure, Empty, Flag, Heading, NavLink, Panel } from "./ui"
+import { LiquidTabs } from "./LiquidTabs"
 import { useReveal } from "./workspace-motion"
 
 function tokenize(line: string) {
@@ -86,9 +87,15 @@ export function Architecture({ graph, dependency, query }: { graph: Graph; depen
         <Maximize size={16}/>{expanded ? "Shrink" : "Expand"}
       </Button>}>
         <div className="graph-filters">
-          <div className="segments"><button aria-pressed={scope === "modules"} onClick={() => changeScope("modules")}>Modules</button>
-            <button aria-pressed={scope === "symbols"} onClick={() => changeScope("symbols")}>Symbols</button>
-            <button aria-pressed={scope === "apis"} onClick={() => changeScope("apis")}>API map</button></div>
+          <div className="row wrap graph-modes">
+            <LiquidTabs label="Graph scope" value={scope} onChange={changeScope} options={[
+              { value: "modules", label: "Modules" }, { value: "symbols", label: "Symbols" }, { value: "apis", label: "API map" },
+            ]}/>
+            <LiquidTabs<Layout> label="Node arrangement" value={layout} nativeMenu="Graph layout" onChange={setLayout} options={[
+              { value: "grid", label: "Grid", icon: <LayoutGrid size={15}/> },
+              { value: "hierarchy", label: "Hierarchy", icon: <Network size={15}/> },
+            ]}/>
+          </div>
           <div className="row wrap">
             <label className="inline-input"><Search size={15}/><input aria-label="Find components" placeholder="Find components…" value={search}
               onChange={event => { setSearch(event.target.value); setChunk(0); setCycle([]) }}/></label>
@@ -96,8 +103,7 @@ export function Architecture({ graph, dependency, query }: { graph: Graph; depen
               <option value="all">All components</option>{[...new Set(graph.nodes.map(node => node.kind))].map(value => <option key={value}>{value}</option>)}</select>}
             <select aria-label="Relationship type" value={edgeType} onChange={event => setEdgeType(event.target.value)}>
               <option value="all">All relationships</option>{[...new Set(model.edges.map(edge => edge.kind))].map(value => <option key={value}>{value}</option>)}</select>
-            <select aria-label="Graph layout" value={layout} onChange={event => setLayout(event.target.value as Layout)}>
-              <option value="hierarchy">Hierarchy</option><option value="grid">Grid</option></select>
+
           </div>
         </div>
         {visible.length ? <GraphView key={[scope, layout, chunk, expanded].join("-")} nodes={visible} edges={edges} selected={selection?.id}

@@ -24,7 +24,7 @@ export function OverviewScreen({ repo, snapshot, graph, graphLoading, graphError
   const top = [
     { name: "Python files", count: stats?.files, icon: FileCode2, tone: "cyan", href: "/app/code", foot: "In the current scope" },
     { name: "Software components", count: stats?.components, icon: Boxes, tone: "purple", href: "/app/architecture", foot: stats && stats.apis + " API endpoints" },
-    { name: "Dependencies", count: stats?.dependencies, icon: Network, tone: "green", href: "/app/dependencies", foot: stats && stats.cycles + " circular paths" },
+    { name: "Dependencies", count: stats?.dependencies, icon: Network, tone: "signal", href: "/app/dependencies", foot: stats && stats.cycles + " circular paths" },
     { name: "Recorded incidents", count: stats?.incidents, icon: ShieldAlert, tone: "orange", href: "/app/incidents", foot: "From retained log evidence" },
   ]
   return <div className="page-stack">

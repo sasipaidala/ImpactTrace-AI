@@ -74,15 +74,48 @@ function sessionId(token: string): string | undefined {
   }
 }
 
-async function fetchApi(path: string, init: RequestInit = {}) {
+export type TransferProgress = (percent: number | null) => void
+type RequestOptions = RequestInit & { onUpload?: TransferProgress }
+
+// Only multipart uploads need XHR. Keep authorization, renewal, timeout and
+// generation checks on the same path as every other API write.
+function postForm(url: string, body: FormData, headers: Headers, signal: AbortSignal, progress: TransferProgress) {
+  return new Promise<Response>((resolve, reject) => {
+    signal.throwIfAborted()
+    const request = new XMLHttpRequest()
+    request.open("POST", url)
+    request.withCredentials = true
+    headers.forEach((value, key) => request.setRequestHeader(key, value))
+    const abort = () => request.abort()
+    request.onloadend = () => signal.removeEventListener("abort", abort)
+    request.onerror = request.onabort = () => reject(new Error("Upload interrupted."))
+    request.upload.onprogress = e => progress(e.lengthComputable && e.total ? Math.floor(100 * e.loaded / e.total) : null)
+    request.upload.onload = () => progress(100)
+    request.onload = () => {
+      const status = request.status
+      if (status < 200 || status > 599) return reject(new Error("No upload response."))
+      resolve(new Response([204,205,304].includes(status) ? null : request.responseText, {
+        status, headers: { "Content-Type": request.getResponseHeader("Content-Type") || "" },
+      }))
+    }
+    progress(null)
+    signal.addEventListener("abort", abort, { once: true })
+    request.send(body)
+  })
+}
+
+async function fetchApi(path: string, init: RequestOptions = {}) {
   const headers = new Headers(init.headers)
   if (accessToken) headers.set("Authorization", "Bearer " + accessToken)
   if (typeof init.body === "string") headers.set("Content-Type", "application/json")
   const timeout = AbortSignal.timeout(85000)
   try {
-    return await fetch(base + "/api/v1" + path, {
-      ...init, headers, credentials: "include", signal: init.signal ? AbortSignal.any([timeout, init.signal]) : timeout,
-    })
+    const signal = init.signal ? AbortSignal.any([timeout, init.signal]) : timeout
+    const url = base + "/api/v1" + path
+    if (init.onUpload && init.method === "POST" && init.body instanceof FormData) {
+      return await postForm(url, init.body, headers, signal, init.onUpload)
+    }
+    return await fetch(url, { ...init, headers, credentials: "include", signal })
   } catch (error) {
     if (init.signal?.aborted) throw error
     throw new ApiError("The backend could not be reached. If hosted on Render, give it a minute to start and retry.", 503)
@@ -118,7 +151,7 @@ async function responseError(response: Response) {
   return new ApiError(typeof result?.detail === "string" ? result.detail : "The request failed. Try again shortly.", response.status)
 }
 
-async function checked(path: string, init?: RequestInit) {
+async function checked(path: string, init?: RequestOptions) {
   const generation = sessionGeneration
   let response = await fetchApi(path, init)
   if (response.status === 401 && !path.startsWith("/auth/")) {
@@ -141,7 +174,7 @@ function readJson<T>(response: Response): Promise<T> {
   return response.json()
 }
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+export async function api<T>(path: string, init?: RequestOptions): Promise<T> {
   const generation = sessionGeneration
   const send = async () => {
     requireGeneration(generation)
@@ -208,10 +241,32 @@ export function save(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 3000)
 }
 
-export async function download(path: string, filename: string) {
+export async function download(path: string, filename: string, progress?: TransferProgress) {
   const generation = sessionGeneration
   const response = await checked(path)
-  const blob = await response.blob()
+  const type = response.headers.get("content-type")?.split(";")[0]
+  if (type !== (filename.endsWith(".pdf") ? "application/pdf" : "text/csv")) {
+    throw new ApiError("The export returned an unexpected file type. Please retry.", 502)
+  }
+  const total = Number(response.headers.get("content-length"))
+  let blob: Blob
+  if (progress && response.body && total > 0 && !response.headers.has("content-encoding")) {
+    const reader = response.body.getReader()
+    const parts: BlobPart[] = []
+    let bytes = 0
+    try {
+      while (true) {
+        const { value, done } = await reader.read()
+        if (done) break
+        requireGeneration(generation)
+        parts.push(value)
+        bytes += value.byteLength
+        progress(Math.floor(bytes * 100 / total))
+      }
+    } finally { reader.releaseLock() }
+    if (bytes !== total) throw new Error("Incomplete export. Please retry.")
+    blob = new Blob(parts, { type })
+  } else blob = await response.blob()
   requireGeneration(generation)
   save(blob, filename)
 }

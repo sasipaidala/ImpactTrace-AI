@@ -7,6 +7,7 @@ import type { Session, Theme } from "./types"
 import { Brand, ErrorBox, Loading } from "./ui"
 import { WorkspaceMotion, useMediaQuery } from "./workspace-motion"
 import "./style.css"
+import "./optics.css"
 
 const Account = lazy(() => import("./Account").then(module => ({ default: module.Account })))
 const Landing = lazy(() => import("./Landing").then(module => ({ default: module.Landing })))

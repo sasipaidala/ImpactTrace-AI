@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { LiquidTabs } from "./LiquidTabs"
 import * as m from "motion/react-m"
 import { Activity, ArrowDown, ArrowRight, ArrowUpRight, Braces, ChevronRight, CirclePlay, GitBranch, LockKeyhole, Network, Workflow } from "lucide-react"
 import { GraphView } from "./GraphView"
@@ -13,7 +14,7 @@ const traced = new Set(demo.trace.visible)
 const features = [
   { name: "RepoMind", title: "Understand the codebase", detail: "Map Python packages, calls, routes and models back to their source lines.", icon: Network, tone: "cyan" },
   { name: "ImpactTrace", title: "See what a change touches", detail: "Trace direct and indirect dependents before you merge, down to the symbol.", icon: GitBranch, tone: "purple" },
-  { name: "IncidentBrain", title: "Follow the failure", detail: "Connect tracebacks and deployment evidence to the same repository revision.", icon: Activity, tone: "green" },
+  { name: "IncidentBrain", title: "Follow the failure", detail: "Connect tracebacks and deployment evidence to the same repository revision.", icon: Activity, tone: "signal" },
 ]
 
 export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeControls & { enter: () => void; busy: boolean; error: string; signedIn: boolean }) {
@@ -48,13 +49,13 @@ export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeC
             <a className="button" href="#workflow">See how it works <ArrowDown size={15}/></a>
           </div>
           {error && <ErrorBox message={error}/>}
-          <div className="hero-legend"><span><span className="dot green"/> Python AST analysis</span><span><LockKeyhole size={13}/> Source stays read-only</span></div>
+          <div className="hero-legend"><span><span className="dot cyan"/> Python AST analysis</span><span><LockKeyhole size={13}/> Source stays read-only</span></div>
         </m.div>
         <div className="hero-preview">
           <div className="preview-window">
             <div className="preview-top"><div className="row"><GitBranch size={15}/><strong>checkout-service</strong><code>{demo.revision}</code></div><Flag tone="purple">Demo data</Flag></div>
-            <div className="preview-tabs" role="group" aria-label="Demo view">{["Architecture", "Change impact", "Incident"].map(item =>
-              <button key={item} aria-pressed={item === tab} className={item === tab ? "on" : ""} onClick={() => setTab(item)}>{item}</button>)}</div>
+            <div className="preview-options"><LiquidTabs label="Demo view" value={tab} onChange={setTab}
+              options={["Architecture", "Change impact", "Incident"].map(value => ({ value, label: value }))}/></div>
             <GraphView compact nodes={demo.nodes} edges={demo.edges} selected={node.id} onSelect={select}
               highlighted={tab === "Change impact" ? changed : tab === "Incident" ? traced : undefined}/>
             <div className="preview-evidence" aria-live="polite">

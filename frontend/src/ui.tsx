@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentPropsWithRef, type ReactNode } from "react"
 import { AnimatePresence } from "motion/react"
 import * as m from "motion/react-m"
-import { AlertCircle, ArrowUpRight, Check, ChevronRight, CircleHelp, FileCode2, GitBranch, LoaderCircle, Moon, Sun, X } from "lucide-react"
+import { AlertCircle, ArrowUpRight, Check, ChevronRight, CircleHelp, FileCode2, GitBranch, Moon, Sun, X } from "lucide-react"
 import type { Theme } from "./types"
+import { Orbit } from "./Orbit"
 import { go } from "./hooks"
 import { useReducedWorkspaceMotion, useReveal } from "./workspace-motion"
 
@@ -67,10 +68,10 @@ export function FieldError({ id, children }: { id: string; children: ReactNode }
 
 export function Loading({ label = "Loading analysis" }: { label?: string }) {
   const reveal = useReveal()
-  return <m.div className="loading" role="status" {...reveal}><LoaderCircle size={17}/>{label}</m.div>
+  return <m.div className="loading" role="status" {...reveal}><Orbit/>{label}</m.div>
 }
 
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title, onClose, children, pending }: { title: string; onClose: () => void; children: ReactNode; pending?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   const reveal = useReveal()
@@ -84,10 +85,10 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
     }
   }, [])
-  return <dialog ref={ref} aria-labelledby={id} onCancel={onClose} onClick={event => {
-    if (event.currentTarget === event.target) onClose()
+  return <dialog ref={ref} aria-labelledby={id} onCancel={event => { if (pending) event.preventDefault(); else onClose() }} onClick={event => {
+    if (!pending && event.currentTarget === event.target) onClose()
   }}><m.div className="dialog-body" {...reveal}>
-    <div className="row between"><h2 id={id}>{title}</h2><IconButton label="Close dialog" onClick={onClose}><X size={18}/></IconButton></div>
+    <div className="row between"><h2 id={id}>{title}</h2><IconButton label="Close dialog" disabled={pending} onClick={onClose}><X size={18}/></IconButton></div>
     {children}
   </m.div></dialog>
 }

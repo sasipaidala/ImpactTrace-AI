@@ -1,3 +1,4 @@
+import { Orbit } from "./Orbit"
 import { LogRow } from "./LogRow"
 import { useState } from "react"
 import { ArrowDownToLine, ArrowRight, CalendarDays, Fingerprint, Upload } from "lucide-react"
@@ -21,7 +22,7 @@ function Investigation({ item, graph, refresh, notify }: { item: Incident; graph
     <Panel title={item.title} caption={item.message} action={<NavLink className="button" to={"/app/reports?kind=incident&incident=" + item.id}><ArrowDownToLine size={16}/> Incident report</NavLink>}>
       <div className="panel-body row wrap between">
         <div className="row wrap"><Flag tone="red">{item.severity}</Flag><Flag>{item.count} matching events</Flag><span className="muted">First seen {utc(item.first)}</span></div>
-        <label className="row">Status <select aria-label="Incident status" value={updated ?? item.status} disabled={status.busy} onChange={event => {
+        <label className="row">Status {status.busy && <Orbit/>}<select aria-label="Incident status" value={updated ?? item.status} disabled={status.busy} onChange={event => {
           const value = event.target.value
           void status.run(async () => {
             const response = await api<Incident>("/incident/" + item.id, payload({ status: value }, "PATCH"))
@@ -85,7 +86,7 @@ export function Incidents({ snapshot, graph, query, notify }: { snapshot: Snapsh
       <select aria-label="Filter incident status" value={status} onChange={event => { setStatus(event.target.value); setOffset(0) }}>
         <option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</select>
     </div>}>
-      {data.loading && <Loading/>}{data.error && <ErrorBox message={data.error} retry={data.refresh}/>}
+      {data.loading && <Loading label="Loading incident evidence"/>}{data.error && <ErrorBox message={data.error} retry={data.refresh}/>}
       {data.data && (filtered.length ? <div className="record-list">{filtered.map(row => <button className={"record selectable " + (item?.id === row.id ? "selected" : "")}
         key={row.id} onClick={() => setSelected(row.id)}><div className="feature-icon orange"><Fingerprint size={18}/></div>
         <div className="record-main"><b>{row.title}</b><small>{row.count} events · {utc(row.first)}</small></div>

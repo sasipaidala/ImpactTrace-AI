@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react"
-import { ArrowRight, Eye, EyeOff, LogOut, Moon, ShieldCheck, Sun } from "lucide-react"
+import { ArrowRight, Eye, EyeOff, LogOut, Monitor, Moon, ShieldCheck, Sun } from "lucide-react"
 import { api, payload, setToken } from "./api"
 import { go, useAction } from "./hooks"
 import type { Session, Theme, User } from "./types"
 import { Brand, Button, ErrorBox, FieldError, Heading, Hint, IconButton, Loading, NavLink, Panel, ThemeToggle, type ThemeControls } from "./ui"
+import { LiquidTabs } from "./LiquidTabs"
 
 export function Account({ register, accept, enter, demoBusy, demoError, dark, setTheme }: ThemeControls & {
   register: boolean; accept: (session: Session) => void; enter: () => void; demoBusy: boolean; demoError: string;
@@ -94,11 +95,14 @@ export function Settings({ user, setUser, theme, setTheme, notify, logout }: {
           })
         }}>
           {!user.demo && <label>Display name<input value={name} onChange={event => setName(event.target.value)} required maxLength={100}/></label>}
-          <label>Theme <span className="row"><Sun size={15} aria-hidden="true"/><select aria-describedby="theme-hint" value={theme}
-            onChange={event => setTheme(event.target.value as Theme)}>
-            <option value="system">Use system setting</option><option value="dark">Dark · Obsidian Forest</option><option value="light">Light · Platinum Mocha</option>
-          </select><Moon size={15} aria-hidden="true"/></span></label>
-          <small id="theme-hint">Preview changes immediately, then save your preference.</small>
+          <div className="theme-controls"><span>Theme</span>
+            <LiquidTabs<Theme> label="Appearance" nativeMenu="Theme" hint="theme-hint" value={theme} onChange={setTheme} options={[
+              { value: "dark", label: "Dark", icon: <Moon size={15}/>, description: "Dark · Neon Obsidian" },
+              { value: "light", label: "Light", icon: <Sun size={15}/>, description: "Light · Platinum Mocha" },
+              { value: "system", label: "System", icon: <Monitor size={15}/>, description: "Use system setting" },
+            ]}/>
+          </div>
+          <small id="theme-hint">{theme === "system" ? "Follows your device appearance" : theme === "dark" ? "Neon Obsidian" : "Platinum Mocha"}. Save to apply on sign-in.</small>
           {profile.error && <ErrorBox message={profile.error}/>}
           <Button variant="primary" disabled={profile.busy}>Save preferences</Button>
         </form>

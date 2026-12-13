@@ -1,9 +1,11 @@
 import { lazy, Suspense, useState } from "react"
 import { ArrowRight, GitPullRequest } from "lucide-react"
+import { Orbit } from "./Orbit"
 import { api, payload } from "./api"
 import { useAction } from "./hooks"
 import type { Impact, Repo, Snapshot } from "./types"
 import { Button, Empty, ErrorBox, Heading, Loading, NavLink, Panel } from "./ui"
+import { LiquidTabs } from "./LiquidTabs"
 
 const ImpactResult = lazy(() => import("./ImpactResult").then(module => ({ default: module.ImpactResult })))
 
@@ -18,8 +20,10 @@ export function PullRequests({ repo, snapshot }: { repo: Repo; snapshot: Snapsho
     </Empty></Panel> :
       <Panel title="Analyze GitHub revisions" caption={repo.name}>
         <div className="panel-body">
-          <div className="segments">{[["pull-request", "Pull request"], ["commit", "Single commit"], ["compare", "Compare commits"]].map(([value, label]) =>
-            <button key={value} aria-pressed={mode === value} onClick={() => setMode(value)}>{label}</button>)}</div>
+          <LiquidTabs label="Revision type" value={mode} onChange={setMode} disabled={action.busy} options={[
+            { value: "pull-request", label: "Pull request" }, { value: "commit", label: "Single commit" },
+            { value: "compare", label: "Compare commits" },
+          ]}/>
           <form className="form section-gap" onSubmit={event => {
             event.preventDefault()
             const form = new FormData(event.currentTarget)
@@ -34,7 +38,7 @@ export function PullRequests({ repo, snapshot }: { repo: Repo; snapshot: Snapsho
             </>}
             {repo.private && <label>Repository read token<input name="token" type="password" autoComplete="off" required/></label>}
             {action.error && <ErrorBox message={action.error}/>}
-            <Button variant="primary" disabled={action.busy}><GitPullRequest size={17}/>{action.busy ? "Reading revisions…" : "Analyze revisions"}</Button>
+            <Button variant="primary" disabled={action.busy}>{action.busy ? <Orbit/> : <GitPullRequest size={16}/>}{action.busy ? "Reading revisions…" : "Analyze revisions"}</Button>
           </form>
         </div>
       </Panel>}
