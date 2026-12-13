@@ -2,12 +2,12 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import * as m from "motion/react-m"
 import {
   Activity, ArrowRight, Bell, BookOpen, Braces, ChevronDown, CircleHelp, FileCode2, FileText, GitBranch, GitFork, GitPullRequest,
-  History as HistoryIcon, LayoutDashboard, LogOut, Menu, Moon, Network, PanelLeftClose, Search, Settings as SettingsIcon,
-  Sparkles, Sun, Terminal, X,
+  History as HistoryIcon, LayoutDashboard, LogOut, Menu, Network, PanelLeftClose, Search, Settings as SettingsIcon,
+  Sparkles, Terminal, X,
 } from "lucide-react"
 import { go, useAction, useRemote } from "./hooks"
 import type { Graph, Node, Repo, Theme, User } from "./types"
-import { Brand, Crumbs, Dialog, Empty, ErrorBox, Flag, Heading, IconButton, Loading, NavLink, Panel, Toast, utc } from "./ui"
+import { Brand, Crumbs, Dialog, Empty, ErrorBox, Flag, Heading, IconButton, Loading, NavLink, Panel, ThemeToggle, Toast, utc } from "./ui"
 import { useMediaQuery, useReveal } from "./workspace-motion"
 
 const OverviewScreen = lazy(() => import("./Overview").then(module => ({ default: module.OverviewScreen })))
@@ -223,10 +223,7 @@ export default function Workspace({ user, update, location, theme, dark, setThem
         </div>
         <div className="workspace-controls row">
           <button className="search-control" onClick={() => setCommand(true)} aria-label="Global search" title="Search workspace (Ctrl+K)"><Search size={16}/><span>Search</span><kbd>Ctrl K</kbd></button>
-          <IconButton label={dark ? "Switch to light theme" : "Switch to dark theme"}
-            onClick={() => setTheme(dark ? "light" : "dark")}>
-            {dark ? <Sun size={17}/> : <Moon size={17}/>}
-          </IconButton>
+          <ThemeToggle dark={dark} setTheme={setTheme}/>
           <IconButton label="Notifications" onClick={() => showNotifications(true)}><Bell size={17}/></IconButton>
           <div className="profile" onKeyDown={event => {
             if (profile && event.key === "Escape") { showProfile(false); profileTrigger.current?.focus() }

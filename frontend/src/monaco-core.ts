@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react"
+import { useLayoutEffect, useSyncExternalStore } from "react"
 import * as monaco from "monaco-editor/editor/editor.api.js"
 import "monaco-editor/editor/browser/coreCommands.js"
 import "monaco-editor/features/bracketMatching/register.js"
@@ -27,7 +27,48 @@ function subscribeTheme(update: () => void) {
 }
 
 function editorTheme() {
-  return document.documentElement.dataset.theme === "dark" ? "vs-dark" : "vs"
+  return document.documentElement.dataset.theme === "dark" ? "trace-forest" : "trace-mocha"
+}
+
+// Monaco needs concrete hex values. Read the resolved palette once per scheme.
+const registered = new Set<string>()
+function registerTheme(name: string) {
+  if (registered.has(name)) return
+  const tokens = getComputedStyle(document.documentElement)
+  const color = (key: string) => tokens.getPropertyValue("--" + key).trim()
+  monaco.editor.defineTheme(name, {
+    base: name === "trace-forest" ? "vs-dark" : "vs",
+    inherit: true,
+    rules: [
+      { token: "", foreground: color("editor-text") },
+      { token: "keyword", foreground: color("editor-keyword") },
+      { token: "comment", foreground: color("editor-comment"), fontStyle: "italic" },
+      { token: "string", foreground: color("editor-string") },
+      { token: "number", foreground: color("editor-number") },
+      { token: "delimiter", foreground: color("editor-text") },
+      { token: "identifier", foreground: color("editor-text") },
+    ],
+    colors: {
+      "editor.background": color("editor-bg"),
+      "editor.foreground": color("editor-text"),
+      "editorLineNumber.foreground": color("subtle"),
+      "editorLineNumber.activeForeground": color("brand"),
+      "editorCursor.foreground": color("brand"),
+      "editor.selectionBackground": color("editor-selection"),
+      "editor.lineHighlightBackground": color("base"),
+      "editorWidget.background": color("raised"),
+      "editorWidget.foreground": color("text"),
+      "editorWidget.border": color("control-border"),
+      "focusBorder": color("focus"),
+      "input.background": color("input"),
+      "input.foreground": color("text"),
+      "diffEditor.insertedTextBackground": color("success") + "32",
+      "diffEditor.removedTextBackground": color("danger") + "32",
+      "diffEditor.insertedLineBackground": color("success") + "14",
+      "diffEditor.removedLineBackground": color("danger") + "14",
+    },
+  })
+  registered.add(name)
 }
 
 const editorOptions: monaco.editor.IStandaloneEditorConstructionOptions = {
@@ -46,7 +87,9 @@ const editorOptions: monaco.editor.IStandaloneEditorConstructionOptions = {
 }
 
 export function useEditorTheme() {
-  return useSyncExternalStore(subscribeTheme, editorTheme)
+  const theme = useSyncExternalStore(subscribeTheme, editorTheme)
+  useLayoutEffect(() => registerTheme(theme), [theme])
+  return theme
 }
 
 export { monaco, editorOptions }

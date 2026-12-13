@@ -4,7 +4,7 @@ import { Activity, ArrowDown, ArrowRight, ArrowUpRight, Braces, ChevronRight, Ci
 import { GraphView } from "./GraphView"
 import demo from "./landing-demo.json"
 import type { Node } from "./types"
-import { Brand, Button, Disclosure, ErrorBox, Flag, NavLink } from "./ui"
+import { Brand, Button, Disclosure, ErrorBox, Flag, NavLink, ThemeToggle, type ThemeControls } from "./ui"
 import { useReducedWorkspaceMotion, useReveal } from "./workspace-motion"
 
 const changed = new Set(demo.impact.visible)
@@ -16,7 +16,7 @@ const features = [
   { name: "IncidentBrain", title: "Follow the failure", detail: "Connect tracebacks and deployment evidence to the same repository revision.", icon: Activity, tone: "green" },
 ]
 
-export function Landing({ enter, busy, error, signedIn }: { enter: () => void; busy: boolean; error: string; signedIn: boolean }) {
+export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeControls & { enter: () => void; busy: boolean; error: string; signedIn: boolean }) {
   const [node, select] = useState<Node>(demo.nodes.find(item => item.id === demo.focus) ?? demo.nodes[0])
   const [tab, setTab] = useState("Architecture")
   const reduced = useReducedWorkspaceMotion()
@@ -31,7 +31,7 @@ export function Landing({ enter, busy, error, signedIn }: { enter: () => void; b
     <a className="skip-link" href="#page-main">Skip to content</a>
     <header className="marketing-nav"><div className="marketing-inner">
       <Brand/>
-      <nav aria-label="Product" className="marketing-links"><a href="#engines">Product</a><a href="#workflow">Workflow</a><a href="#faq">FAQ</a></nav>
+      <nav aria-label="Product" className="marketing-links"><a href="#engines">Product</a><a href="#workflow">Workflow</a><a href="#faq">FAQ</a><ThemeToggle dark={dark} setTheme={setTheme}/></nav>
       <div className="row auth-actions"><NavLink to={signedIn ? "/app" : "/login"} className="text-link">{signedIn ? "Workspace" : "Sign in"}</NavLink>
         {signedIn || import.meta.env.VITE_REGISTRATION_MODE !== "disabled" ?
           <NavLink to={signedIn ? "/app" : "/register"} className="button primary small">Get started <ArrowUpRight size={15}/></NavLink> :

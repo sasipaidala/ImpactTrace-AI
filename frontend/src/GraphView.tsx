@@ -153,7 +153,7 @@ function FlowCanvas({
           highlighted?.has(edge.target),
         )
 
-      const color = active ? "var(--cyan)" : "var(--graph-edge)"
+      const color = active ? "var(--graph-active)" : "var(--graph-edge)"
       const deltaX = positions.get(edge.target)!.x - positions.get(edge.source)!.x
       const sameColumn = Math.abs(deltaX) < NODE_W / 2
 
@@ -181,7 +181,7 @@ function FlowCanvas({
           strokeWidth: active ? 2.2 : 1.2,
           strokeDasharray:
             edge.certainty === "inferred" ? "5 4" : undefined,
-          opacity: active ? 1 : 0.65,
+          opacity: active ? 1 : 0.94,
         },
       }
     }), [visibleEdges, positions, selected, highlighted])

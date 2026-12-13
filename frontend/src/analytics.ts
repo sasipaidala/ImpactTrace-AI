@@ -2,11 +2,11 @@ export type ChartRow = { label: string; time?: number; [key: string]: string | n
 export type ChartSeries = { key: string; label: string; color: string }
 export type ChartView = "donut" | "bars" | "columns" | "line" | "timeline"
 
-export const palette = ["cyan", "purple", "green", "orange", "red", "graph-edge"]
-export const defaultSeries = [{ key: "value", label: "Count", color: "cyan" }]
+export const palette = ["chart-primary", "chart-secondary", "chart-tertiary", "chart-quaternary", "chart-fifth", "chart-sixth"]
+export const defaultSeries = [{ key: "value", label: "Count", color: "chart-primary" }]
 export const timelineSeries = [
-  { key: "deployment", label: "Supplied deployment", color: "purple" },
-  { key: "observed", label: "Observed log event", color: "orange" },
+  { key: "deployment", label: "Supplied deployment", color: "chart-secondary" },
+  { key: "observed", label: "Observed log event", color: "chart-fifth" },
 ]
 
 export function valueRows(values: Record<string, number>): ChartRow[] {

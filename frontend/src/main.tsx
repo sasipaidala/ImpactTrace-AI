@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react"
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react"
+import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { api, onWorkspaceChange, payload, restore, setToken } from "./api"
 import { describe, go, useAction, useLocation } from "./hooks"
@@ -20,12 +21,20 @@ function useTheme() {
   const [theme, setTheme] = useState<Theme>(initialTheme)
   const systemDark = useMediaQuery("(prefers-color-scheme: dark)")
   const dark = theme === "system" ? systemDark : theme === "dark"
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light"
-    document.querySelector("meta[name=theme-color]")?.setAttribute("content", dark ? "#0b111b" : "#f4f7fa")
+    document.querySelector("meta[name=theme-color]")?.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--bg").trim())
     localStorage.setItem("impacttrace-theme", theme)
   }, [theme, dark])
-  return { theme, setTheme, dark }
+  function chooseTheme(next: Theme) {
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setTheme(next)
+      return
+    }
+    // Crossfade a single snapshot so editor, SVG and CSS colors change together.
+    document.startViewTransition(() => flushSync(() => setTheme(next)))
+  }
+  return { theme, setTheme, chooseTheme, dark }
 }
 
 function App() {
@@ -35,7 +44,7 @@ function App() {
   const [restoreError, setRestoreError] = useState("")
   const [restoreAttempt, setRestoreAttempt] = useState(0)
   const [workspaceEpoch, setWorkspaceEpoch] = useState(0)
-  const { theme, setTheme, dark } = useTheme()
+  const { theme, setTheme, chooseTheme, dark } = useTheme()
   const demo = useAction()
   useEffect(() => {
     let live = true
@@ -83,14 +92,14 @@ function App() {
         setRestoreAttempt(attempt => attempt + 1)
       }}/>
     </main></div>
-    if (!session) return <Account register={false} accept={accept} enter={enter} demoBusy={demo.busy} demoError={demo.error}/>
+    if (!session) return <Account dark={dark} setTheme={chooseTheme} register={false} accept={accept} enter={enter} demoBusy={demo.busy} demoError={demo.error}/>
     return <Workspace key={session.user.id + ":" + workspaceEpoch} user={session.user} update={user => setSession({ ...session, user })} location={location}
-      theme={theme} dark={dark} setTheme={setTheme} logout={async () => { await api("/auth/logout", payload({})); setToken(""); setSession(null); go("/") }}/>
+      theme={theme} dark={dark} setTheme={chooseTheme} logout={async () => { await api("/auth/logout", payload({})); setToken(""); setSession(null); go("/") }}/>
   }
-  if (pathname === "/login" || pathname === "/register") return <Account key={pathname}
+  if (pathname === "/login" || pathname === "/register") return <Account dark={dark} setTheme={chooseTheme} key={pathname}
     register={pathname === "/register" && import.meta.env.VITE_REGISTRATION_MODE !== "disabled"}
     accept={accept} enter={enter} demoBusy={demo.busy} demoError={demo.error}/>
-  return <Landing enter={enter} busy={demo.busy} error={demo.error} signedIn={Boolean(session)}/>
+  return <Landing dark={dark} setTheme={chooseTheme} enter={enter} busy={demo.busy} error={demo.error} signedIn={Boolean(session)}/>
 }
 
 createRoot(document.getElementById("root")!).render(<WorkspaceMotion><Suspense fallback={<Loading label="Loading ImpactTrace AI"/>}><App/></Suspense></WorkspaceMotion>)

@@ -2,6 +2,14 @@
 
 ## Status
 
+Phase 10B.2A is available for local theme review on `ui/living-architecture-2a`. Obsidian Forest and Platinum Mocha cover the public routes, workspace, graphs, minimaps, charts and Monaco. The 123 local automated checks passed. Fresh npm and Python audits and Ruff remain blocked by local tooling and network access. See the [review instructions, file inventory, measurements and limitations](docs/theme-review.md). Manual approval is pending. No 3D implementation or deployment has started.
+
+## Phase 10B private release
+
+Private main at `adedd2172ec42b1ab640aac517c6c4fe96af8fd5` passed [both CI jobs](https://github.com/sasipaidala/ImpactTrace-AI/actions/runs/48796573735). That result applies to the approved baseline only.
+
+## Phase 10A preparation checkpoint
+
 Phase 10A prepares the private release candidate. The user reported zero known vulnerabilities from the exact clean Windows Python runtime audit. The Linux lock, signup and proxy controls, and release workflow are prepared. The [release verification report](docs/release-verification.md) tracks the remaining native Linux, publication and hosting evidence. Phase 8 verified Neon persistence at revision `0002`. The Engineering Assistant uses Local evidence with `ENABLE_AI=false`.
 
 ## Phase 10A release preparation

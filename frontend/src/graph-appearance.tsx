@@ -2,12 +2,12 @@ import type { CSSProperties } from "react"
 import type { Node as FlowNode } from "@xyflow/react"
 
 export const kinds: Record<string, string> = {
-  module: "#51d7f0",
-  api: "#56e5ae",
-  function: "#ad9bff",
-  method: "#c6a8ff",
-  class: "#f6bd6a",
-  model: "#f092b4",
+  module: "var(--node-module)",
+  api: "var(--node-api)",
+  function: "var(--node-function)",
+  method: "var(--node-method)",
+  class: "var(--node-class)",
+  model: "var(--node-model)",
 }
 
 export type TraceNode = FlowNode<{ name: string; kind: string; emphasized?: boolean }>
@@ -20,7 +20,7 @@ export const TRACE_MAX_ZOOM = 3
 
 export function nodeAppearance(kind: string, emphasized: boolean) {
   const tone = kinds[kind] || kinds.module
-  return { tone, border: emphasized ? tone : "var(--trace-node-outline)", highlight: `${tone}55` }
+  return { tone, border: emphasized ? tone : "var(--trace-node-outline)", highlight: "color-mix(in srgb, " + tone + " 38%, transparent)" }
 }
 
 export function TraceNodeContent({ name, kind, title, style, showName = true, showType = true }: {

@@ -4,10 +4,10 @@ import { countRows, datedCounts, timestamp, timelineSeries, valueRows } from "./
 import type { Graph, Impact, Incident, Overview } from "./types"
 import { Panel } from "./ui"
 
-const points = [{ key: "value", label: "Points", color: "purple" }]
+const points = [{ key: "value", label: "Points", color: "chart-secondary" }]
 const dependencyCounts = [
-  { key: "incoming", label: "Incoming", color: "cyan" },
-  { key: "outgoing", label: "Outgoing", color: "purple" },
+  { key: "incoming", label: "Incoming", color: "chart-primary" },
+  { key: "outgoing", label: "Outgoing", color: "chart-secondary" },
 ]
 
 function complexityValues(graph: Graph) {

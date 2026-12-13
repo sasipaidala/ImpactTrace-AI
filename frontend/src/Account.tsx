@@ -3,9 +3,9 @@ import { ArrowRight, Eye, EyeOff, LogOut, Moon, ShieldCheck, Sun } from "lucide-
 import { api, payload, setToken } from "./api"
 import { go, useAction } from "./hooks"
 import type { Session, Theme, User } from "./types"
-import { Brand, Button, ErrorBox, FieldError, Heading, Hint, IconButton, Loading, NavLink, Panel } from "./ui"
+import { Brand, Button, ErrorBox, FieldError, Heading, Hint, IconButton, Loading, NavLink, Panel, ThemeToggle, type ThemeControls } from "./ui"
 
-export function Account({ register, accept, enter, demoBusy, demoError }: {
+export function Account({ register, accept, enter, demoBusy, demoError, dark, setTheme }: ThemeControls & {
   register: boolean; accept: (session: Session) => void; enter: () => void; demoBusy: boolean; demoError: string;
 }) {
   const action = useAction()
@@ -42,7 +42,8 @@ export function Account({ register, accept, enter, demoBusy, demoError }: {
     "aria-describedby": invalid?.name === name ? name + "-error" : hint,
   })
   return <div className="auth-page">
-    <header><Brand/><NavLink to="/" className="text-link">Back to home</NavLink></header>
+    <header><Brand/><div className="row"><ThemeToggle dark={dark} setTheme={setTheme}/>
+      <NavLink to="/" className="text-link">Back to home</NavLink></div></header>
     <main className="auth-panel panel">
       <div className="feature-icon cyan"><ShieldCheck size={23}/></div>
       <h1>{register ? "Create your account" : "Sign in to ImpactTrace"}</h1>
@@ -95,7 +96,7 @@ export function Settings({ user, setUser, theme, setTheme, notify, logout }: {
           {!user.demo && <label>Display name<input value={name} onChange={event => setName(event.target.value)} required maxLength={100}/></label>}
           <label>Theme <span className="row"><Sun size={15} aria-hidden="true"/><select aria-describedby="theme-hint" value={theme}
             onChange={event => setTheme(event.target.value as Theme)}>
-            <option value="system">Use system setting</option><option value="dark">Dark</option><option value="light">Light</option>
+            <option value="system">Use system setting</option><option value="dark">Dark · Obsidian Forest</option><option value="light">Light · Platinum Mocha</option>
           </select><Moon size={15} aria-hidden="true"/></span></label>
           <small id="theme-hint">Preview changes immediately, then save your preference.</small>
           {profile.error && <ErrorBox message={profile.error}/>}

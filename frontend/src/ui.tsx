@@ -1,12 +1,28 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentPropsWithRef, type ReactNode } from "react"
 import { AnimatePresence } from "motion/react"
 import * as m from "motion/react-m"
-import { AlertCircle, ArrowUpRight, Check, ChevronRight, CircleHelp, FileCode2, GitBranch, LoaderCircle, X } from "lucide-react"
+import { AlertCircle, ArrowUpRight, Check, ChevronRight, CircleHelp, FileCode2, GitBranch, LoaderCircle, Moon, Sun, X } from "lucide-react"
+import type { Theme } from "./types"
 import { go } from "./hooks"
 import { useReducedWorkspaceMotion, useReveal } from "./workspace-motion"
 
 export function Brand() {
-  return <NavLink to="/" className="brand"><img width="35" height="35" src="/mark.svg" alt="" /><span>ImpactTrace <b>AI</b></span></NavLink>
+  return <NavLink to="/" className="brand">
+    <svg width="35" height="35" viewBox="0 0 42 42" className="bg-action text-action-text" aria-hidden="true">
+      <path d="m10 28 11-15 11 15H10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
+      <g fill="currentColor"><circle cx="10" cy="28" r="4"/><circle cx="21" cy="13" r="4"/><circle cx="32" cy="28" r="4"/></g>
+    </svg>
+    <span>ImpactTrace <b>AI</b></span>
+  </NavLink>
+}
+
+export type ThemeControls = { dark: boolean; setTheme: (theme: Theme) => void }
+
+export function ThemeToggle({ dark, setTheme }: ThemeControls) {
+  return <IconButton label={dark ? "Switch to light theme" : "Switch to dark theme"}
+    onClick={() => setTheme(dark ? "light" : "dark")}>
+    {dark ? <Sun size={17}/> : <Moon size={17}/>}
+  </IconButton>
 }
 
 export function Button({ children, className = "", variant = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string }) {

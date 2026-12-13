@@ -81,11 +81,12 @@ test("workspace routes fit the requested widths with local assets and API data",
     }
   })
   await demo(page)
-  for (const [index, width] of widths.entries()) {
+  for (const colorScheme of ["dark", "light"]) for (const width of widths) {
     await page.setViewportSize({ width, height: 950 })
-    await page.emulateMedia({ colorScheme: index % 2 ? "light" : "dark" })
+    await page.emulateMedia({ colorScheme })
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme)
     for (const [url, heading] of routes) {
-      await test.step(`${heading} at ${width}px`, async () => {
+      await test.step(`${heading} in ${colorScheme} at ${width}px`, async () => {
         await page.evaluate(path => {
           history.pushState(null, "", path)
           window.dispatchEvent(new PopStateEvent("popstate"))

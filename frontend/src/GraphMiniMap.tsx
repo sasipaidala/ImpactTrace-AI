@@ -37,7 +37,7 @@ function miniatureEdges(nodes: Map<string, TraceNode>, edges: Edge[]): Stroke[] 
       targetX: anchor(target.x, targetSide), targetY: target.y + NODE_H / 2, targetPosition: targetSide,
       ...TRACE_EDGE_ROUTE,
     })
-    return [{ id: edge.id, path, active: edge.style?.stroke === "var(--cyan)", style: edge.style }]
+    return [{ id: edge.id, path, active: edge.style?.stroke === "var(--graph-active)", style: edge.style }]
   })
 }
 
@@ -58,7 +58,7 @@ const Scene = memo(function Scene({ nodes, paths, scale, markerId }: {
     <defs>
       {[false, true].map(active => <marker key={String(active)} id={markerId + (active ? "-active" : "")}
         viewBox="0 0 10 10" refX="9" refY="5" markerWidth={arrowSize} markerHeight={arrowSize} markerUnits="userSpaceOnUse" orient="auto">
-        <path d="M 0 0 L 10 5 L 0 10 Z" fill={active ? "var(--cyan)" : "var(--graph-edge)"}/>
+        <path d="M 0 0 L 10 5 L 0 10 Z" fill={active ? "var(--graph-active)" : "var(--graph-edge)"}/>
       </marker>)}
     </defs>
     <g aria-hidden="true" className="trace-minimap-links">

@@ -1,0 +1,144 @@
+/* Obsidian Forest. Keep literal colors here, including Monaco's hex inputs. */
+:root {
+  color-scheme: dark;
+  --bg: #06110C;
+  --sidebar: #101814;
+  --base: #131D18;
+  --surface: #171717;
+  --raised: #202623;
+  --input: #101512;
+  --border: #303A35;
+  --border-soft: #2A322E;
+  --control-border: #69796F;
+  --text: #E5E4E2;
+  --muted: #B5BDB8;
+  --subtle: #9CA3A0;
+  --brand: #9BE4BB;
+  --action: #A6E8C1;
+  --action-hover: #C4F3D6;
+  --action-text: #082418;
+  --selected: #193729;
+  --hover: #243029;
+  --focus: #77F5B2;
+  --info: #D7C3A2;
+  --success: #34D399;
+  --warning: #F59E0B;
+  --critical: #A31C1B;
+  --danger: #FF9190;
+  --ambient: #215C393D;
+  --shadow: #01070366;
+  --scrim: #020904AD;
+  --edge-light: #E5FFF509;
+  --grid: #8FC9AB19;
+
+  --graph-edge: #768D7F;
+  --graph-dot: #35463C;
+  --node-module: #91D9AC;
+  --node-api: #71C5CF;
+  --node-function: #D3BD9B;
+  --node-method: #C7B4DE;
+  --node-class: #F2B46B;
+  --node-model: #AABAD4;
+  --chart-primary: #83D6AA;
+  --chart-secondary: #D9BE98;
+  --chart-tertiary: #7EBFC8;
+  --chart-quaternary: #CDB7DF;
+  --chart-fifth: #EBAB71;
+  --chart-sixth: #97A99B;
+  --editor-selection: #355440;
+  --editor-string: #B9D994;
+  --editor-keyword: #83E0C3;
+  --editor-number: #F1BD8C;
+  --material-body: #27342C;
+  --material-edge: #94A79A;
+  --light-key: #EFFEF4;
+  --light-fill: #8CCDA7;
+}
+
+/* Platinum Mocha. Warm paper, ceramic controls and lavender selection. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #E5E4E2;
+  --sidebar: #F2F0ED;
+  --base: #F3F0EC;
+  --surface: #FAF9F7;
+  --raised: #FFFFFF;
+  --input: #FFFEFC;
+  --border: #D3CEC9;
+  --border-soft: #DEDAD5;
+  --control-border: #877C73;
+  --text: #171717;
+  --muted: #57534E;
+  --subtle: #625D57;
+  --brand: #6F4E37;
+  --action: var(--brand);
+  --action-hover: #553722;
+  --action-text: #FFFFFF;
+  --selected: #E6E0F0;
+  --hover: #EAE6E1;
+  --focus: #694592;
+  --info: #5A4376;
+  --success: #0B6748;
+  --warning: #834300;
+  --danger: var(--critical);
+  --ambient: #D4C5E4A3;
+  --shadow: #442A1B1C;
+  --scrim: #291E196B;
+  --edge-light: #FFFFFF99;
+  --grid: #66498219;
+
+  --graph-edge: #7E7066;
+  --graph-dot: #D5CFCA;
+  --node-module: #785338;
+  --node-api: #197059;
+  --node-function: #79589B;
+  --node-method: #386A80;
+  --node-class: #975204;
+  --node-model: #74516C;
+  --chart-primary: #785338;
+  --chart-secondary: #79589B;
+  --chart-tertiary: #217762;
+  --chart-quaternary: #426988;
+  --chart-fifth: #A36117;
+  --chart-sixth: #746A65;
+  --editor-selection: #DED2ED;
+  --editor-string: #266040;
+  --editor-keyword: #634089;
+  --editor-number: #924300;
+  --material-body: #FAF9F7;
+  --material-edge: #B7ACA2;
+  --light-key: #FFF8EC;
+  --light-fill: #E6E0F0;
+}
+
+:root {
+  --disabled-opacity: .58;
+  --panel-shadow: inset 0 1px var(--edge-light), 0 3px 10px -5px var(--shadow);
+  --graph-active: var(--brand);
+  --trace-node-surface: var(--surface);
+  --trace-node-outline: var(--control-border);
+  --trace-node-selected-surface: var(--selected);
+  --minimap-bg: var(--input);
+  --minimap-window: var(--focus);
+  --editor-bg: var(--input);
+  --editor-text: var(--text);
+  --editor-comment: var(--subtle);
+  --duration-fast: 140ms;
+  --duration-normal: 160ms;
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --mono: "Cascadia Code", Consolas, "Courier New", monospace;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --control-height: 39px;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-synthesis: none;
+  font-weight: 400;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-normal: 0ms; }
+}
