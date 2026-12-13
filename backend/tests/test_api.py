@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import main
 from app.api import common
-from app.database import Impact, Job, Report, Session, User, create_database
+from app.database import Impact, Job, Report, Repository, Session, Snapshot, User, create_database
 from app.integrations import gemini, github
 from app.security import auth
 from scripts.provision_developer import provision
@@ -108,6 +108,34 @@ def client(monkeypatch, tmp_path):
 
 def route(name):
     return "/api/v1/" + name
+
+
+def test_scan_finishing_between_repository_reads_cannot_hide_snapshot(client, monkeypatch):
+    user = client.login("demo")
+    with main.DB.begin() as db:
+        repo = db.scalar(select(Repository).where(Repository.user_id == user["id"]))
+        original = db.scalars
+        calls = 0
+
+        def finish_between_reads(statement):
+            nonlocal calls
+            rows = list(original(statement))
+            calls += 1
+            if calls == 2:
+                # Materialize the first query, then make a new scan visible to the next one.
+                snapshot = Snapshot(repo_id=repo.id, revision="next", branch="main", findings={"files": 1, "components": 1})
+                db.add(snapshot)
+                db.flush()
+                db.add(Job(repo_id=repo.id, snapshot_id=snapshot.id, status="complete", progress=100))
+                db.flush()
+            return rows
+
+        monkeypatch.setattr(db, "scalars", finish_between_reads)
+        first = main.services.repository_list(db, SimpleNamespace(id=user["id"]))[0]
+        assert calls == 3
+        assert any(item["revision"] == "next" for item in first["snapshots"])
+        latest = main.services.repository_list(db, SimpleNamespace(id=user["id"]))[0]
+        assert latest["job"]["snapshot_id"] in {item["id"] for item in latest["snapshots"]}
 
 
 def test_demo_workflow_graph_simulation_logs_incident_pdf(client):

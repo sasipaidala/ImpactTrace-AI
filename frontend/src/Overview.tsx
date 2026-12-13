@@ -24,7 +24,7 @@ export function OverviewScreen({ repo, snapshot, graph, graphLoading, graphError
   const top = [
     { name: "Python files", count: stats?.files, icon: FileCode2, tone: "cyan", href: "/app/code", foot: "In the current scope" },
     { name: "Software components", count: stats?.components, icon: Boxes, tone: "purple", href: "/app/architecture", foot: stats && stats.apis + " API endpoints" },
-    { name: "Dependencies", count: stats?.dependencies, icon: Network, tone: "signal", href: "/app/dependencies", foot: stats && stats.cycles + " circular paths" },
+    { name: "Dependencies", count: stats?.dependencies, icon: Network, tone: "signal", href: "/app/architecture?scope=symbols&layout=grid", foot: stats && stats.cycles + " circular paths" },
     { name: "Recorded incidents", count: stats?.incidents, icon: ShieldAlert, tone: "orange", href: "/app/incidents", foot: "From retained log evidence" },
   ]
   return <div className="page-stack">
@@ -44,7 +44,7 @@ export function OverviewScreen({ repo, snapshot, graph, graphLoading, graphError
       Import Python files from GitHub or a ZIP archive to create an analysis snapshot.
     </Empty></Panel>}
     {snapshot && <div className="dashboard-grid">
-      <Panel title="Architecture preview" caption="Module relationships in this revision" action={<NavLink to="/app/architecture" className="button small">Open graph <ArrowUpRight size={15}/></NavLink>}>
+      <Panel title="Architecture preview" caption="Module relationships in this revision" action={<NavLink to="/app/architecture?scope=modules" className="button small">Open graph <ArrowUpRight size={15}/></NavLink>}>
         {graphLoading ? <Loading label="Loading module graph"/> : graphError ? <ErrorBox message={graphError} retry={retryGraph}/>
           : moduleView && preview?.length ? <GraphView compact nodes={preview} edges={moduleView.edges}
             selected={node?.id} onSelect={setNode}/> : <Empty title="No resolved modules"/>}

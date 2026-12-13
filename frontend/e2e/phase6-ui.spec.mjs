@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test"
 const widths = [390, 768, 1024, 1440, 1920]
 const routes = [
   ["/app", "Engineering overview"], ["/app/repositories", "Repositories"], ["/app/history", "Analysis history"],
-  ["/app/architecture", "Architecture intelligence"], ["/app/dependencies", "Dependency explorer"],
+  ["/app/architecture", "Architecture Intelligence"], ["/app/dependencies", "Architecture Intelligence"],
   ["/app/code", "Code explorer"], ["/app/impact", "Impact analysis"], ["/app/simulator", "What-if simulator"],
   ["/app/pull-requests", "Pull request analyzer"], ["/app/incidents", "Incident investigation"],
   ["/app/logs", "Log explorer"], ["/app/assistant", "Engineering assistant"],

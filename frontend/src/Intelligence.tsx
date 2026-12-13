@@ -41,6 +41,8 @@ export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo:
       {answer.evidence.map(item => <div className="inline-finding" key={item.id}>
         {item.path ? <CodeLink path={item.path} line={item.line ?? undefined}/> : <code>{item.id}</code>}
         <p>{item.description}</p>
+        {item.path && <NavLink to={"/app/architecture?" + new URLSearchParams({ snapshot: snapshot.id, scope: "symbols", path: item.path })}
+          className="text-link">Inspect file dependencies</NavLink>}
       </div>)}
     </div></Panel>}
   </div>
@@ -86,7 +88,9 @@ export function Reports({ snapshot, query, notify }: { snapshot: Snapshot; query
         <Button variant="primary" disabled={generate.busy}>{generate.busy ? <Orbit/> : <FileText size={16}/>}{generate.busy ? "Assembling evidence…" : "Generate report"}</Button>
       </form>
     </Panel>
-    <Panel title="Saved reports">
+    <Panel title="Saved reports" action={<NavLink className="text-link"
+      to={"/app/architecture?" + new URLSearchParams({ snapshot: snapshot.id, scope: kind === "dependencies" ? "symbols" : "modules" })}>
+      Open Architecture Intelligence <ArrowRight size={15}/></NavLink>}>
       {reportData.loading && <Loading/>}{reportData.error && <ErrorBox message={reportData.error} retry={reportData.refresh}/>}
       {reportData.data && (reportData.data.length ? <div className="record-list">{reportData.data.map(item => <div className="record report-row" key={item.id}>
         <div className="feature-icon cyan"><FileText size={17}/></div><div className="record-main"><b>{item.title}</b><small>{utc(item.created)}</small></div>
@@ -111,6 +115,19 @@ export function Reports({ snapshot, query, notify }: { snapshot: Snapshot; query
   </div>
 }
 
+export function Administration() {
+  const audit = useRemote<{ id: string; action: string; created: string }[]>("/admin/audit")
+  return <div className="page-stack"><Heading title="Administration">Review the latest 100 audit events.</Heading>
+    <Panel title="Audit log">
+      {audit.loading && <Loading label="Loading audit log"/>}
+      {audit.error && <ErrorBox message={audit.error} retry={audit.refresh}/>}
+      {audit.data && (audit.data.length ? <div className="record-list">{audit.data.map(entry =>
+        <div key={entry.id} className="record"><b>{entry.action}</b><small>{utc(entry.created)}</small></div>
+      )}</div> : <Empty title="No audit events recorded"/>)}
+    </Panel>
+  </div>
+}
+
 export function Help() {
   return <div className="page-stack"><Heading title="Help and documentation">Common workflows and how to interpret the evidence.</Heading>
     <div className="split">
@@ -119,6 +136,10 @@ export function Help() {
       <Panel title="Investigate a failure"><div className="panel-body form"><p>Upload logs while the deployed revision is selected. Open a grouped incident, verify matching frames and inspect the commits touching those files.</p>
         <NavLink to="/app/logs" className="text-link">Open log explorer <ArrowRight size={15}/></NavLink></div></Panel>
     </div>
+    <Panel title="Architecture Intelligence"><div className="panel-body form">
+      <p>Use Modules for structure, Symbols for individual dependencies, or API map for endpoints and their direct links. Choose Grid or Hierarchy independently. Open a component to inspect source evidence and follow paths. Export either report from the same workspace.</p>
+      <NavLink to="/app/architecture?scope=symbols&layout=grid" className="text-link">Explore dependencies <ArrowRight size={15}/></NavLink>
+    </div></Panel>
     <Panel title="Useful shortcuts and evidence limits"><div className="panel-body faq">
       <details><summary>How do I navigate quickly?</summary><p>Press Ctrl+K or Cmd+K to open global search. Search screens or symbols in the selected snapshot.</p></details>
       <details><summary>What does a dashed graph edge mean?</summary><p>A recognizable code pattern supports an inferred relationship. Inspect the linked source line to see the evidence.</p></details>

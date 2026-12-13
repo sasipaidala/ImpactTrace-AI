@@ -108,8 +108,8 @@ export function Crumbs({ label }: { label: string }) {
   return <nav className="crumbs" aria-label="Breadcrumb"><NavLink to="/app">Workspace</NavLink><ChevronRight size={13} aria-hidden="true"/><strong aria-current="page">{label}</strong></nav>
 }
 
-export function CodeLink({ path, line }: { path: string; line?: number }) {
-  return <NavLink to={"/app/code?path=" + encodeURIComponent(path) + (line ? "&line=" + line : "")} className="code-link">
+export function CodeLink({ path, line, snapshot }: { path: string; line?: number; snapshot?: string }) {
+  return <NavLink to={"/app/code?path=" + encodeURIComponent(path) + (line ? "&line=" + line : "") + (snapshot ? "&snapshot=" + encodeURIComponent(snapshot) : "")} className="code-link">
     <FileCode2 size={14}/><span>{path}{line ? ":" + line : ""}</span><ArrowUpRight size={13}/>
   </NavLink>
 }

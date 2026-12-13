@@ -379,7 +379,9 @@ td .code-link { min-width: 110px; }
   .app-collapsed { --nav-width: 0px; }
   .sidebar { width: 226px; transform: translateX(-100%); }
   .mobile-open .sidebar { transform: translateX(0); }
-  .mobile-open .sidebar .brand, .mobile-open .nav-group a span, .mobile-open .nav-group h2, .mobile-open .sidebar-foot span:last-child { display: revert; }
+  .mobile-open .sidebar .brand { display: inline-flex; }
+  .mobile-open .nav-group { padding: 6px 0 2px; }
+  .mobile-open .nav-group a span, .mobile-open .nav-group h2, .mobile-open .sidebar-foot span:last-child { display: revert; }
   .mobile-open .nav-group a, .mobile-open .sidebar-foot, .mobile-open .sidebar-brand { justify-content: start; }
   .mobile-open .sidebar-brand .icon-button { margin-left: auto; }
   .mobile-menu, .mobile-scrim { display: block; }

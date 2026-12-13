@@ -13,6 +13,7 @@ import {
   Panel,
   useNodesState,
   type OnNodesChange,
+  type Viewport,
   type Edge as FlowEdge,
   type NodeProps,
 } from "@xyflow/react"
@@ -39,6 +40,8 @@ type GraphProps = {
   layout?: Layout
   compact?: boolean
   highlighted?: Set<string>
+  initialViewport?: Viewport
+  rememberViewport?: (value: Viewport) => void
   minimap?: MinimapControls
 }
 
@@ -97,8 +100,9 @@ function FlowCanvas({
   compact = false,
   narrow,
   highlighted,
-  minimap,
+  minimap, initialViewport, rememberViewport,
 }: GraphProps & { positioned: Positioned[]; narrow: boolean }) {
+  const [camera] = useState(initialViewport)
   const initialNodes = useMemo(() => makeNodes(positioned), [positioned])
   const [localNodes, setLocalNodes, applyChanges] = useNodesState(initialNodes)
   const size = useMemo(() => minimapSize(narrow, minimap?.enlarged ?? false), [narrow, minimap?.enlarged])
@@ -227,7 +231,9 @@ function FlowCanvas({
         nodeTypes={nodeTypes}
         edges={displayEdges}
         onNodesChange={onNodesChange}
-        fitView
+        fitView={!camera}
+        defaultViewport={camera}
+        onMoveEnd={rememberViewport && ((_, viewport) => rememberViewport(viewport))}
         fitViewOptions={fitOptions}
         minZoom={TRACE_MIN_ZOOM}
         maxZoom={TRACE_MAX_ZOOM}

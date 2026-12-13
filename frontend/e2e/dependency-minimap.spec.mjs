@@ -12,7 +12,9 @@ async function demo(page) {
 async function openGraph(page, destination) {
   const drawer = page.getByRole("button", { name: "Open navigation" })
   if (await drawer.isVisible()) await drawer.click()
-  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("link", { name: destination, exact: true }).click()
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("link", { name: "Architecture Intelligence", exact: true }).click()
+  await page.getByRole("button", { name: destination === "Dependencies" ? "Symbols" : "Modules", exact: true }).click()
+  await page.getByRole("button", { name: destination === "Dependencies" ? "Grid" : "Hierarchy", exact: true }).click()
   const graph = page.getByRole("group", { name: "Interactive dependency graph" })
   await expect(graph.getByRole("img", { name: "Graph overview" })).toBeVisible()
   return graph
@@ -30,8 +32,10 @@ test("Dependency Explorer renders backend symbol cards and links with the Archit
   const main = graph.getByRole("button", { name: price, exact: true })
   const property = (locator, name) => locator.evaluate((element, key) => getComputedStyle(element).getPropertyValue(key), name)
   await expect(graph.locator(".trace-minimap")).toHaveCSS("width", "320px")
-  await expect(page.getByRole("link", { name: "Export dependencies" }))
+  await page.getByRole("button", { name: "Export report" }).click()
+  await expect(page.getByRole("link", { name: "Dependency report" }))
     .toHaveAttribute("href", /kind=dependencies&snapshot=/)
+  await page.keyboard.press("Escape")
   await expect(mini.locator("strong")).toHaveText("discounted_total")
   await expect(map.locator("strong")).toHaveCount(data.nodes.length)
   expect(await body.getAttribute("rx")).toBe("10")

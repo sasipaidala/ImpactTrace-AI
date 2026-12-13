@@ -49,7 +49,7 @@ export function Files({ graph, query, notify }: { graph: Graph; query: URLSearch
           <SourceEditor key={source.data.path} source={source.data.source} line={line}/>
         </Suspense>
         {related.length > 0 && <div className="panel-body"><h3>Symbols in this file</h3><div className="row wrap">
-          {related.slice(0, 30).map(node => <NavLink className="button small" key={node.id} to={"/app/architecture?node=" + encodeURIComponent(node.id)}>{node.label}</NavLink>)}
+          {related.slice(0, 30).map(node => <NavLink className="button small" key={node.id} to={"/app/architecture?node=" + encodeURIComponent(node.id) + "&snapshot=" + encodeURIComponent(graph.snapshot.id)}>{node.label}</NavLink>)}
         </div></div>}
       </>}
     </Panel></div>

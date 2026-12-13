@@ -46,7 +46,7 @@ try {
     await tab.locator(".recharts-surface").first().waitFor()
   })
   initial.dependenciesReadyMs = await timed(async () => {
-    await link("Dependencies").click()
+    await tab.locator('.stat-card[href*="scope=symbols"]').click()
     await map.locator("[data-mini-node]").first().waitFor()
   })
   await map.scrollIntoViewIfNeeded()
@@ -76,7 +76,8 @@ try {
     await source.waitFor()
   })
   for (let repeat = 0; repeat < 3; repeat++) {
-    await link("Architecture").click()
+    await link("Architecture Intelligence").click()
+    await tab.getByRole("button", { name: "Modules", exact: true }).click()
     await map.locator('[data-mini-node="store.pricing"]').click()
     await tab.getByRole("link", { name: /store\/pricing\.py:/ }).first().click()
     await source.waitFor()
@@ -91,7 +92,7 @@ try {
   initial.diffReadyMs = await timed(openDiff)
   initial.heapWithDiffMiB = await heapMiB()
   for (let repeat = 0; repeat < 3; repeat++) {
-    await link("Help").click()
+    await link("Help and Support").click()
     await tab.locator(".monaco-diff-editor").waitFor({ state: "detached" })
     if (repeat < 2) await openDiff()
   }

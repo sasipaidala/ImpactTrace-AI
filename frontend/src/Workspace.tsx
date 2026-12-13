@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import * as m from "motion/react-m"
 import {
-  Activity, ArrowRight, Bell, BookOpen, Braces, ChevronDown, CircleHelp, FileCode2, FileText, GitBranch, GitFork, GitPullRequest,
+  Activity, ArrowRight, Bell, BookOpen, Braces, ChevronDown, CircleHelp, FileCode2, FileText, GitBranch, ShieldCheck, GitPullRequest,
   History as HistoryIcon, LayoutDashboard, LogOut, Menu, Network, PanelLeftClose, Search, Settings as SettingsIcon,
   Sparkles, Terminal, X,
 } from "lucide-react"
+import { NavigationLens } from "./NavigationLens"
+import type { GraphMemory } from "./architecture-view"
 import { go, useAction, useRemote } from "./hooks"
 import type { Graph, Node, Repo, Theme, User } from "./types"
 import { Brand, Crumbs, Dialog, Empty, ErrorBox, Flag, Heading, IconButton, Loading, NavLink, Panel, ThemeToggle, Toast, utc } from "./ui"
@@ -25,6 +27,8 @@ const Assistant = lazy(() => import("./Intelligence").then(module => ({ default:
 const Reports = lazy(() => import("./Intelligence").then(module => ({ default: module.Reports })))
 const Help = lazy(() => import("./Intelligence").then(module => ({ default: module.Help })))
 
+const Administration = lazy(() => import("./Intelligence").then(module => ({ default: module.Administration })))
+
 const sections = [
   { label: "WORKSPACE", items: [
     { id: "overview", name: "Overview", icon: LayoutDashboard, address: "/app" },
@@ -32,8 +36,7 @@ const sections = [
     { id: "history", name: "Analysis history", icon: HistoryIcon },
   ] },
   { label: "UNDERSTAND", items: [
-    { id: "architecture", name: "Architecture", icon: Network },
-    { id: "dependencies", name: "Dependencies", icon: GitFork },
+    { id: "architecture", name: "Architecture Intelligence", icon: Network },
     { id: "code", name: "Code explorer", icon: FileCode2 },
   ] },
   { label: "CHANGE", items: [
@@ -45,26 +48,33 @@ const sections = [
     { id: "incidents", name: "Incidents", icon: Terminal },
     { id: "logs", name: "Log explorer", icon: BookOpen },
     { id: "assistant", name: "AI assistant", icon: Sparkles },
+  ] },
+  { label: "OUTPUT", items: [
     { id: "reports", name: "Reports", icon: FileText },
   ] },
-  { label: "PREFERENCES", items: [
+  { label: "SYSTEM", items: [
     { id: "settings", name: "Settings", icon: SettingsIcon },
-    { id: "help", name: "Help", icon: CircleHelp },
+    { id: "help", name: "Help and Support", icon: CircleHelp },
+    { id: "admin", name: "Administration", icon: ShieldCheck },
   ] },
 ]
-const nav = sections.flatMap(section => section.items)
-const href = (item: typeof nav[number]) => item.address || "/app/" + item.id
-const graphPages = new Set(["overview", "architecture", "dependencies", "code", "impact", "simulator", "incidents", "logs"])
+const allPages = sections.flatMap(section => section.items)
+type Page = typeof allPages[number]
+const href = (item: Page) => item.address || "/app/" + item.id
+const graphPages = new Set(["overview", "architecture", "code", "impact", "simulator", "incidents", "logs"])
 
-function CommandPalette({ graph, close }: { graph: Graph | null; close: () => void }) {
+function CommandPalette({ graph, close, nav }: { nav: Page[]; graph: Graph | null; close: () => void }) {
   const [search, setSearch] = useState("")
   const results = useRef<HTMLDivElement>(null)
   const filter = search.trim().toLowerCase()
-  const pages = nav.filter(item => item.name.toLowerCase().includes(filter))
+  const pages = nav.filter(item => item.name.toLowerCase().includes(filter) ||
+    (item.id === "architecture" && "dependency explorer dependencies".includes(filter)))
+  const destination = (item: Page) => item.id === "architecture" && filter.startsWith("dep")
+    ? "/app/architecture?scope=symbols&layout=grid" : href(item)
   const components = filter ? graph?.nodes.filter(node => node.id.toLowerCase().includes(filter)).slice(0, 10) ?? [] : []
   const select = (path: string) => { go(path); close() }
   function componentRoute(node: Node) {
-    return "/app/architecture?node=" + encodeURIComponent(node.id)
+    return "/app/architecture?" + new URLSearchParams({ node: node.id, snapshot: graph?.snapshot.id ?? "" })
   }
   return <Dialog title="Search workspace" onClose={close}>
     <label className="inline-input palette-input"><Search size={19}/><input data-dialog-focus aria-label="Search pages and symbols"
@@ -74,7 +84,7 @@ function CommandPalette({ graph, close }: { graph: Graph | null; close: () => vo
           results.current?.querySelector<HTMLButtonElement>(event.key === "ArrowDown" ? "button:first-of-type" : "button:last-of-type")?.focus()
         } else if (event.key === "Enter") {
           event.preventDefault()
-          if (pages[0]) select(href(pages[0]))
+          if (pages[0]) select(destination(pages[0]))
           else if (components[0]) select(componentRoute(components[0]))
         }
       }}/><kbd>Esc</kbd></label>
@@ -85,7 +95,7 @@ function CommandPalette({ graph, close }: { graph: Graph | null; close: () => vo
       if (index < 0) return
       event.preventDefault()
       items[(index + items.length + (event.key === "ArrowDown" ? 1 : -1)) % items.length]?.focus()
-    }}>{pages.map(item => <button key={item.id} onClick={() => select(href(item))}><item.icon size={17}/>{item.name}<ArrowRight size={15}/></button>)}
+    }}>{pages.map(item => <button key={item.id} onClick={() => select(destination(item))}><item.icon size={17}/>{item.name}<ArrowRight size={15}/></button>)}
       {components.map(node => <button key={node.id} onClick={() => select(componentRoute(node))}><Braces size={17}/>{node.id}<ArrowRight size={15}/></button>)}
       {!pages.length && !components.length && <p className="muted">No pages or symbols match.</p>}</div>
   </Dialog>
@@ -111,12 +121,19 @@ export default function Workspace({ user, update, location, theme, dark, setThem
   const exit = useAction()
   const url = new URL(location, window.location.origin)
   const page = url.pathname.split("/")[2] || "overview"
+  const [graphMemory] = useState<GraphMemory>(() => new Map())
+  const nav = allPages.filter(item => item.id !== "admin" || user.role === "administrator")
   const section = nav.find(item => item.id === page)
   const repo = repos.find(item => item.snapshots.some(snap => snap.id === url.searchParams.get("snapshot")))
     ?? repos.find(item => item.id === selection.repo) ?? repos[0]
   const snapshot = repo?.snapshots.find(item => item.id === (url.searchParams.get("snapshot") || selection.snapshot)) ?? repo?.snapshots[0]
+  const pinned = url.searchParams.get("snapshot")
+  useEffect(() => {
+    if (pinned && snapshot?.id === pinned && repo) setSelection({ repo: repo.id, snapshot: pinned })
+  }, [pinned, repo?.id, snapshot?.id])
   const needsGraph = graphPages.has(page)
-  const graphData = useRemote<Graph>(snapshot && (command || needsGraph) ? "/architecture/" + snapshot.id : null)
+  const wrongRevision = page === "architecture" && pinned && pinned !== snapshot?.id
+  const graphData = useRemote<Graph>(snapshot && !wrongRevision && (command || needsGraph) ? "/architecture/" + snapshot.id : null)
   const graph = graphData.data
   const busy = repos.some(item => ["queued", "running"].includes(item.job?.status || ""))
 
@@ -136,7 +153,13 @@ export default function Workspace({ user, update, location, theme, dark, setThem
     return () => window.removeEventListener("keydown", press)
   }, [])
   useEffect(() => { if (toast) { const timeout = setTimeout(() => setToast(""), 3600); return () => clearTimeout(timeout) } }, [toast])
-  useEffect(() => { window.scrollTo({ top: 0 }); setMobile(false); showProfile(false) }, [location])
+  useEffect(() => { window.scrollTo({ top: 0 }); showProfile(false) }, [location])
+  // Close at navigation start. A slow page import must not close a newly reopened drawer.
+  useEffect(() => {
+    const dismiss = () => setMobile(false)
+    window.addEventListener("popstate", dismiss)
+    return () => window.removeEventListener("popstate", dismiss)
+  }, [])
   useEffect(() => { document.title = (section?.name ?? "Workspace") + " | ImpactTrace AI" }, [section?.name])
   useEffect(() => {
     if (drawer && mobile) mobileClose.current?.focus({ preventScroll: true })
@@ -167,8 +190,13 @@ export default function Workspace({ user, update, location, theme, dark, setThem
     graphLoading={graphData.loading} graphError={graphData.error} retryGraph={graphData.refresh} scopeLoading={repoData.loading}/>
   else if (page === "repositories") content = <Repositories repos={repos} demo={user.demo} onChange={repoData.refresh} select={item => choose(item.id)} notify={setToast}/>
   else if (page === "settings") content = <Settings user={user} setUser={update} theme={theme} setTheme={setTheme} notify={setToast} logout={signOut}/>
+  else if (page === "admin" && user.role === "administrator") content = <Administration/>
   else if (page === "help") content = <Help/>
   else if (repoData.loading || (needsGraph && graphData.loading)) content = <Loading label="Loading repository snapshot"/>
+  else if (wrongRevision) content = <Panel><Empty title="Snapshot unavailable"
+    action={<NavLink className="button" to="/app/repositories">Choose a repository</NavLink>}>
+    Choose an accessible revision to inspect its graph.
+  </Empty></Panel>
   else if (needsGraph && graphData.error) content = <ErrorBox message={graphData.error} retry={graphData.refresh}/>
   else if (!repo || !snapshot) content = <><Heading title={section.name}/><Panel><Empty title={busy ? "Analysis in progress" : "No snapshot selected"}
     action={<NavLink to="/app/repositories" className="button primary">Open repositories <ArrowRight size={16}/></NavLink>}>
@@ -182,8 +210,7 @@ export default function Workspace({ user, update, location, theme, dark, setThem
     else if (page === "reports") content = <Reports key={key} snapshot={snapshot} query={query} notify={setToast}/>
     else if (page === "history") content = <History key={key} snapshot={snapshot} choose={id => choose(repo.id, id)}/>
     else if (graph) switch (page) {
-      case "architecture":
-      case "dependencies": content = <Architecture key={key} graph={graph} dependency={page === "dependencies"} query={query}/>; break
+      case "architecture": content = <Architecture key={key} graph={graph} memory={graphMemory} query={query}/>; break
       case "code": content = <Files key={key} graph={graph} query={query} notify={setToast}/>; break
       case "impact": content = <Changes key={key} snapshot={snapshot} graph={graph} query={query}/>; break
       case "simulator": content = <Simulator key={key} snapshot={snapshot} graph={graph} query={query} demo={user.demo} notify={setToast}/>; break
@@ -200,10 +227,12 @@ export default function Workspace({ user, update, location, theme, dark, setThem
         label={drawer ? "Close navigation" : collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-expanded={drawer ? undefined : !collapsed} aria-controls="workspace-sidebar"
         onClick={() => drawer ? closeMobile() : setCollapsed(!collapsed)}>{drawer ? <X size={17}/> : <PanelLeftClose size={17}/>}</IconButton></div>
-      <nav aria-label="Workspace navigation">{sections.map(group => <div className="nav-group" key={group.label}>
-        <h2>{group.label}</h2>{group.items.map(item => <a key={item.id} href={href(item)} className={page === item.id ? "active" : ""}
+      <nav aria-label="Workspace navigation">
+        <NavigationLens page={page} compact={collapsed && !drawer} open={!drawer || mobile}/>
+        {sections.map(group => <div className="nav-group" key={group.label}>
+        <h2>{group.label}</h2>{group.items.filter(item => nav.includes(item)).map(item => <a key={item.id} href={href(item)} className={page === item.id ? "active" : ""}
           aria-label={item.name} aria-current={page === item.id ? "page" : undefined} title={item.name} onClick={event => {
-            if (!event.ctrlKey && !event.metaKey) { event.preventDefault(); go(href(item)); if (drawer) closeMobile() }
+            if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); go(href(item)); if (drawer) closeMobile() }
           }}><item.icon size={17}/><span>{item.name}</span></a>)}
       </div>)}</nav>
       <div className="sidebar-foot"><span className={"dot " + (busy ? "orange" : "green")}/><span>{busy ? "Analysis running" : "Workspace ready"}</span></div>
@@ -248,7 +277,7 @@ export default function Workspace({ user, update, location, theme, dark, setThem
         </Suspense>
       </main>
     </div>
-    {command && <CommandPalette graph={graph} close={() => setCommand(false)}/>}
+    {command && <CommandPalette nav={nav} graph={graph} close={() => setCommand(false)}/>}
     {notifications && <Dialog title="Analysis notifications" onClose={() => showNotifications(false)}>
       <div className="record-list">{repos.some(item => item.job) ? repos.filter(item => item.job).map(item =>
         <div className="record" key={item.id}><span className="dot cyan"/><div className="record-main"><b>{item.name}</b><small>{item.job?.stage} · {utc(item.job?.created)}</small></div></div>) :

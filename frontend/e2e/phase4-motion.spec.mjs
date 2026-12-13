@@ -21,7 +21,7 @@ test("page entry animates and desktop navigation works with regular and reduced 
       }
     }).observe(document.querySelector(".workspace-content"), { childList: true })
   })
-  await nav.getByRole("link", { name: "Help", exact: true }).click()
+  await nav.getByRole("link", { name: "Help and Support", exact: true }).click()
   await expect.poll(() => page.evaluate(() => window.pageEntryOpacity.at(-1))).toBeLessThan(1)
   await expect(page.locator(".workspace-page")).toHaveCSS("opacity", "1")
 

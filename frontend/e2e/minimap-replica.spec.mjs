@@ -7,7 +7,7 @@ async function architecture(page) {
   const menu = page.getByRole("button", { name: "Open navigation" })
   if (await menu.isVisible()) await menu.click()
   await page.getByRole("navigation", { name: "Workspace navigation" })
-    .getByRole("link", { name: "Architecture", exact: true }).click()
+    .getByRole("link", { name: "Architecture Intelligence", exact: true }).click()
   const graph = page.getByRole("group", { name: "Interactive dependency graph" })
   await expect(graph.getByRole("img", { name: "Graph overview" })).toBeVisible()
   return graph

@@ -167,9 +167,42 @@
 @keyframes fuse { from { opacity: .5; transform: scaleX(2); } to { opacity: 0; transform: scaleX(0); } }
 @keyframes seam { from { transform: scaleX(1.6); opacity: .5; } to { transform: scaleX(1); opacity: 0; } }
 
+/* Keep evidence paths readable at phone widths. */
+.relation-proof, .path-link { display: block; color: var(--muted); overflow-wrap: anywhere; font-size: 12px; padding: 4px; }
+.relation-proof:hover { color: var(--brand); text-decoration: underline; }
+.evidence-pane, .evidence-pane > *, .relation-list li { min-width: 0; }
+.graph-filters select:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb,var(--focus) 12%,transparent); }
+.page-intro > .optic { flex-shrink: 0; }
 /* State feedback. Preserve content dimensions and graph coordinates. */
 .button:enabled:active, .icon-button:enabled:active { transform: scale(.976); }
-.nav-group a.active { background-image: linear-gradient(155deg,var(--edge-light),transparent 68%); }
+/* Scroll with the actual anchors. The lens has no hit area or focus target. */
+.sidebar nav { position: relative; isolation: isolate; scrollbar-width: thin; }
+.sidebar .nav-group a { border-radius: 24px; position: relative; padding-inline: 8px; gap: 8px; }
+.sidebar .nav-group a svg { flex-shrink: 0; }
+.sidebar .nav-group a.active {
+  background: transparent; box-shadow: none; border-color: transparent; color: var(--brand); font-weight: 650;
+}
+.sidebar .nav-group a.active svg { stroke-width: 2.5; }
+.sidebar .nav-group a span { white-space: normal; }
+.nav-lens {
+  pointer-events: none; position: absolute; inset: 0 9px auto; z-index: -1; border-radius: 32px;
+  border: 1px solid var(--glass-rim); box-shadow: var(--optic-depth);
+  background: radial-gradient(ellipse 45% 10% at var(--shine) 0%,var(--glass-glint),transparent),
+    radial-gradient(ellipse 36% 12% at 64% 105%,var(--glass-glint),transparent),
+    linear-gradient(173deg,var(--glass-sheen),transparent 48%,var(--glass-shade)),
+    color-mix(in srgb,var(--glass-lens) 72%,var(--glass));
+}
+.nav-lens[data-moving] { will-change: transform; }
+.nav-lens::after {
+  content: ""; position: absolute; inset: 1px; border-radius: inherit;
+  background: radial-gradient(ellipse 6% 55% at 0% 50%,var(--glass-glint),transparent),
+    radial-gradient(ellipse 4% 48% at 100% 50%,var(--glass-sheen),transparent);
+}
+:root[data-theme="light"] .nav-lens {
+  background: radial-gradient(ellipse 40% 24% at var(--shine) 0%,white,transparent),
+    linear-gradient(160deg,var(--glass-sheen),transparent 62%),var(--glass-lens);
+}
+@media (forced-colors: active) { .nav-lens { display: none; } }
 .toast { background: var(--optic-body); border-color: var(--glass-rim); box-shadow: var(--optic-depth); }
 .inline-input, .search-control { transition: box-shadow var(--duration-fast), border-color var(--duration-fast); }
 .inline-input:focus-within, .search-control:focus-visible { box-shadow: 0 0 0 5px color-mix(in srgb,var(--focus) 12%,transparent); }

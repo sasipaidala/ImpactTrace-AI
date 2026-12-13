@@ -44,12 +44,24 @@ export function go(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"))
 }
 
+// Replace the legacy entry in place, including on back/forward, without adding a history stop.
+function readLocation() {
+  const url = new URL(window.location.href)
+  if (/^\/app\/dependencies\/?$/.test(url.pathname)) {
+    url.pathname = "/app/architecture"
+    if (!url.searchParams.has("scope")) url.searchParams.set("scope", "symbols")
+    if (!url.searchParams.has("layout")) url.searchParams.set("layout", "grid")
+    history.replaceState(history.state, "", url)
+  }
+  return url.pathname + url.search
+}
+
 export function useLocation() {
-  const [location, setLocation] = useState(window.location.pathname + window.location.search)
+  const [location, setLocation] = useState(readLocation)
   const previous = useRef(location)
   useEffect(() => {
     const sync = () => {
-      const next = window.location.pathname + window.location.search
+      const next = readLocation()
       const insideWorkspace = previous.current.startsWith("/app") && next.startsWith("/app")
       previous.current = next
       if (insideWorkspace) startTransition(() => setLocation(next))

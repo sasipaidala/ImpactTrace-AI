@@ -65,8 +65,9 @@ test("both graphs keep their selection and viewport, and Monaco keeps edits acro
   await demo(page)
   const repository = page.getByRole("combobox", { name: "Select repository" })
   const initial = await repository.inputValue()
-  for (const [view, color] of [["Architecture", "light"], ["Dependencies", "dark"]]) {
-    await nav(page, view).click()
+  await nav(page, "Architecture Intelligence").click()
+  for (const [view, color] of [["Modules", "light"], ["Symbols", "dark"]]) {
+    await page.getByRole("button",{name:view,exact:true}).click()
     const map = page.getByRole("img", { name: "Graph overview" })
     const card = map.locator("[data-mini-node]").first()
     await card.click()

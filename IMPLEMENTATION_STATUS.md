@@ -2,6 +2,10 @@
 
 ## Status
 
+Phase 10B.2A.2 is ready for local review on `ui/unified-architecture`. Architecture Intelligence now combines all graph modes, legacy dependency links and both reports. One optical lens follows sidebar navigation. A scan completion race was corrected. All 135 automated checks passed locally. Fresh npm and Python advisory audits and Ruff still require a connected environment. See the [review guide, inventory and benchmark results](docs/unified-review.md). No publication or deployment. Multi-language and cinematic phases await separate approval.
+
+## Previous optics checkpoint
+
 Phase 10B.2A.1 is ready for local review on `ui/neon-obsidian-optics`. Neon Obsidian replaces the green dark palette. Platinum Mocha remains available. Liquid selectors, file transfers, job indicators and explicit deletion confirmations use real application state. All 129 local automated checks passed across isolated runs. Fresh registry audits and Ruff are still blocked. See the [review guide, measurements, inventory and limitations](docs/optics-review.md). No push, deployment, new analysis language or 3D work.
 
 ## Previous UI checkpoint

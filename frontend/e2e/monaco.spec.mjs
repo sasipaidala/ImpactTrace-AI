@@ -40,7 +40,7 @@ test("loads repository source on demand with navigation, find, folding and theme
   })
   await page.emulateMedia({ colorScheme: "light" })
   await enterDemo(page)
-  await openWorkspacePage(page, "Architecture")
+  await openWorkspacePage(page, "Architecture Intelligence")
   await expect(page.getByRole("heading", { name: "Architecture intelligence" })).toBeVisible()
   const pricing = page.getByRole("button", { name: "store.pricing", exact: true })
   const response = page.waitForResponse(pricingResponse)
@@ -107,7 +107,7 @@ test("loads repository source on demand with navigation, find, folding and theme
 })
 
 async function sourceLinkNavigation(page) {
-  await openWorkspacePage(page, "Architecture")
+  await openWorkspacePage(page, "Architecture Intelligence")
   await expect(page.getByRole("heading", { name: "Architecture intelligence" })).toBeVisible()
   await page.getByRole("button", { name: "store.pricing", exact: true }).focus()
   await page.keyboard.press("Enter")

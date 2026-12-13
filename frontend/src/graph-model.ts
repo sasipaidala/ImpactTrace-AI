@@ -23,7 +23,7 @@ export function moduleGraph(nodes: Node[], edges: Edge[]) {
 }
 
 export function place(nodes: Node[], edges: Edge[], layout: Layout): Positioned[] {
-  if (layout === "grid" || nodes.length > 24) {
+  if (layout === "grid" || nodes.length > 100) {
     return nodes.map((node, index) => ({ ...node, x: 24 + index % 4 * 206, y: 25 + Math.floor(index / 4) * 98 }))
   }
   const lookup = new Map(nodes.map(node => [node.id, node]))

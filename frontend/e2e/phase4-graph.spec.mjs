@@ -10,7 +10,7 @@ test("minimap shows dependencies and tracks the graph viewport and selection", a
   await page.setViewportSize({ width: 1440, height: 1000 })
   await demo(page)
   await page.getByRole("navigation", { name: "Workspace navigation" })
-    .getByRole("link", { name: "Architecture", exact: true }).click()
+    .getByRole("link", { name: "Architecture Intelligence", exact: true }).click()
   const graph = page.getByRole("group", { name: "Interactive dependency graph" })
   const mini = graph.getByRole("img", { name: "Graph overview" })
   await expect(mini.locator(".trace-minimap-link").first()).toHaveCSS("stroke", /rgb\(/)
@@ -62,7 +62,7 @@ test("mobile compact graphs show readable components and real links", async ({ b
     await expect(page.getByRole("link", { name: "View source" })).toBeVisible()
     await page.getByRole("button", { name: "Open navigation" }).tap()
     await page.getByRole("navigation", { name: "Workspace navigation" })
-      .getByRole("link", { name: "Architecture", exact: true }).tap()
+      .getByRole("link", { name: "Architecture Intelligence", exact: true }).tap()
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light")
     await expect(page.getByRole("img", { name: "Graph overview" })).toBeVisible()
   } finally {

@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { useReducedWorkspaceMotion } from "./workspace-motion"
-import { observeMotion } from "./optics"
+import { observeMotion, spring } from "./optics"
 
 type Choice<T extends string> = { value: T; label: string; icon?: ReactNode; disabled?: boolean; description?: string }
 type Props<T extends string> = {
@@ -77,11 +77,7 @@ export function LiquidTabs<T extends string>({ label, options, value, defaultVal
     function tick(now: number) {
       const dt = last ? Math.min((now - last) / 1000, .032) : .016
       last = now
-      // Bounded substeps for stability on slow or variable-refresh devices.
-      for (let n = 0; n < 4; n++) {
-        state.velocity += ((target - state.x) * 410 - 32 * state.velocity) * dt / 4
-        state.x += state.velocity * dt / 4
-      }
+      spring(state, target, dt)
       state.width += (width - state.width) * (1 - Math.exp(-19 * dt))
       if (Math.abs(target - state.x) + Math.abs(width - state.width) < .15 && Math.abs(state.velocity) < 2) return settle()
       paint()

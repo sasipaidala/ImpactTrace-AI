@@ -7,7 +7,7 @@ test("demo source to change impact to incident report", async ({ page }) => {
   await expect(page.getByText("DEMO DATA", { exact: true })).toBeVisible()
 
   const nav = page.getByRole("navigation", { name: "Workspace navigation" })
-  await nav.getByRole("link", { name: "Architecture", exact: true }).click()
+  await nav.getByRole("link", { name: "Architecture Intelligence", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Architecture intelligence" })).toBeVisible()
   await page.getByRole("button", { name: "store.pricing", exact: true }).focus()
   await page.keyboard.press("Enter")

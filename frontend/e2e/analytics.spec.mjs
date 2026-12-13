@@ -86,7 +86,7 @@ test("overview and change analytics match snapshot data across themes and viewpo
   }
   await page.setViewportSize({ width: 1440, height: 1000 })
   const graph = await (await architecture).json()
-  await navigate(page, "Architecture")
+  await navigate(page, "Architecture Intelligence")
   await expectLegend(figure(page, "Components by type"), Object.fromEntries(counts(graph.nodes.map(node => node.kind))))
   const incoming = counts(graph.edges.map(edge => edge.target))
   const outgoing = counts(graph.edges.map(edge => edge.source))

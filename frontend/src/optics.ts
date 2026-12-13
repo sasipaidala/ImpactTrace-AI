@@ -1,3 +1,11 @@
+// Bounded substeps keep both optical axes stable at variable refresh rates.
+export function spring(state: { x: number; velocity: number }, target: number, dt: number) {
+  for (let n = 0; n < 4; n++) {
+    state.velocity += ((target - state.x) * 410 - 32 * state.velocity) * dt / 4
+    state.x += state.velocity * dt / 4
+  }
+}
+
 // Apply only to the animated control, never to the surrounding card or route.
 export function observeMotion(element: HTMLElement, onPause?: () => void) {
   let visible = true

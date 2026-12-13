@@ -81,6 +81,13 @@ def repository_list(db, user):
     if not repos:
         return []
     ids = [repo.id for repo in repos]
+    # Read job status first. A scan can commit between these two reads.
+    # The client stops polling on completion, so it must see the new snapshot by then.
+    candidate = aliased(Job)
+    latest = (select(candidate.id).where(candidate.repo_id == Repository.id)
+              .order_by(candidate.created.desc(), candidate.id.desc()).limit(1).correlate(Repository).scalar_subquery())
+    jobs = {row.repo_id: row for row in db.scalars(select(Job).options(JOB_SUMMARY)
+            .join(Repository, Job.id == latest).where(Repository.id.in_(ids)))}
     ranked = select(Snapshot.id, Snapshot.repo_id, Snapshot.created,
                     func.row_number().over(partition_by=Snapshot.repo_id,
                                            order_by=(Snapshot.created.desc(), Snapshot.id.desc())).label("position")
@@ -89,11 +96,6 @@ def repository_list(db, user):
     for row in db.scalars(select(Snapshot).join(ranked, ranked.c.id == Snapshot.id)
                           .where(ranked.c.position <= SNAPSHOT_RETENTION).order_by(ranked.c.repo_id, ranked.c.position)):
         snapshots[row.repo_id].append(snapshot_data(row))
-    candidate = aliased(Job)
-    latest = (select(candidate.id).where(candidate.repo_id == Repository.id)
-              .order_by(candidate.created.desc(), candidate.id.desc()).limit(1).correlate(Repository).scalar_subquery())
-    jobs = {row.repo_id: row for row in db.scalars(select(Job).options(JOB_SUMMARY)
-            .join(Repository, Job.id == latest).where(Repository.id.in_(ids)))}
     return [repository_summary(repo, snapshots[repo.id], jobs.get(repo.id)) for repo in repos]
 
 

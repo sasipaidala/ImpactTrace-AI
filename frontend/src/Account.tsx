@@ -34,7 +34,8 @@ export function Account({ register, accept, enter, demoBusy, demoError, dark, se
     void action.run(async () => {
       const session = await api<Session>(register ? "/auth/register" : "/auth/login", payload(data))
       accept(session)
-      go("/app")
+      // The app shell can render sign-in directly at a bookmarked graph URL.
+      if (window.location.pathname !== "/app/architecture") go("/app")
     })
   }
   const fieldError = (name: string) => invalid?.name === name ? <FieldError id={name + "-error"}>{invalid.message}</FieldError> : null
