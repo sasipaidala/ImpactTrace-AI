@@ -32,3 +32,7 @@ flowchart TD
 ```
 
 A SHA-256 digest identifies ZIP snapshots. GitHub snapshots use Git commit identifiers. Jobs hold bounded input only until analysis succeeds. Interrupted jobs remain visible and can be retried. The deployment uses a single analysis worker and one API service instance.
+
+## Repository intelligence
+
+Repository Health reads immutable source evidence and snapshot findings. Manifest inventory is extracted during import and stored in existing snapshot JSON. On-demand GitHub, registry and OSV results enter a separate owner-and-snapshot cache and retain their retrieval times. The Gemini engine receives an allowlist of anonymous typed evidence. Its structured observations remain separate from deterministic relationships and risk scores. Combined PDF reports capture the intelligence available when generated.

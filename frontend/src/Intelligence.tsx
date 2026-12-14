@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ArrowRight, FileText, Sparkles, Trash2 } from "lucide-react"
 import { Orbit } from "./Orbit"
+import { SemanticPanel, type Semantic } from "./RepositoryHealth"
 import { SplitConfirm } from "./SplitConfirm"
 import { DownloadButton } from "./Transfers"
 import { api, payload } from "./api"
@@ -9,7 +10,7 @@ import type { Repo, Report, Snapshot } from "./types"
 import { Button, CodeLink, Dialog, Empty, ErrorBox, Flag, Heading, Hint, Loading, NavLink, Panel, utc } from "./ui"
 
 type Evidence = { id: string; path: string; line: number | null; end: number | null; description: string }
-type Answer = { answer: string; engine: string; model: string | null; notice: string; evidence: Evidence[] }
+type Answer = { answer: string; engine: string; model: string | null; notice: string; semantic?: Semantic; evidence: Evidence[] }
 const examplePrompts = ["How does the checkout work?", "What causes the observed failure?", "Which components depend on pricing?", "Explain the change risk."]
 
 export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo: Repo; query: URLSearchParams }) {
@@ -33,12 +34,13 @@ export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo:
         <div className="row wrap">{examplePrompts.map(text => <Button key={text} type="button" onClick={() => setQuestion(text)}>{text}</Button>)}</div>
         <label>Your question<textarea value={question} onChange={event => setQuestion(event.target.value)} rows={4} maxLength={1000} required placeholder="Which API routes are affected by the pricing change?"/></label>
         {!repo.private && <label className="row checkbox"><input type="checkbox" checked={external} onChange={event => setExternal(event.target.checked)}/>
-          Let Gemini rank this request’s evidence using the topic and anonymous facts.</label>}
+          Let Gemini analyze the selected topic and anonymous facts when semantic generation is available.</label>}
         {repo.private && <Hint>This repository uses the local evidence engine.</Hint>}
         {action.error && <ErrorBox message={action.error}/>}
         <Button variant="primary" disabled={action.busy}><Sparkles size={16}/>{action.busy ? "Finding evidence…" : "Ask assistant"}</Button>
       </form>
     </Panel>
+    {answer?.semantic && <SemanticPanel result={answer.semantic}/>}
     {answer && <Panel title="Evidence summary" caption={answer.model ?? "From the selected snapshot and recorded evidence"}
       action={<Flag tone={answer.engine === "Gemini" ? "purple" : "cyan"}>{answer.engine === "Gemini" ? "Gemini-ranked evidence" : "Local evidence"}</Flag>}><div className="panel-body form">
       {answer.notice && <Hint>{answer.notice}</Hint>}<p className="answer-text">{answer.answer}</p>

@@ -1,6 +1,14 @@
 # ImpactTrace AI Phase 7 performance
 
-The figures below describe an earlier checkpoint. See the [14 December local review](spatial-review.md) for the current benchmark comparison, verification and connected checks still required.
+## Local intelligence candidate
+
+A loopback Chromium 159 sample on Windows with temporary SQLite recorded 1,142 ms for landing graph readiness, 1,872 ms for overview, 212 ms for dependencies, and a 16.8 ms p95 during minimap zoom. Source and diff readiness took 1,113 ms and 1,129 ms. A single sample measured 588,943 decoded landing JavaScript bytes before scroll.
+
+The earlier recovered checkpoint recorded 589,042 landing bytes and 263–269 ms dependency readiness in two samples. Both HTML entry totals were 255,706 bytes, including the theme bootstrap and preloaded runtime. The removed renderer had a separate 896,182-byte chunk. The measurements reflect browser waits and machine load. Current screenshots and these timings came from local builds with synthetic evidence.
+
+On the 160-file, 640-component and 478-edge fixture, SQLite-backed architecture reads measured 19.072 ms median and 23.715 ms p95. AST scan measured 52.405 ms median and 58.716 ms p95. No hosted latency or provider response benchmark ran.
+
+The figures below describe an earlier checkpoint. See the [implementation status](../IMPLEMENTATION_STATUS.md) for the current benchmark comparison, verification and connected checks still required.
 
 Measured on 11 December 2026 on a Windows host with an Intel Core i5-1335U, Node 26.14.0, Vite 8.4.2, Chromium 159.0.8154.6 and Python 3.13.2. The backend benchmark used FastAPI, HTTPX 0.28.1, SQLite and NetworkX. Frontend and backend measurements use the checked-out Phase 6 baseline and the Phase 7 implementation. The browser comparison used both production bundles against the same Phase 7 API on fresh local SQLite previews to isolate the frontend changes.
 

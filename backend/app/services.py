@@ -144,6 +144,9 @@ def file_revision(files):
     aliases = getattr(files, "inventory", {}).get("aliases")
     if aliases:
         digest.update(b"tsconfig.paths\0" + json.dumps(aliases, sort_keys=True).encode() + b"\0")
+    packages = getattr(files, "inventory", {}).get("packages")
+    if packages:
+        digest.update(b"package-inventory\0" + json.dumps(packages, sort_keys=True).encode() + b"\0")
     for name, contents in sorted(files.items()):
         digest.update(name.encode() + b"\0" + contents.encode() + b"\0")
     return digest.hexdigest()

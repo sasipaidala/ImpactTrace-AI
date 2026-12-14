@@ -135,6 +135,8 @@ def join(files, python, node_limit, edge_limit, inventory=None):
     graph["coverage"] = dict(languages=dict(counts), eligible=sum(counts.values()),
                              analyzed=len(modules.keys() - failures), failed=len(failures),
                              excluded=inventory.get("excluded", 0), unsupported=inventory.get("unsupported", {}))
+    if "packages" in inventory:
+        graph["packages"] = inventory["packages"]
     if inventory.get("aliases"):
         graph["aliases"] = inventory["aliases"]
     return graph

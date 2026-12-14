@@ -1,6 +1,6 @@
 # Known limitations
 
-- See the [coverage matrix](spatial-review.md) for Python, JavaScript, TypeScript, JSX and TSX. Runtime imports, dynamic dispatch, conditional scoping and dataflow through unknown values can leave incomplete edges.
+- See the [coverage matrix](language-capabilities.md) for Python, JavaScript, TypeScript, JSX and TSX. Runtime imports, dynamic dispatch, conditional scoping and dataflow through unknown values can leave incomplete edges.
 - A commit correlation needs changed-file evidence. GitHub history imported during the initial scan can provide commit date and message without paths. Running a commit analysis fills its available path evidence.
 - Incident analysis is on demand. Source framing and commit overlap support candidate causes. Deployments provide temporal context.
 - Overview activity plots the API's latest 15 entries. Scan jobs cover the workspace, and analysis and incident entries follow the active snapshot scope.
@@ -25,3 +25,9 @@
 - Rate and concurrency controls apply to one process. Hosted attribution, actual quotas, aggregate storage, audit growth and database roles require deployment verification. The free worker may sleep or restart and rate buckets reset when it does. Keep the production API binding out of previews.
 - The Windows PowerShell direct smoke received a response from `gemini-3.8-flash`. The adapter returned HTTP 503 and then HTTP 504. `ENABLE_AI=false` keeps the app in Local evidence mode pending successful live assistant verification and explicit approval. Gemini rankings can vary without changing dependency graphs or risk scores.
 - Password recovery requires a configured email delivery flow and is pending. Runtime metrics and traces can be added through an authorized telemetry integration. Continuous monitoring is outside the current implementation.
+
+## Repository intelligence limitations
+
+Package inventory covers direct root npm dependencies and simple Python requirements. It does not resolve installations, transitive graphs, alternate lock formats or other ecosystems. GitHub metadata is sampled. Commit statuses and up to five check runs are sampled. An empty result leaves CI status unknown. Live intelligence is cache-scoped. Exports preserve the evidence available when produced.
+
+Gemini observations use anonymous structured facts. They cannot review arbitrary source text, produce repository-specific patches or verify runtime causes. The Engineering Assistant routes questions to supported topics and returns local references. Code-change previews remain available through the user-authored What-if Simulator.

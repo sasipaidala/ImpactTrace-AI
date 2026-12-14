@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { gsap } from "gsap"
-import { ScrollTrigger } from "gsap/ScrollTrigger"
-import { Spatial, useVisible } from "./Spatial"
+import { GraphView } from "./GraphView"
 import { useReducedWorkspaceMotion } from "./workspace-motion"
 import { Button } from "./ui"
 
@@ -18,14 +17,13 @@ const nodes = parts.map(([label,kind])=>({id:label,label,kind,module:label,line:
 const edges = [[1,0],[0,2],[0,3],[3,4],[5,4],[5,6],[3,6]].map(([a,b])=>({
   source:nodes[a].id,target:nodes[b].id,kind:"illustration",path:"",line:1,certainty:"illustrative"
 }))
-const chapters = ["Map the system","Propose a change","Follow each link","Identify dependents","Inspect evidence","Explore the demo"]
 export default function Ripple({enter,busy}:{enter:()=>void;busy:boolean}) {
   const [source,select]=useState("Orders")
   const [phase,step]=useState(0)
   const [started,setStarted]=useState(false)
   const [playing,play]=useState(false)
   const reduced=useReducedWorkspaceMotion()
-  const {ref,active}=useVisible()
+  const ref = useRef<HTMLDivElement>(null)
   const timeline=useRef<gsap.core.Timeline|null>(null)
   const waves=useMemo(()=>{
     const depths=new Map([[source,0]])
@@ -36,15 +34,6 @@ export default function Ripple({enter,busy}:{enter:()=>void;busy:boolean}) {
   const end=Math.max(...waves.values())+1
   const affected=[...waves].filter(([,d])=>d>0&&d<=phase)
   useEffect(()=>{
-    if(reduced||!ref.current)return
-    gsap.registerPlugin(ScrollTrigger)
-    const ctx=gsap.context(()=>{
-      gsap.from(".story-step",{scrollTrigger:{trigger:".story-rail",start:"top 95%",end:"top 64%",scrub:true},
-        stagger:.12,opacity:.65,y:12,ease:"power1.out"})
-    },ref)
-    return ()=>ctx.revert()
-  },[reduced,ref])
-  useEffect(()=>{
     const t=gsap.timeline({paused:true,onComplete:()=>play(false)})
     for(let i=1;i<=end;i++) t.call(()=>step(i),[],.24+(i-1)*1.02)
     timeline.current=t
@@ -52,15 +41,15 @@ export default function Ripple({enter,busy}:{enter:()=>void;busy:boolean}) {
   },[end,source])
   useEffect(()=>{
     if(reduced && playing){step(end);play(false)}
-    else if(active&&playing)timeline.current?.play()
+    else if(playing)timeline.current?.play()
     else timeline.current?.pause()
-  },[active,playing,reduced,end])
+  },[playing,reduced,end])
   function choose(id:string) {timeline.current?.pause(0);play(false);setStarted(false);select(id);step(0)}
   return <div ref={ref} className="ripple">
     <div className="ripple-deck">
-      <Spatial nodes={nodes} edges={edges} waves={waves} phase={phase} selected={source} choose={choose}/>
+      <div className="ripple-graph"><GraphView nodes={nodes} edges={edges} compact selected={source} onSelect={node=>choose(node.id)} highlighted={new Set(affected.map(([id])=>id))}/></div>
       <aside className="ripple-panel">
-        <span className="eyebrow">ILLUSTRATIVE SYSTEM · 07 MODULES</span>
+        <label>Illustrative component<select value={source} onChange={event=>choose(event.target.value)}>{parts.map(([id])=><option key={id}>{id}</option>)}</select></label>
         <h3>{source}</h3>
         <p>{parts.find(p=>p[0]===source)?.[2]}</p>
         <div className="row wrap">
@@ -81,7 +70,6 @@ export default function Ripple({enter,busy}:{enter:()=>void;busy:boolean}) {
         </div>
       </aside>
     </div>
-    <div className="story-rail">{chapters.map((text,i)=><div key={text} className="story-step">
-      <span>0{i+1}</span>{i===5?<Button disabled={busy} onClick={enter}>{text}</Button>:text}</div>)}</div>
+    <Button disabled={busy} onClick={enter}>Explore the demo</Button>
   </div>
 }

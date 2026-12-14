@@ -3,7 +3,7 @@ import { LiquidTabs } from "./LiquidTabs"
 import * as m from "motion/react-m"
 import { Activity, ArrowDown, ArrowRight, ArrowUpRight, Braces, ChevronRight, CirclePlay, GitBranch, LockKeyhole, Network, Workflow } from "lucide-react"
 import { GraphView } from "./GraphView"
-import "./spatial.css"
+import "./ripple.css"
 import demo from "./landing-demo.json"
 import type { Node } from "./types"
 import { Brand, Button, Disclosure, ErrorBox, Flag, NavLink, ThemeToggle, type ThemeControls } from "./ui"
@@ -23,18 +23,18 @@ export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeC
   const [node, select] = useState<Node>(demo.nodes.find(item => item.id === demo.focus) ?? demo.nodes[0])
   const [tab, setTab] = useState("Architecture")
   const section = useRef<HTMLElement>(null)
-  const [loadScene,setLoadScene] = useState(false)
+  const [loadRipple,setLoadRipple] = useState(false)
   useEffect(()=>{
-    if(loadScene)return
+    if(loadRipple)return
     // A tall viewport can include the chapter heading before any interaction.
     const observer = new IntersectionObserver(entries=>{
-      if(entries.at(-1)?.isIntersecting)setLoadScene(true)
+      if(entries.at(-1)?.isIntersecting)setLoadRipple(true)
     })
     const start=()=>{if(section.current)observer.observe(section.current)}
     if(window.scrollY>0||location.hash==="#ripple")start()
     else window.addEventListener("scroll",start,{once:true,passive:true})
     return ()=>{observer.disconnect();window.removeEventListener("scroll",start)}
-  },[loadScene])
+  },[loadRipple])
   const reduced = useReducedWorkspaceMotion()
   const reveal = useReveal()
   const sectionMotion = {
@@ -85,11 +85,11 @@ export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeC
       <section ref={section} id="ripple" className="marketing-inner" aria-label="Dependency Ripple">
         <span className="eyebrow">DEPENDENCY RIPPLE · INTERACTIVE EXAMPLE</span>
         <h2>What changes when you edit one service?</h2>
-        {!loadScene&&<div className="ripple-invite">
-          <p>Trace a checkout change through seven connected modules. Follow the callers in 3D or inspect the results as text.</p>
-          <Button onClick={()=>setLoadScene(true)}>Open interactive example</Button>
+        {!loadRipple&&<div className="ripple-invite">
+          <p>Trace a checkout change through seven connected modules. Follow the links in the dependency map and review the affected callers.</p>
+          <Button onClick={()=>setLoadRipple(true)}>Open interactive example</Button>
         </div>}
-        {loadScene&&<Suspense fallback={<p>Loading interactive example…</p>}><Ripple enter={enter} busy={busy}/></Suspense>}
+        {loadRipple&&<Suspense fallback={<p>Loading interactive example…</p>}><Ripple enter={enter} busy={busy}/></Suspense>}
       </section>
       <m.section id="engines" className="marketing-inner engines" {...sectionMotion}>
         <div className="subheading"><div><span className="eyebrow">THE THREE ENGINES</span><h2>One repository. Three ways to investigate.</h2></div><p>Each engine works from the same versioned dependency graph.</p></div>

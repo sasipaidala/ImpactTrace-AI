@@ -7,6 +7,7 @@ import zipfile
 from pathlib import PurePosixPath
 
 from ..languages import Archive, OTHER, language
+from ..integrations.registries import INPUTS, manifest_inventory
 
 IGNORED = {".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", "vendor", "coverage", "target", "out", "bower_components"}
 SECRET_FILE = {"credentials.py", "secrets.py", "local_settings.py"}
@@ -62,6 +63,8 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
 
         files = Archive()
         seen = set()
+        manifests = {}
+        manifest_paths = set()
         source_size = 0
         for member in entries:
             path = PurePosixPath(member.filename)
@@ -83,6 +86,20 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
                     or path.stem.lower() in {"credentials", "secrets", "local_settings"}
                     or path.name.lower().endswith((".min.js", ".bundle.js", ".generated.ts", ".d.ts"))):
                 files.inventory["excluded"] += 1
+                continue
+            if len(parts) == 1 and parts[0] in INPUTS:
+                filename = parts[0]
+                if filename in manifest_paths:
+                    raise ValueError("Archive contains duplicate dependency manifests.")
+                manifest_paths.add(filename)
+                if member.file_size <= 1024 * 1024 and member.compress_type in (
+                    zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED
+                ):
+                    try:
+                        with archive.open(member) as entry:
+                            manifests[filename] = entry.read(1024 * 1024 + 1).decode("utf-8-sig")
+                    except (ValueError, RuntimeError, zipfile.BadZipFile):
+                        pass
                 continue
             if parts == ("tsconfig.json",) and member.file_size <= 32768 and member.compress_type in (
                 zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED
@@ -132,4 +149,5 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
                 raise ValueError("An archive entry is corrupt or uses an unsupported source encoding.") from error
         if not files:
             raise ValueError("No supported files found. Include Python, JavaScript, TypeScript, JSX or TSX source.")
+        files.inventory['packages'] = manifest_inventory(manifests)
         return files

@@ -15,6 +15,7 @@ from starlette.responses import JSONResponse
 
 from . import config, services
 from .api import accounts, analysis, intelligence, repositories
+from .api.health import repository_health
 from .database import Base, DB, engine
 
 LOGGER = logging.getLogger("uvicorn.error.impacttrace")
@@ -98,7 +99,7 @@ class RequestPolicy:
             category, limit = "session", 60
         elif path.startswith(("/api/v1/report/", "/api/v1/reports/")) or (
             scope["method"] == "POST" and path.startswith((
-                "/api/v1/impacts/", "/api/v1/simulations/", "/api/v1/assistant/", "/api/v1/logs/",
+                "/api/v1/impacts/", "/api/v1/simulations/", "/api/v1/assistant/", "/api/v1/logs/", "/api/v1/repository-health/",
                 "/api/v1/jobs/", "/api/v1/repositories/upload",
             ))
         ) or (path.startswith("/api/v1/logs/") and scope["query_string"]):
@@ -187,7 +188,7 @@ class RequestPolicy:
         heavy = (write and (
             path.endswith(("/upload", "/sample", "/github", "/login", "/register", "/password"))
             or path.startswith(("/api/v1/impacts/", "/api/v1/simulations/", "/api/v1/pull-requests/",
-                                "/api/v1/assistant/", "/api/v1/reports/"))
+                                "/api/v1/assistant/", "/api/v1/reports/", "/api/v1/repository-health/"))
         )) or (scope["method"] == "GET" and path.startswith("/api/v1/") and (
             path.startswith("/api/v1/report/") or path.endswith("/branches")
             or (path.startswith("/api/v1/logs/") and b"format=csv" in scope["query_string"])
@@ -289,6 +290,7 @@ routes = [
     ("/incident/{incident_id}", analysis.incident, ["GET", "PATCH"]),
     ("/history/{snapshot_id}", analysis.history, ["GET"]),
     ("/assistant/{snapshot_id}", intelligence.assistant, ["POST"]),
+    ("/repository-health/{snapshot_id}", repository_health, ["GET", "POST"]),
     ("/reports/{snapshot_id}", intelligence.reports, ["GET", "POST"]),
     ("/report/{report_id}", intelligence.report_item, ["GET", "DELETE"]),
 ]

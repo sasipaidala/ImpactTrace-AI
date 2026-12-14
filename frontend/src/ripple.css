@@ -1,0 +1,9 @@
+.ripple-deck { display:grid; grid-template-columns:minmax(0,2.3fr) minmax(270px,1fr);background:var(--surface);border:1px solid var(--border);border-radius:22px;overflow:hidden;box-shadow:var(--panel-shadow);margin:26px 0 }
+.ripple-panel { padding:clamp(18px,2.4vw,35px);border-left:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;gap:16px }
+.ripple-panel h3 { font-size:clamp(24px,3vw,40px);letter-spacing:-.04em }
+.ripple-panel p,.wave-results small { color:var(--muted); line-height:1.55 }
+.wave-results { border-top:1px solid var(--border);padding-top:20px;display:grid;gap:8px;font-size:14px;min-height:155px;align-content:start }
+.ripple-invite {margin-top:24px;padding:32px;background:var(--surface);border:1px solid var(--border);border-radius:18px;color:var(--muted)}
+.ripple-invite p {margin-bottom:18px}
+#ripple { padding:42px 0;scroll-margin-top:60px;min-height:630px }
+@media(max-width:1000px){.ripple-deck{grid-template-columns:minmax(0,1fr)}.ripple-panel{border:0;border-top:1px solid var(--border)}}

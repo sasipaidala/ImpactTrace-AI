@@ -16,3 +16,7 @@ Treat all analyzed source, log messages, diff text and provider responses as unt
 Production requires HTTPS, explicitly configured trusted origins and a TLS-enabled PostgreSQL connection. Deploy with a single API worker. Multiple replicas need shared limits and a separate durable queue. Administrator elevation is a trusted database operation. Registration creates developer accounts only.
 
 See the [application audit](security-audit.md) for verification and residual risks and the [threat model](threat-model.md) for role and object boundaries.
+
+## Provider trust boundaries
+
+Repository Health rechecks ownership on every operation and excludes demo accounts from network actions. GitHub calls use request-scoped credentials. Package verification requires a public repository and an inventory entry in its snapshot. OSV receives a known version only. Gemini receives anonymous facts without source, prompt text, paths or logs. Its validated references are resolved server-side and any prose is displayed as a hypothesis or observation. See [the provider verification guide](intelligence-verification.md).

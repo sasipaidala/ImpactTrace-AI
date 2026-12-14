@@ -23,6 +23,7 @@ const PullRequests = lazy(() => import("./PullRequests").then(module => ({ defau
 const History = lazy(() => import("./History").then(module => ({ default: module.History })))
 const Incidents = lazy(() => import("./Incidents").then(module => ({ default: module.Incidents })))
 const Logs = lazy(() => import("./Logs").then(module => ({ default: module.Logs })))
+const RepositoryHealth = lazy(() => import("./RepositoryHealth").then(module => ({ default: module.RepositoryHealth })))
 const Assistant = lazy(() => import("./Intelligence").then(module => ({ default: module.Assistant })))
 const Reports = lazy(() => import("./Intelligence").then(module => ({ default: module.Reports })))
 const Help = lazy(() => import("./Intelligence").then(module => ({ default: module.Help })))
@@ -36,6 +37,7 @@ const sections = [
     { id: "history", name: "Analysis history", icon: HistoryIcon },
   ] },
   { label: "UNDERSTAND", items: [
+    { id: "health", name: "Repository Health", icon: ShieldCheck },
     { id: "architecture", name: "Architecture Intelligence", icon: Network },
     { id: "code", name: "Code explorer", icon: FileCode2 },
   ] },
@@ -207,6 +209,7 @@ export default function Workspace({ user, update, location, theme, dark, setThem
     const key = snapshot.id + location
     if (page === "pull-requests") content = <PullRequests key={key} repo={repo} snapshot={snapshot}/>
     else if (page === "assistant") content = <Assistant key={key} snapshot={snapshot} repo={repo} query={query}/>
+    else if (page === "health") content = <RepositoryHealth key={key} snapshot={snapshot} repo={repo} refreshRepositories={repoData.refresh}/>
     else if (page === "reports") content = <Reports key={key} snapshot={snapshot} query={query} notify={setToast}/>
     else if (page === "history") content = <History key={key} snapshot={snapshot} choose={id => choose(repo.id, id)}/>
     else if (graph) switch (page) {

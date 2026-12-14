@@ -5,6 +5,7 @@ from sqlalchemy import select
 from starlette.responses import Response
 
 from .common import context, fail, route, string
+from .health import cached, key_for, scoped_results, semantic_request
 from .. import config, services
 from ..database import Impact, Incident, Report, SourceFile, iso, uid, utcnow
 from ..integrations import gemini
@@ -69,7 +70,21 @@ def assistant(db, user, request, data):
     engine = "Deterministic"
     notice = ""
     model = None
-    if data.get("external") is True:
+    semantic = None
+    if data.get("external") is True and repo.origin == "github" and not repo.private and config.GEMINI_SEMANTIC_VERIFIED:
+        choices = (
+            ("dependency updates", {"dependency", "dependencies", "version", "upgrade", "vulnerabilities"}),
+            ("change impact", {"impact", "risk", "change", "affected"}),
+            ("incident hypotheses", {"incident", "cause", "error", "failure", "traceback"}),
+            ("testing", {"test", "tests", "coverage", "regression"}),
+            ("documentation", {"document", "documentation", "readme"}),
+            ("performance", {"slow", "performance", "latency"}),
+            ("maintainability", {"refactor", "maintainability"}),
+            ("code quality", {"function", "quality", "explain", "review"}),
+        )
+        topic = next((topic for topic, keywords in choices if words & keywords), "architecture")
+        semantic = semantic_request(db, user, snap, repo, {"external": True, "topic": topic})
+    elif data.get("external") is True:
         if repo.private:
             notice = "External explanations are disabled for private repositories and ZIP uploads."
         elif not config.AI or not config.GEMINI_API_KEY:
@@ -84,7 +99,7 @@ def assistant(db, user, request, data):
                 notice = str(error)
     answer = " ".join(entry["description"] for entry in evidence[:4])
     return {"answer": answer or "This snapshot has no matching analysis evidence.", "engine": engine,
-            "model": model, "evidence": evidence, "notice": notice}
+            "model": model, "evidence": evidence, "notice": notice, **({"semantic": semantic} if semantic else {})}
 
 
 def report_data(row):
@@ -157,6 +172,37 @@ def reports(db, user, request, data):
             ]))
         elif kind != "combined":
             fail(422, "Upload matching incident evidence before generating this report.")
+    if coverage := graph.get("coverage"):
+        sections.append(("Language coverage", [
+            f"{coverage['analyzed']} of {coverage['eligible']} eligible files analyzed.",
+            *[f"{language}: {count} eligible files" for language, count in coverage["languages"].items()],
+            *[f"{language}: {count} unsupported files" for language, count in coverage["unsupported"].items()],
+        ]))
+    if kind == "combined":
+        if remote := cached(key_for(user, snap, "github")):
+            sections.append(("GitHub verification at report generation", [
+                f"Remote revision: {remote['remote_revision']}", f"Retrieved in UTC: {remote['verified_at']}",
+                f"Relation: {remote['relation']}", f"Source: {remote['source']}",
+            ]))
+        for package in scoped_results(user, snap, "package"):
+            registry, advisory = package["registry"], package["advisory"]
+            sections.append((f"Dependency verification: {package['name']}", [
+                f"Declared: {package['declared'] or 'unknown'}",
+                f"Resolved: {package['resolved'] or 'unknown'}. Declared pin: {package['pinned'] or 'none'}.",
+                f"Registry version: {registry.get('latest', 'unavailable')}",
+                f"Registry retrieval: {registry.get('verified_at', 'unavailable')} {registry.get('source', '')}",
+                f"Advisory status: {advisory['status']}. Retrieved: {advisory.get('verified_at', 'unavailable')}",
+                *[f"{item['id']} {item['source']}" for item in advisory.get("observations", [])],
+            ]))
+        analyses = scoped_results(user, snap, "semantic")
+        sections.append(("Gemini observations and hypotheses", [
+            line for result in analyses for line in [
+                f"{result['topic']} | {result['verified_at']} | requested {result['requested_model']} | "
+                f"serving {result['serving_model'] or 'unreported'}",
+                *[f"{item['status']}: {item['finding']} {item['recommendation']} Verify: {item['validation']}"
+                  for item in result["observations"]],
+            ]
+        ] or ["No completed semantic analysis was available when this report was generated."]))
     sections.append(("Limitations", [
         "Static analysis cannot detect all dynamic relationships. Risk is an engineering heuristic.",
         "Incident correlations are candidates for verification. Timestamp proximity alone cannot establish causation.",

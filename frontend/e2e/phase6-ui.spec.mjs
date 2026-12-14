@@ -211,7 +211,7 @@ test("assistant distinguishes a Gemini-ranked response and requires fresh opt-in
     } })
   })
 
-  const optIn = page.getByRole("checkbox", { name: /Let Gemini rank/ })
+  const optIn = page.getByRole("checkbox", { name: /Let Gemini analyze/ })
   await expect(optIn).not.toBeChecked()
   await optIn.check()
   await page.getByRole("button", { name: "Ask assistant" }).click()

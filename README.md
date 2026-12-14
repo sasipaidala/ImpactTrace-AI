@@ -10,32 +10,32 @@ ImpactTrace AI links repository architecture, code changes and production incide
 
 RepoMind uses Python AST and a separate TypeScript syntax parser for JS/TS and JSX/TSX. It builds qualified-symbol, module and dependency relationships using NetworkX. ImpactTrace follows dependency paths from a proposed change against the selected snapshot. IncidentBrain correlates redacted logs and traceback locations with that revision. Static analysis supports investigation and leaves runtime behavior for independent verification.
 
-The frontend uses React, TypeScript, Vite, React Flow, Monaco, Recharts and Motion. FastAPI and SQLAlchemy run with SQLite locally and PostgreSQL in the proposed hosted setup. Browser requests use a same-origin Pages Function in that setup. App sessions are revocable, refresh cookies are scoped to auth routes, repository access is owner-scoped, and analyses are bounded. The Engineering Assistant uses **Local evidence**. Gemini generation is disabled.
+The frontend uses React, TypeScript, Vite, React Flow, Monaco, Recharts and Motion. FastAPI and SQLAlchemy run with SQLite locally and PostgreSQL in the proposed hosted setup. Browser requests use a same-origin Pages Function in that setup. App sessions are revocable, refresh cookies are scoped to auth routes, repository access is owner-scoped, and analyses are bounded. Repository Health combines deterministic evidence with explicitly retrieved GitHub, registry and OSV results. The Engineering Assistant can present separate Gemini semantic observations from anonymous facts after the provider is verified and enabled. Gemini is disabled in the reviewed configuration.
 
 ## Explore the system
 
-Follow a proposed edit from a TypeScript client to a FastAPI route, then check the caller chain against an immutable revision. The unified Architecture Intelligence workspace supports 2D React Flow with a minimap and optional 3D exploration. Review coverage and unresolved evidence before interpreting a result. [Capabilities, visual controls, dependencies and limits](docs/spatial-review.md)
+Follow a TypeScript caller to a FastAPI route in Architecture Intelligence, inspect the custom minimap, and open the linked code in Monaco. Repository Health shows the analyzed revision, GitHub freshness, dependency verification and separately labeled engineering recommendations. The landing page demonstrates dependency propagation using a synthetic React Flow graph and a short GSAP playback. The workspace preserves both themes, Liquid Tabs, Liquid Optics, transfers and Split Confirm.
 
-The public Dependency Ripple uses an illustrative seven-module system. Three.js, React Three Fiber, Drei and GSAP load on demand. ScrollTrigger reveals six steps. Liquid Optics handles the sidebar, selectors, transfers and confirmations. Both themes support keyboard controls and reduced motion.
+- [Language and manifest capability matrix](docs/language-capabilities.md)
+- [Provider verification, privacy and connected checks](docs/intelligence-verification.md)
+- [Implementation status](IMPLEMENTATION_STATUS.md)
 
 ```mermaid
 flowchart LR
-  UI[React workspace] -->|Same origin| Proxy[Pages Function]
-  Proxy -->|Authenticated proxy| API[FastAPI]
-  API --> DB[(PostgreSQL or local SQLite)]
-  API --> Scan[Bounded snapshot job]
-  Scan --> Py[Python AST]
-  Scan --> JS[Node syntax worker]
-  Py --> Graph[Unified graph]
-  JS --> Graph
-  Graph --> DB
+  Snapshot[Immutable snapshot] --> Static[RepoMind static analysis]
+  Static --> Evidence[Snapshot evidence]
+  GitHub[GitHub] --> Verified[Timed verification]
+  Registry[Registry and OSV] --> Verified
+  Evidence --> Gemini[Gemini observations]
+  Verified --> Gemini
+  Evidence --> Health[Repository Health]
+  Verified --> Health
+  Gemini --> Health
 ```
 
-### Local browser captures
+### Current local captures
 
-![Illustrative Dependency Ripple in Neon Obsidian](docs/screenshots/spatial/ripple.png)
-
-[TypeScript to Python in the 2D API map](docs/screenshots/spatial/flat.png) · [The same ZIP in Platinum Mocha 3D](docs/screenshots/spatial/graph-light.png)
+[Dependency playback](docs/screenshots/intelligence/dependency-ripple.png) · [Repository Health](docs/screenshots/intelligence/repository-health-dark.png) · [Architecture in Platinum Mocha](docs/screenshots/intelligence/architecture-light.png)
 
 ### Earlier interface captures
 
@@ -101,7 +101,7 @@ The demo fixture and history are synthetic. Demo accounts expire after eight hou
 
 ## Tests
 
-The local spatial candidate passed 86 backend tests, 12 frontend unit tests, 47 Chromium scenarios and a restricted-signup smoke test. See the [local review](docs/spatial-review.md) and [implementation status](IMPLEMENTATION_STATUS.md) for benchmark results and blocked checks. Earlier CI applies only to its tested commit.
+See [implementation status](IMPLEMENTATION_STATUS.md) for the test totals, benchmark and verification limits of the current checkpoint. Earlier CI applies to its tested commit.
 
 ```powershell
 # From backend

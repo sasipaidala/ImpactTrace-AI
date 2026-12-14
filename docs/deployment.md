@@ -102,3 +102,7 @@ On an approved empty target, an operator can add a developer through `python -m 
 - Rate and concurrency limits live in one process and reset on restart. Aggregate storage and audit growth, real cold-start recovery and hosted quota behavior require measurement. Use the hosted checklist before sharing the portfolio link.
 
 [GitHub API rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
+
+## Repository intelligence activation
+
+The current local schema head is `0002`. Manifest metadata uses existing JSON columns. GitHub, registry and OSV verification require outbound HTTPS and are bounded at the application. The backend needs both the locked Python runtime and the locked Node syntax worker. Leave `ENABLE_AI=false` until the connected provider check passes. Enabling semantic generation requires the server-side Gemini SDK, an approved free-quota model, `ENABLE_AI=true`, and `GEMINI_SEMANTIC_VERIFIED=true`. The default hashed runtime installation omits the optional SDK. Produce and verify a hashed Linux runtime for the SDK before activating it on Render. See [connected verification](intelligence-verification.md).

@@ -1,10 +1,23 @@
 # ImpactTrace AI implementation report
 
-## Status on 14 December 2026
+## Local intelligence candidate
 
-The local candidate on `enhancement/polyglot-spatial` adds JS, JSX, TS and TSX syntax analysis alongside Python, selected HTTP links to FastAPI and source-linked impact evidence. TypeScript 5.9.3 runs as a bounded Node parser. Three.js, Fiber, Drei and GSAP power the illustrative landing ripple and optional bounded architecture view. The workspace includes impact and incident playback, link deltas, evidence navigation and job-state markers.
+The reviewed Git checkout recovered a clean tree at `fc82a61eead2c10ee298e155a86d8593e5504438`. The `checkpoint/pre-intelligence-recovery` branch preserves it. The older 135-check checkpoint was `8c50143`. The recovered candidate recorded 146 checks and the recovery reran 86 backend tests and 12 frontend unit tests. The original development directory had no Git metadata and was left intact.
 
-All 146 local checks passed (86 backend, 12 frontend, 47 Chromium, 1 restricted-release smoke). TypeScript, ESLint, production builds, pip check and disposable SQLite migration to 0002 passed. Initial JS is 255,706 bytes. Graph readiness was slower than the baseline rerun. Ruff, connected audits, native Linux, CI, hosted and manual acceptance verification remain pending. No push, merge, live migration or deployment. See [capabilities, verification, review commands and inventory](docs/spatial-review.md).
+- Architecture Intelligence uses React Flow with the custom minimap and source evidence. The landing example runs a 2D dependency trace with GSAP playback and a reduced-motion option. Rendering code, spatial-only controls and obsolete artifacts were removed. The lockfile drops four direct and fifty additional frontend packages. Both themes and workspace optics remain.
+- Python AST and the TypeScript parser remain the verified adapters for Python, JS, JSX, TS and TSX. Static FastAPI links use supported literal fetch and Axios contracts. Unsupported languages are reported as skipped. Tree-sitter, Java, C and C++ analysis remain unimplemented. See the [capability matrix](docs/language-capabilities.md).
+- Repository Health provides a static roadmap, GitHub freshness and separate verification tabs. Explicit GitHub verification reads a ref, comparison, commit history, tags, releases, PRs, commit statuses and check runs where available. Reanalysis requests a new scan through the existing GitHub import flow.
+- Root npm and Python manifests are recorded as immutable snapshot metadata. PyPI and npm lookups provide retrieved metadata and OSV matches known versions. A manifest pin and resolved package version have distinct fields. Unsupported registries and transitives remain pending.
+- Gemini can generate separately labeled, structured observations from allowlisted anonymous facts. The Engineering Assistant keeps its local answer and can attach semantic observations once activated. Selected source review, generated code comparisons and full private-source semantics remain pending. Combined PDF reports include the retrieved intelligence available at generation time.
+- Google SDK model discovery and GitHub reads failed to resolve hosts during the live attempts. npm and OSV verification was unavailable. No live Gemini generation was verified. AI remains disabled. Native Linux, connected audits and hosting remain unverified. See [provider verification](docs/intelligence-verification.md).
+- Disposable SQLite schema upgraded and checked clean at head `0002`. No migration was added and no live database was touched.
+
+## Local verification results
+
+- 156 checks passed across 96 pytest cases, 12 frontend unit cases, 47 Chromium scenarios and one restricted-registration smoke. The Repository Health and reduced-motion landing scenarios also passed on the final rebuilt frontend.
+- TypeScript, ESLint, open and restricted Vite builds, pip check, disposable Alembic upgrade and schema comparison, and Git diff checks passed. The credential scan reported zero findings across 192 Git index entries and 51 production build files.
+- Current initial JavaScript is 255,706 bytes, the same as the recovered baseline. The previous 896,182-byte deferred renderer is absent. The local browser sampled 212 ms for dependency readiness, compared with 263–269 ms on the recovered checkpoint, and 16.8 ms p95 for the minimap. See [measurements and caveats](docs/performance.md).
+- Ruff and pip-audit could not be installed in the session. All three npm audit attempts failed at registry DNS. Native Linux execution and hosted verification remain pending. The branch has no connected provider success, paid changes, publication, merge, database write or deployment.
 
 ## Initial language checkpoint (historical)
 
