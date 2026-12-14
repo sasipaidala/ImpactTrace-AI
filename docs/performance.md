@@ -1,5 +1,9 @@
 # ImpactTrace AI Phase 7 performance
 
+## Native and hybrid closure candidate
+
+One local Chromium 159 production sample with disposable SQLite measured 1,174 ms to land on the dependency graph, 1,903 ms to overview, 253 ms to dependencies, 959 ms to source and 1,231 ms to the diff. Minimap zoom frame interval p95 was 16.8 ms. Before-scroll decoded JavaScript was 589,109 bytes. HTML entry scripts total 255,706 bytes, including the theme bootstrap and preloaded runtime. These are single-run browser observations and include waits and local system load. Hosted latency and live Gemini latency are unknown. The 11-file Java/C/C++ fixture produced 43 components and 18 edges. Nine local static import runs took 328.8 ms median, with a 285.3–336.9 ms range, including parser startup.
+
 ## Local intelligence candidate
 
 A loopback Chromium 159 sample on Windows with temporary SQLite recorded 1,142 ms for landing graph readiness, 1,872 ms for overview, 212 ms for dependencies, and a 16.8 ms p95 during minimap zoom. Source and diff readiness took 1,113 ms and 1,129 ms. A single sample measured 588,943 decoded landing JavaScript bytes before scroll.

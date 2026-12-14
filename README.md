@@ -4,13 +4,13 @@ ImpactTrace AI links repository architecture, code changes and production incide
 
 | Engine | Reads | Produces |
 | --- | --- | --- |
-| RepoMind | Python, JavaScript, TypeScript, JSX and TSX from an authorized GitHub or ZIP snapshot | Qualified symbols, directed dependencies, route and model hints, and circular paths |
+| RepoMind | Python, JavaScript, TypeScript, JSX, TSX, Java, C and C++ from an authorized GitHub or ZIP snapshot | Qualified symbols, directed dependencies, route and model hints, and circular paths |
 | ImpactTrace | A component, proposed edit, unified diff or pinned Git revisions | Direct and indirect dependents, dependency paths, and a transparent risk score |
 | IncidentBrain | Uploaded logs and supplied deployment events | Grouped errors, UTC timeline and source-linked candidate causes |
 
-RepoMind uses Python AST and a separate TypeScript syntax parser for JS/TS and JSX/TSX. It builds qualified-symbol, module and dependency relationships using NetworkX. ImpactTrace follows dependency paths from a proposed change against the selected snapshot. IncidentBrain correlates redacted logs and traceback locations with that revision. Static analysis supports investigation and leaves runtime behavior for independent verification.
+RepoMind uses Python AST, the TypeScript syntax parser for JS/TS and JSX/TSX, and pinned Tree-sitter grammars for Java, C and C++. It builds qualified-symbol, module and dependency relationships using NetworkX. ImpactTrace follows dependency paths from a proposed change against the selected snapshot. IncidentBrain correlates redacted logs and traceback locations with that revision. Static analysis supports investigation and leaves runtime behavior for independent verification.
 
-The frontend uses React, TypeScript, Vite, React Flow, Monaco, Recharts and Motion. FastAPI and SQLAlchemy run with SQLite locally and PostgreSQL in the proposed hosted setup. Browser requests use a same-origin Pages Function in that setup. App sessions are revocable, refresh cookies are scoped to auth routes, repository access is owner-scoped, and analyses are bounded. Repository Health combines deterministic evidence with explicitly retrieved GitHub, registry and OSV results. The Engineering Assistant can present separate Gemini semantic observations from anonymous facts after the provider is verified and enabled. Gemini is disabled in the reviewed configuration.
+The frontend uses React, TypeScript, Vite, React Flow, Monaco, Recharts and Motion. FastAPI and SQLAlchemy run with SQLite locally and PostgreSQL in the proposed hosted setup. Browser requests use a same-origin Pages Function in that setup. App sessions are revocable, refresh cookies are scoped to auth routes, repository access is owner-scoped, and analyses are bounded. Repository Health combines deterministic evidence with explicitly retrieved GitHub, PyPI, npm, Maven Central and OSV results. The Engineering Assistant can present separate Gemini semantic observations from anonymous facts after the provider is verified and enabled. Code Explorer can show a separate read-only Gemini proposal for verified, approved source. Gemini is disabled in the reviewed configuration.
 
 ## Explore the system
 

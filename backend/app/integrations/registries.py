@@ -70,8 +70,11 @@ def manifest_inventory(manifests):
             continue
         pin = spec[2:] if spec and spec.startswith("==") and VERSION.fullmatch(spec[2:]) else None
         add("PyPI", normalized(match[1]), spec, None, "requirements.txt", pin)
-    for path in sorted(NATIVE_INPUTS & manifests.keys()):
-        for ecosystem, name, version in dependencies(path, manifests[path]):
+    for path in sorted(manifests):
+        basename = path.rsplit("/", 1)[-1]
+        if basename not in NATIVE_INPUTS:
+            continue
+        for ecosystem, name, version in dependencies(basename, manifests[path]):
             # Build scripts and POM properties can alter resolution. Only store
             # literal exact versions as declaration pins for public OSV lookup.
             pin = version if ecosystem == "Maven" and version and EXACT.fullmatch(version) and not (

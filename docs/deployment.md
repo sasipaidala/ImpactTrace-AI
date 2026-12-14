@@ -57,18 +57,18 @@ ROLLBACK;
 
 ## Render
 
-The spatial candidate additionally requires Node on PATH during build **and** runtime. Keep the backend npm lock next to the Python lock. The Blueprint sets NODE_VERSION and checks TypeScript loading during build. Verify runtime access by importing a synthetic mixed-language ZIP in an isolated preview before allowing public use. Stop on missing binaries or parser timeouts. Measure V8 and FastAPI memory together on the target. No new Python packages, secrets or migration revisions are required.
+The current candidate requires Node on PATH during build **and** runtime for the script-language worker. Keep the backend npm lock next to the Python lock. The Blueprint sets NODE_VERSION and checks TypeScript loading during build. Verify runtime access by importing a synthetic mixed-language ZIP in an isolated preview before allowing public use. Stop on missing binaries or parser timeouts. Measure V8 and FastAPI memory together on the target. The hashed Python lock includes the native grammar wheels. No additional database migration is required.
 
 | Setting | Candidate |
 | --- | --- |
 | Plan, region, root and Python | Free, Singapore, `backend`, Python 3.13.18, Node 22.24.0 for the parser |
-| Build | `npm ci --ignore-scripts --no-audit && node -e "require('typescript')" && python -m pip install --require-hashes --only-binary=:all: -r requirements-linux.lock && python -m pip check` |
+| Build | `npm ci --ignore-scripts --no-audit && node -e "require('typescript')" && python -m pip install --require-hashes --only-binary=:all: -r requirements-linux.lock && python -m pip check && python -m scripts.check_native_runtime` |
 | Start | The [Blueprint](../render.yaml) binds one Uvicorn worker to `0.0.0.0` and `PORT`. It disables proxy header interpretation and access logs, caps concurrency at 32, and allows up to 20 seconds for graceful request shutdown. |
 | Health | `/health` reports liveness. `/ready` requires the service to read precisely one Alembic revision at `0002`. Production reuses each result for five seconds and allows one database probe at a time. Startup checks the schema revision before recovering queued work. |
 | Settings | `APP_ENV=production`, pooled `DATABASE_URL`, generated `JWT_SECRET_KEY`, `PAGES_PROXY_SECRET`, exact Pages `ALLOWED_ORIGINS`, `REGISTRATION_MODE=disabled`, `ENABLE_DEMO_MODE=true`, `MAX_DEMO_ACCOUNTS=24`, `ENABLE_AI=false` |
 | Deploy | Auto-deploy off. Use the separate migration procedure. Free Render has no dedicated pre-deploy command. |
 
-Keep the direct URL, operator GitHub token and Gemini credentials outside the web service. Use an independent Pages proxy secret generated from 32 random bytes encoded as URL-safe base64 without padding. Save it in protected settings at both hosts. Render rejects direct API traffic that lacks authenticated proxy attribution. Liveness and readiness remain available separately.
+Keep the direct database URL and operator GitHub token outside the web service. Leave Gemini credentials unset unless the connected verification succeeds and the feature is enabled. Use an independent Pages proxy secret generated from 32 random bytes encoded as URL-safe base64 without padding. Save it in protected settings at both hosts. Render rejects direct API traffic that lacks authenticated proxy attribution. Liveness and readiness remain available separately.
 
 Free Render can suspend or restart the worker. PostgreSQL stores source, immutable snapshots, job payloads, incidents, sessions and report metadata. Multipart storage is request-scoped, and ZIP processing uses bounded memory. Startup resumes queued jobs and marks interrupted jobs for authorized retry. Avoid overlapping application starts against the same database and leave provider sleep behavior in place.
 
@@ -105,4 +105,4 @@ On an approved empty target, an operator can add a developer through `python -m 
 
 ## Repository intelligence activation
 
-The current local schema head is `0002`. Manifest metadata uses existing JSON columns. GitHub, registry and OSV verification require outbound HTTPS and are bounded at the application. The backend needs both the locked Python runtime and the locked Node syntax worker. Leave `ENABLE_AI=false` until the connected provider check passes. Enabling semantic generation requires the server-side Gemini SDK, an approved free-quota model, `ENABLE_AI=true`, and `GEMINI_SEMANTIC_VERIFIED=true`. The default hashed runtime installation omits the optional SDK. Produce and verify a hashed Linux runtime for the SDK before activating it on Render. See [connected verification](intelligence-verification.md).
+The current local schema head is `0002`. Manifest metadata uses existing JSON columns. GitHub, registry and OSV verification require outbound HTTPS and are bounded at the application. The backend needs both the locked Python runtime and the locked Node syntax worker. Leave `ENABLE_AI=false` until the connected provider check passes. Enabling semantic generation requires the server-side Gemini SDK, an approved free-quota model, `ENABLE_AI=true`, and `GEMINI_SEMANTIC_VERIFIED=true`. The default hashed runtime installation omits the optional SDK. Produce and verify a hashed Linux runtime for the SDK before activating it on Render. See [connected verification](intelligence-verification.md) and [native parser verification](native-runtime.md).

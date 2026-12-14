@@ -5,6 +5,7 @@ from time import monotonic
 
 from sqlalchemy import func, select
 
+from .code_review import review_request
 from .common import context, fail, route, string
 from .. import config
 from ..database import Component, Dependency, Impact, Incident
@@ -87,7 +88,7 @@ def repository_health(db, user, request, data):
     if request.method == "GET":
         return {"static": static_health(db, snap), "remote": cached(key_for(user, snap, "github")),
                 "packages": package_rows(snap), "verified_packages": scoped_results(user, snap, "package"),
-                "semantic": scoped_results(user, snap, "semantic"),
+                "semantic": scoped_results(user, snap, "semantic"), "semantic_topics": semantic.TOPICS,
                 "review_components": [redact(item) for item in db.scalars(
                     select(Component.qualified_name).where(Component.snapshot_id == snap.id)
                     .order_by(Component.qualified_name).limit(80)) if redact(item) == item and len(item) <= 500],
@@ -99,6 +100,8 @@ def repository_health(db, user, request, data):
     if user.demo:
         fail(403, "External intelligence requires a developer account.")
     stage = string(data, "stage", 25)
+    if stage == "review":
+        return review_request(db, user, snap, repo, data)
     if stage == "semantic":
         return semantic_request(db, user, snap, repo, data)
     if repo.origin != "github" or not repo.url:
@@ -181,12 +184,20 @@ def build_evidence(db, user, snap, topic, selected=None):
                 advisory = row["advisory"]
                 evidence.append({"kind": "dependency", "label": row["name"], "source": row["registry"]["source"],
                                  "verified_at": row["registry"]["verified_at"], "facts": {"update": row.get("update"),
-                                  "advisory_count": len(advisory["observations"]) if advisory["status"] == "verified" else None}})
-    if topic == "change impact":
-        impact = db.scalar(select(Impact).where(Impact.snapshot_id == snap.id).order_by(Impact.created.desc()).limit(1))
+                                  "advisory_count": len(advisory["observations"]) if advisory["status"] == "verified" else None,
+                                  "latest": row["registry"].get("latest"), "checked_version": row.get("resolved") or row.get("pinned"),
+                                  "fixed_versions": [version for match in advisory.get("observations", [])[:5]
+                                                     for version in match.get("fixed", [])[:3]]}})
+    if topic in {"change impact", "pull request review", "simulation review"}:
+        query = select(Impact).where(Impact.snapshot_id == snap.id)
+        if topic != "change impact":
+            query = query.where(Impact.kind == {"pull request review": "pull-request", "simulation review": "simulation"}[topic])
+        impact = db.scalar(query.order_by(Impact.created.desc()).limit(1))
         if impact:
             evidence.append({"kind": "impact", "label": "Latest recorded change analysis",
-                             "facts": {"heuristic_score": impact.result["score"]}})
+                             "facts": {"heuristic_score": impact.result["score"], "direct": impact.result.get("direct"),
+                                       "indirect": impact.result.get("indirect"), "depth": impact.result.get("depth"),
+                                       "analysis_kind": impact.kind}})
     if topic == "incident hypotheses":
         incident = db.scalar(select(Incident).where(Incident.snapshot_id == snap.id)
                              .order_by(Incident.created.desc()).limit(1))
@@ -205,7 +216,7 @@ def semantic_request(db, user, snap, repo, data):
         fail(422, "Choose a supported semantic topic.")
     if not config.AI or not config.GEMINI_SEMANTIC_VERIFIED or not config.GEMINI_API_KEY:
         return {"status": "disabled", "notice": "Semantic generation is gated on live verification."}
-    selected = string(data, "component", 500, "", minimum=0)
+    selected = string(data, "component", 1000, "", minimum=0)
     evidence = build_evidence(db, user, snap, topic, selected)
     if selected and not any(item.get("label") == selected for item in evidence):
         fail(404, "Component is absent from the selected snapshot.")

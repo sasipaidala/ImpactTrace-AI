@@ -1,6 +1,23 @@
 # ImpactTrace AI implementation report
 
-## Local intelligence candidate
+## Current development closure
+
+Recovered interrupted native-language work in `checkpoint/native-integration-recovery` at `1f88e671c340aacb39b890f5061e70f9c993e4ee`. The previous verified checkpoint, protected published main and original development directory were preserved.
+
+Java, C and C++ use the pinned native grammars alongside Python, JavaScript, TypeScript, JSX and TSX. Code Explorer now supports an approved-source review with a read-only Monaco comparison and explicit static What-if handoff. The hybrid probe uses the actual application route on disposable SQLite. The production lock and CI verify native binaries before release, and no hosted state was changed.
+
+The session could not resolve GitHub, Google, PyPI, npm, Maven Central or OSV API hosts. GitHub connector reads independently verified the public Spring guide revision and existing PR 190 changed files, but the application’s connected import and comparison still require the normal PowerShell check. Gemini remains disabled. Native Linux execution and connected audits are pending. See the [connected verification commands](docs/intelligence-verification.md), [language limits](docs/language-capabilities.md) and [native runtime evidence](docs/native-runtime.md).
+
+### Final local verification
+
+- The complete run passed 115 backend pytest cases, 12 frontend unit tests, 50 Chromium scenarios and one restricted-registration smoke, for 178 automated checks. TypeScript, ESLint, both production builds and pip check passed.
+- The live loopback ZIP smoke also passed registration, login, authenticated refresh across restart, logout, ownership, deterministic architecture and analyses, persistent incidents, and PDF generation. Three additional native GitHub ingestion fixtures passed against controlled archive responses. These tests do not establish live GitHub app connectivity.
+- The Gemini application entry point passed with a controlled provider response. The real configured key was available to SDK initialization and model discovery failed at DNS. No live serving model, free quota or generated result was verified. The production runtime keeps Gemini disabled.
+- The landing graph filled the panel at desktop and mobile sizes and in Chromium fullscreen. Fit View, panning, zoom, selection and fullscreen exit passed. The architecture regression also covered Grid, Hierarchy, evidence and minimap. The [before screenshot](docs/screenshots/intelligence/ripple-before.png) recreates the previous fixed-height CSS for a like-for-like comparison. See the [corrected panel](docs/screenshots/intelligence/ripple-after.png) and [fullscreen capture](docs/screenshots/intelligence/ripple-fullscreen.png).
+- The credential scan passed against the staged tree and restricted build. Both npm audit modes failed at DNS. Ruff and pip-audit were unavailable in the local environment. Connected CI must finish these audits and native Linux execution. Disposable SQLite upgraded to `0002` and matched the ORM metadata.
+- HTML entry JavaScript stayed at 255,706 bytes. See [local performance conditions and measurements](docs/performance.md). No push, merge, publication, deployment, paid billing change or live database write occurred.
+
+## Previous local intelligence candidate
 
 The reviewed Git checkout recovered a clean tree at `fc82a61eead2c10ee298e155a86d8593e5504438`. The `checkpoint/pre-intelligence-recovery` branch preserves it. The older 135-check checkpoint was `8c50143`. The recovered candidate recorded 146 checks and the recovery reran 86 backend tests and 12 frontend unit tests. The original development directory had no Git metadata and was left intact.
 

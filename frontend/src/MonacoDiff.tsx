@@ -12,11 +12,12 @@ const options: monaco.editor.IDiffEditorConstructionOptions = {
   diffWordWrap: "on",
 }
 
-export function SimulationDiff({ path, original, readOnly, onMount }: {
+export function SimulationDiff({ path, original, proposed, readOnly, onMount }: {
   path: string
   original: string
   readOnly: boolean
-  onMount: (editor: monaco.editor.IStandaloneDiffEditor) => void
+  proposed?: string
+  onMount?: (editor: monaco.editor.IStandaloneDiffEditor) => void
 }) {
   const theme = useEditorTheme()
   const label = { python:"Python", typescript:"TypeScript", javascript:"JavaScript", java:"Java", cpp:/\.(?:c|h)$/i.test(path) ? "C/C++" : "C++" }[syntax(path)]
@@ -28,11 +29,11 @@ export function SimulationDiff({ path, original, readOnly, onMount }: {
     const widget = monaco.editor.createDiffEditor(frame.current, { ...options, originalAriaLabel:"Original "+label, modifiedAriaLabel:"Proposed "+label })
     const models = {
       original: monaco.editor.createModel(original, syntax(path)),
-      modified: monaco.editor.createModel(original, syntax(path)),
+      modified: monaco.editor.createModel(proposed ?? original, syntax(path)),
     }
     widget.setModel(models)
     editor.current = widget
-    onMount(widget)
+    onMount?.(widget)
     return () => {
       editor.current = null
       widget.setModel(null)
@@ -40,7 +41,7 @@ export function SimulationDiff({ path, original, readOnly, onMount }: {
       models.original.dispose()
       models.modified.dispose()
     }
-  }, [original, onMount, path, label])
+  }, [original, proposed, onMount, path, label])
 
   useLayoutEffect(() => {
     monaco.editor.setTheme(theme)

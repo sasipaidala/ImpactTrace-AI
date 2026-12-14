@@ -6,8 +6,9 @@ import { Button, ErrorBox, Heading, Loading, NavLink, Panel } from "./ui"
 
 const loadSourceEditor = () => import("./MonacoEditors").then(module => ({ default: module.SourceEditor }))
 const SourceEditor = lazy(loadSourceEditor)
+const ComponentReview = lazy(() => import("./ComponentReview").then(module => ({ default: module.ComponentReview })))
 
-export function Files({ graph, query, notify }: { graph: Graph; query: URLSearchParams; notify: (value: string) => void }) {
+export function Files({ graph, query, notify, demo }: { graph: Graph; query: URLSearchParams; notify: (value: string) => void; demo: boolean }) {
   const files = useRemote<string[]>("/sources/" + graph.snapshot.id)
   const [search, setSearch] = useState("")
   const [path, setPath] = useState(query.get("path") ?? "")
@@ -23,6 +24,7 @@ export function Files({ graph, query, notify }: { graph: Graph; query: URLSearch
     if (hasSource) void loadSourceEditor().catch(() => { /* The lazy boundary handles loading on render. */ })
   }, [hasSource])
   const related = graph.nodes.filter(node => node.path === focused && node.kind !== "module")
+  const reviewComponent = related.find(node => node.line === line && node.definition !== false)
   const copy = useAction()
   return <div className="page-stack"><Heading title="Code explorer">Read source at revision <code>{graph.snapshot.revision.slice(0, 8)}</code>.</Heading>
     <div className="code-layout"><Panel title="Source files">
@@ -53,5 +55,8 @@ export function Files({ graph, query, notify }: { graph: Graph; query: URLSearch
         </div></div>}
       </>}
     </Panel></div>
+    {!demo && source.data && reviewComponent && <Suspense fallback={<Loading label="Loading component review"/>}>
+      <ComponentReview key={reviewComponent.id} component={reviewComponent} source={source.data} snapshot={graph.snapshot.id}/>
+    </Suspense>}
   </div>
 }

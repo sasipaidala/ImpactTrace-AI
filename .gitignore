@@ -84,3 +84,6 @@ storage-state*.json
 !/docs/screenshots/intelligence/dependency-ripple.png
 !/docs/screenshots/intelligence/repository-health-dark.png
 !/docs/screenshots/intelligence/architecture-light.png
+!/docs/screenshots/intelligence/ripple-before.png
+!/docs/screenshots/intelligence/ripple-after.png
+!/docs/screenshots/intelligence/ripple-fullscreen.png

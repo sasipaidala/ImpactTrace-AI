@@ -5,7 +5,7 @@ services:
     plan: free
     region: singapore
     rootDir: backend
-    buildCommand: npm ci --ignore-scripts --no-audit && node -e "require('typescript')" && python -m pip install --require-hashes --only-binary=:all: -r requirements-linux.lock && python -m pip check
+    buildCommand: npm ci --ignore-scripts --no-audit && node -e "require('typescript')" && python -m pip install --require-hashes --only-binary=:all: -r requirements-linux.lock && python -m pip check && python -m scripts.check_native_runtime
     startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --workers 1 --no-proxy-headers --no-access-log --limit-concurrency 32 --timeout-graceful-shutdown 20
     healthCheckPath: /ready
     autoDeployTrigger: off

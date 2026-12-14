@@ -7,6 +7,7 @@ import zipfile
 from pathlib import PurePosixPath
 
 from ..languages import Archive, OTHER, language
+from ..integrations.manifests import NATIVE_INPUTS
 from ..integrations.registries import INPUTS, manifest_inventory
 
 IGNORED = {".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", "vendor", "coverage", "target", "out", "bower_components"}
@@ -65,6 +66,7 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
         seen = set()
         manifests = {}
         manifest_paths = set()
+        manifest_bytes = 0
         source_size = 0
         for member in entries:
             path = PurePosixPath(member.filename)
@@ -87,14 +89,16 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
                     or path.name.lower().endswith((".min.js", ".bundle.js", ".generated.ts", ".d.ts"))):
                 files.inventory["excluded"] += 1
                 continue
-            if len(parts) == 1 and parts[0] in INPUTS:
-                filename = parts[0]
-                if filename in manifest_paths:
+            if (len(parts) == 1 and parts[0] in INPUTS) or parts[-1] in NATIVE_INPUTS:
+                filename = "/".join(parts)
+                if filename.casefold() in manifest_paths:
                     raise ValueError("Archive contains duplicate dependency manifests.")
-                manifest_paths.add(filename)
-                if member.file_size <= 1024 * 1024 and member.compress_type in (
+                manifest_paths.add(filename.casefold())
+                if (len(filename) <= 500 and len(manifests) < 40 and manifest_bytes + member.file_size <= 2 * 1024 * 1024
+                        and member.file_size <= 1024 * 1024 and member.compress_type in (
                     zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED
-                ):
+                )):
+                    manifest_bytes += member.file_size
                     try:
                         with archive.open(member) as entry:
                             manifests[filename] = entry.read(1024 * 1024 + 1).decode("utf-8-sig")

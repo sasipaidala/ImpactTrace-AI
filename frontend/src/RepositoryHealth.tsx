@@ -34,9 +34,10 @@ export type Semantic = {
 }
 type Health = {
   static: { components: number; relationships: number; cycles: number; parser_issues: number;
+    coverage?: { eligible: number; analyzed: number; languages: Record<string, number> };
     recommendations: { priority: string; category: string; evidence: string; action: string }[] }
   remote: Remote | null; packages: Package[]; verified_packages: Verification[]; semantic: Semantic[]
-  review_components: string[]
+  review_components: string[]; semantic_topics?: string[]
   github_available: boolean; registry_available: boolean; manifest_inventory_available: boolean; semantic_available: boolean
 }
 const topics = ["architecture", "code quality", "performance", "testing", "documentation", "maintainability",
@@ -98,6 +99,7 @@ export function RepositoryHealth({ snapshot, repo, refreshRepositories }: {
       {view !== "gemini" && <Panel title="Static findings"><div className="panel-body form">
         <p>{info.static.components} components · {info.static.relationships} relationships · {info.static.cycles} cyclic clusters
           · {info.static.parser_issues} parser issues</p>
+        {info.static.coverage && <p>Language coverage · {info.static.coverage.analyzed} / {info.static.coverage.eligible} files · {Object.entries(info.static.coverage.languages).map(([name, count]) => `${name} ${count}`).join(" · ")}</p>}
         <p>Test coverage unavailable.</p>
         {info.static.recommendations.map(row => <div className="inline-finding" key={row.category + row.evidence}>
           <strong>{row.category} · {row.priority}</strong><p>{row.evidence} {row.action}</p>
@@ -175,7 +177,7 @@ export function RepositoryHealth({ snapshot, repo, refreshRepositories }: {
         <Panel title="Gemini Intelligence"><div className="panel-body form">
           {info.semantic_available ? <>
             <label>Analysis topic<select value={topic} onChange={event => setTopic(event.target.value)}>
-              {topics.map(item => <option key={item}>{item}</option>)}</select></label>
+              {(info.semantic_topics ?? topics).map(item => <option key={item}>{item}</option>)}</select></label>
             <label>Focus component<select value={component} onChange={event => setComponent(event.target.value)}>
               <option value="">Repository overview</option>
               {info.review_components.map(item => <option key={item}>{item}</option>)}

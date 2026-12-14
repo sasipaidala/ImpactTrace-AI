@@ -6,7 +6,7 @@ import pytest
 
 from app import services
 from app.engines import impacttrace, native_ast, repomind
-from app.integrations import registries, semantic
+from app.integrations import registries
 from test_polyglot import bundle
 
 

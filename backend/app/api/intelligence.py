@@ -71,19 +71,31 @@ def assistant(db, user, request, data):
     notice = ""
     model = None
     semantic = None
-    if data.get("external") is True and repo.origin == "github" and not repo.private and config.GEMINI_SEMANTIC_VERIFIED:
+    if data.get("external") is True and config.PRODUCTION and not config.GEMINI_SEMANTIC_VERIFIED:
+        notice = "Gemini is gated on live verification. Showing local evidence."
+    elif data.get("external") is True and user.demo and (config.PRODUCTION or config.GEMINI_SEMANTIC_VERIFIED):
+        notice = "Demo accounts use local evidence and do not contact Gemini."
+    elif data.get("external") is True and repo.origin == "github" and not repo.private and config.GEMINI_SEMANTIC_VERIFIED:
         choices = (
             ("dependency updates", {"dependency", "dependencies", "version", "upgrade", "vulnerabilities"}),
+            ("pull request review", {"pull", "pr", "merge"}),
+            ("simulation review", {"simulation", "what-if", "hypothetical", "simulate"}),
             ("change impact", {"impact", "risk", "change", "affected"}),
             ("incident hypotheses", {"incident", "cause", "error", "failure", "traceback"}),
             ("testing", {"test", "tests", "coverage", "regression"}),
             ("documentation", {"document", "documentation", "readme"}),
             ("performance", {"slow", "performance", "latency"}),
-            ("maintainability", {"refactor", "maintainability"}),
+            ("refactoring", {"refactor", "refactoring"}),
+            ("maintainability", {"maintainability"}),
+            ("design patterns", {"pattern", "patterns"}),
+            ("repository overview", {"overview", "purpose", "functionality"}),
             ("code quality", {"function", "quality", "explain", "review"}),
         )
         topic = next((topic for topic, keywords in choices if words & keywords), "architecture")
-        semantic = semantic_request(db, user, snap, repo, {"external": True, "topic": topic})
+        focus_component = next((node["id"] for node in ranked if node["id"].casefold() in question.casefold() and
+                                len(node["id"]) >= 6 and len(node["id"]) <= 1000), "")
+        semantic = semantic_request(db, user, snap, repo, {"external": True, "topic": topic,
+                                                           "component": focus_component})
     elif data.get("external") is True:
         if repo.private:
             notice = "External explanations are disabled for private repositories and ZIP uploads."
@@ -177,7 +189,7 @@ def reports(db, user, request, data):
             f"{coverage['analyzed']} of {coverage['eligible']} eligible files analyzed.",
             *[f"{language}: {count} eligible files" for language, count in coverage["languages"].items()],
             *[f"{language}: {count} unsupported files" for language, count in coverage["unsupported"].items()],
-            *[f"{item[\'path\']}:{item[\'line\']} {item[\'message\']}" for item in graph.get("warnings", [])[:20]],
+            *[f"{item['path']}:{item['line']} {item['message']}" for item in graph.get("warnings", [])[:20]],
         ]))
     if kind == "combined":
         if remote := cached(key_for(user, snap, "github")):

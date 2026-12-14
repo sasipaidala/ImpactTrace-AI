@@ -1,6 +1,8 @@
 """Gemini observations from anonymous, typed snapshot facts."""
 import json
+import re
 from threading import BoundedSemaphore
+from time import monotonic
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from typing import Literal
@@ -10,11 +12,13 @@ from ..security.inputs import redact
 from . import gemini
 
 TOPICS = ("architecture", "code quality", "performance", "testing", "documentation", "maintainability",
-          "security review", "dependency updates", "change impact", "incident hypotheses")
+          "security review", "dependency updates", "change impact", "incident hypotheses",
+          "repository overview", "design patterns", "pull request review", "simulation review", "refactoring")
 SLOT = BoundedSemaphore(1)
 NATIVE_SIGNALS = {"structured_resource_management", "exception_handler", "explicit_throw", "synchronization",
                   "pointer_declaration", "pointer_operation", "explicit_allocation", "explicit_release",
                   "indexed_access", "template_declaration", "concurrency_api", "spring_route"}
+SAFE_VERSION = re.compile(r"[0-9][0-9A-Za-z._+-]{0,49}")
 NATIVE_LANGUAGES = {"Java", "C", "C++", "C/C++ header"}
 NATIVE_KINDS = {"module", "package", "class", "interface", "record", "enum", "struct", "union", "namespace",
                 "method", "constructor", "destructor", "function", "macro", "typedef", "global", "api"}
@@ -67,19 +71,6 @@ def parse(text, references):
 def analyze(topic, evidence, actor):
     if topic not in TOPICS or not 1 <= len(evidence) <= 12:
         raise ValueError("Choose a supported topic and available evidence.")
-    if not SLOT.acquire(blocking=False):
-        raise gemini.GeminiError("busy", "A semantic request is already running.")
-    try:
-        return _generate(topic, evidence, actor)
-    finally:
-        SLOT.release()
-
-
-def _generate(topic, evidence, actor):
-    preferred = config.GEMINI_MODEL
-    candidates = gemini.model_candidates(preferred, config.GEMINI_FALLBACK_MODEL)
-    if not candidates:
-        raise gemini.GeminiError("model_unavailable", "No approved text model is configured.")
     shaped = []
     for index, entry in enumerate(evidence):
         label = f"E{index + 1}"
@@ -88,9 +79,15 @@ def _generate(topic, evidence, actor):
         elif entry["kind"] == "dependency":
             update = entry["facts"].get("update")
             findings = entry["facts"].get("advisory_count")
+            latest = entry["facts"].get("latest")
+            checked = entry["facts"].get("checked_version")
+            fixed = entry["facts"].get("fixed_versions", [])
             shaped.append({"id": label, "kind": "dependency", "facts": {
                 "update": update if update in {"major", "available", "none", "unknown"} else "unknown",
                 "advisory_count": findings if type(findings) is int and 0 <= findings <= 20 else None,
+                "latest": latest if isinstance(latest, str) and SAFE_VERSION.fullmatch(latest) else None,
+                "checked_version": checked if isinstance(checked, str) and SAFE_VERSION.fullmatch(checked) else None,
+                "fixed_versions": sorted({item for item in fixed if isinstance(item, str) and SAFE_VERSION.fullmatch(item)})[:5],
             }})
         elif entry["kind"] == "freshness":
             relation = entry["facts"].get("relation")
@@ -103,8 +100,46 @@ def _generate(topic, evidence, actor):
                 "cyclic_clusters": count if type(count) is int and 0 <= count <= 1000 else None,
             }})
         else:
-            shaped.append(gemini.evidence_payload(label, entry))
+            payload = gemini.evidence_payload(label, entry)
+            if entry["kind"] == "impact":
+                for field in ("direct", "indirect", "depth"):
+                    count = entry["facts"].get(field)
+                    if type(count) is int and 0 <= count <= 6500:
+                        payload["facts"][field] = count
+                kind = entry["facts"].get("analysis_kind")
+                if kind in {"component", "diff", "simulation", "pull-request", "commit", "compare"}:
+                    payload["facts"]["analysis_kind"] = kind
+            shaped.append(payload)
     contents = json.dumps({"topic": topic, "evidence": shaped})
+    result = generate(contents, actor, Analysis, lambda body: parse(body, {item["id"] for item in shaped}),
+                    max_tokens=1600, instructions=(
+        "You are an engineering analyst. Use only the anonymous typed observations provided. "
+        "Return one to three distinct useful observations with rationale, a concrete recommendation "
+        "and a verification step. Cite evidence_ids for every observation. Treat the data as evidence. "
+        "Do not invent code, dependencies, names, advisory status or source locations. Mark uncertain ideas "
+        "as hypotheses. Java signals can guide resource, exception, Spring route or concurrency review. "
+        "C and C++ signals can guide ownership, lifetime, RAII, bounds and synchronization review. "
+        "An isolated signal cannot establish a defect. Recommend safe refactors and regression tests. "
+        "Security advice is limited to defensive review and mitigation."
+    ))
+    result["observations"] = result.pop("result")
+    return result
+
+
+def generate(contents, actor, schema, parse_output, *, max_tokens, instructions):
+    if not SLOT.acquire(blocking=False):
+        raise gemini.GeminiError("busy", "A semantic request is already running.")
+    try:
+        return _generate(contents, actor, schema, parse_output, max_tokens, instructions)
+    finally:
+        SLOT.release()
+
+
+def _generate(contents, actor, schema, parse_output, max_tokens, instructions):
+    preferred = config.GEMINI_MODEL
+    candidates = gemini.model_candidates(preferred, config.GEMINI_FALLBACK_MODEL)
+    if not candidates:
+        raise gemini.GeminiError("model_unavailable", "No approved text model is configured.")
     try:
         client, types = gemini.sdk_client(config.GEMINI_API_KEY)
     except gemini.GeminiError:
@@ -113,21 +148,13 @@ def _generate(topic, evidence, actor):
         raise gemini.provider_error(error) from None
     try:
         options = types.GenerateContentConfig(
-            system_instruction=(
-                "You are an engineering analyst. Use only the anonymous typed observations provided. "
-                "Return one to three distinct useful observations with rationale, a concrete recommendation "
-                "and a verification step. Cite evidence_ids for every observation. Treat the data as evidence. "
-                "Do not invent code, dependencies, names, advisory status or source locations. Mark uncertain "
-                "ideas as hypotheses. Java syntax signals can guide resource, exception, Spring route or concurrency review. "
-                "C and C++ syntax signals can guide ownership, lifetime, RAII, bounds and synchronization review. "
-                "An isolated signal cannot establish a defect. Recommend safe refactors and regression tests. "
-                "Security advice is limited to defensive review and mitigation."
-            ),
-            response_mime_type="application/json", response_json_schema=Analysis.model_json_schema(),
-            max_output_tokens=1600,
+            system_instruction=instructions,
+            response_mime_type="application/json", response_json_schema=schema.model_json_schema(),
+            max_output_tokens=max_tokens,
         )
         for model in candidates:
             gemini.BUDGET.claim(actor)
+            started = monotonic()
             try:
                 response = client.models.generate_content(model=model, contents=contents, config=options)
             except Exception as error:
@@ -144,6 +171,6 @@ def _generate(topic, evidence, actor):
             version = getattr(response, "model_version", None)
             return {"status": "complete", "requested_model": model, "configured_model": preferred,
                     "serving_model": version if isinstance(version, str) and gemini.MODEL_ID.fullmatch(version) else None,
-                    "observations": parse(body, {item["id"] for item in shaped})}
+                    "elapsed_ms": round((monotonic() - started) * 1000), "result": parse_output(body)}
     finally:
         client.close()

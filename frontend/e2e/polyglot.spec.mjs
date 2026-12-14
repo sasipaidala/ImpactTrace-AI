@@ -12,6 +12,10 @@ with zipfile.ZipFile(out,"w") as z:
  z.writestr("format.js", "export function format(value){return String(value)}")
  z.writestr("View.jsx", "export const View = () => <section/>")
  z.writestr("unparsed.go", "package main")
+ z.writestr("Endpoint.java", "class Endpoint { int count(int value) { return value; } }")
+ z.writestr("native.c", '#include "native.h"\\nint total(int value) { return value; }')
+ z.writestr("native.h", "int total(int value);")
+ z.writestr("tool.cpp", "namespace app { struct Tool { int get() { return 1; } }; }")
 sys.stdout.buffer.write(out.getvalue())
 `])
 async function mixed(page) {
@@ -27,7 +31,7 @@ async function mixed(page) {
   await expect(page.getByRole("progressbar",{name:"Analysis progress"})).toHaveAttribute("value","100",{timeout:20000})
   await button(page,"Open latest snapshot").click()
   await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("link",{name:"Architecture Intelligence"}).click()
-  await expect(page.getByLabel("Analysis coverage")).toContainText("5 / 5 files analyzed")
+  await expect(page.getByLabel("Analysis coverage")).toContainText("9 / 9 files analyzed")
   await expect(page.getByLabel("Analysis coverage")).toContainText("Go skipped")
 }
 test("real mixed ZIP, endpoint evidence, minimap and source navigation",async({page})=>{
@@ -45,4 +49,53 @@ test("real mixed ZIP, endpoint evidence, minimap and source navigation",async({p
   await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("link",{name:"What-if simulator"}).click()
   await page.getByLabel("Source file",{exact:true}).selectOption("client.ts")
   await expect(page.getByRole("textbox",{name:/Proposed TypeScript/})).toBeAttached()
+})
+
+test("native language filters, symbol navigation, syntax highlighting and language coverage", async ({page}) => {
+  await mixed(page)
+  const nav = page.getByRole("navigation",{name:"Workspace navigation"})
+  for (const [language, symbol, syntax] of [["Java","count","java"], ["C","total","cpp"], ["C++","get","cpp"]]) {
+    await nav.getByRole("link",{name:"Architecture Intelligence"}).click()
+    await button(page,"Symbols").click()
+    await page.getByLabel("Language filter").selectOption(language)
+    await page.getByLabel("Find components").fill(symbol)
+    await expect(page.locator(".evidence-summary strong")).toContainText(symbol)
+    await page.locator(".evidence-pane").getByRole("link").first().click()
+    await expect(page.getByLabel("Syntax language")).toHaveText(syntax)
+  }
+  await nav.getByRole("link",{name:"Repository Health"}).click()
+  await expect(page.getByText(/Language coverage/)).toContainText("C++")
+})
+
+test("Gemini proposal is read-only before an explicit What-if handoff", async ({page}) => {
+  await mixed(page)
+  await button(page,"Symbols").click()
+  await page.getByLabel("Language filter").selectOption("Java")
+  await page.getByLabel("Find components").fill("count")
+  await expect(page.locator(".evidence-summary strong")).toContainText("count")
+  await page.locator(".evidence-pane").getByRole("link").first().click()
+  await page.route("**/api/v1/repository-health/*", async route => {
+    if (route.request().method() !== "POST") return route.continue()
+    const body = route.request().postDataJSON()
+    expect(body).toMatchObject({stage:"review", external:true, topic:"potential bugs"})
+    await route.fulfill({json: {
+      status:"complete", serving_model:"gemini-fixture", evidence:{path:"Endpoint.java",line:1,end:1},
+      review:{status:"hypothesis", explanation:"Test fixture observation.", recommendation:"Review the return value.",
+        expected_benefit:"Visible proposal.", side_effects:"Change of behavior.", verification:["Check representative input."]},
+      proposed_source:"class Endpoint { int count(int value) { return value + 1; } }",
+    }})
+  })
+  await page.getByLabel("Review goal").selectOption("potential bugs")
+  await expect(button(page,"Review component")).toBeDisabled()
+  await page.getByRole("checkbox",{name:/Send the selected component/}).check()
+  await button(page,"Review component").click()
+  await expect(page.getByText("Test fixture observation.")).toBeVisible()
+  await expect(page.locator(".monaco-diff-editor .editor.modified .view-lines")).toContainText("value + 1")
+  await button(page,"Open proposal in What-if").click()
+  await expect(page.getByRole("heading",{name:"What-if simulator"})).toBeVisible()
+  expect(page.url()).not.toContain("value")
+  await expect(page.locator(".monaco-diff-editor .editor.modified .view-lines")).toContainText("value + 1")
+  await button(page,"Analyze proposed change").click()
+  await expect(page.getByRole("heading",{name:"Simulate Endpoint.java"}))
+    .toBeVisible({timeout:10000})
 })

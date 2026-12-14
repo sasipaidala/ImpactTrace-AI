@@ -67,6 +67,10 @@ MAX_DEMO_ACCOUNTS = int(os.getenv("MAX_DEMO_ACCOUNTS", "24" if PRODUCTION else "
 if not 1 <= MAX_DEMO_ACCOUNTS <= 120:
     raise RuntimeError("MAX_DEMO_ACCOUNTS must be between 1 and 120.")
 AI = os.getenv("ENABLE_AI", "false").lower() == "true"
+GEMINI_APPROVED_FILE_HASHES = frozenset(
+    value for value in os.getenv("GEMINI_APPROVED_FILE_HASHES", "").lower().split()
+    if re.fullmatch(r"[0-9a-f]{64}", value)
+)
 GEMINI_SEMANTIC_VERIFIED = os.getenv("GEMINI_SEMANTIC_VERIFIED", "false").lower() == "true"
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.7-flash").strip()

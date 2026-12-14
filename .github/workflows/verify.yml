@@ -42,6 +42,7 @@ jobs:
           runtime="$RUNNER_TEMP/runtime/bin/python"
           "$runtime" -m pip install --require-hashes --only-binary=:all: -r requirements-linux.lock
           "$runtime" -m pip check
+          "$runtime" -m scripts.check_native_runtime
           "$runtime" -m pip freeze | tee "$RUNNER_TEMP/runtime-freeze.txt"
           "$runtime" -c "from psycopg import pq; assert pq.__impl__ == 'binary'; from app.main import app; assert app.title == 'ImpactTrace AI'"
           "$runtime" -m alembic upgrade head

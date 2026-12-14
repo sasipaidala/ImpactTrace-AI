@@ -5,6 +5,7 @@ import { Orbit } from "./Orbit"
 import { api, payload } from "./api"
 import { DiffView, ImpactResult } from "./ImpactResult"
 import { useAction, useRemote } from "./hooks"
+import { clearReviewDraft, readReviewDraft } from "./reviewDraft"
 import type { Graph, Impact, Snapshot, Source } from "./types"
 import { Button, ErrorBox, Heading, Loading, Panel } from "./ui"
 
@@ -12,8 +13,8 @@ const SimulationDiff = lazy(() => import("./MonacoDiff").then(module => ({ defau
 const SOURCE_BYTE_LIMIT = 256 * 1024
 const encoder = new TextEncoder()
 
-function SimulationEditor({ source, snapshot, graph, demo, notify }: {
-  source: Source; snapshot: Snapshot; graph: Graph; demo: boolean; notify: (value: string) => void;
+function SimulationEditor({ source, snapshot, graph, demo, notify, initialDraft }: {
+  source: Source; snapshot: Snapshot; graph: Graph; demo: boolean; notify: (value: string) => void; initialDraft?: string
 }) {
   const [comparison, setComparison] = useState<editor.IStandaloneDiffEditor | null>(null)
   const [changed, setChanged] = useState(false)
@@ -30,13 +31,15 @@ function SimulationEditor({ source, snapshot, graph, demo, notify }: {
     if (!models) return
 
     const base = models.original.getValue(undefined, true)
-    const subscription = models.modified.onDidChangeContent(() => {
+    const sync = () => {
       const draft = models.modified.getValue(undefined, true)
       setChanged(draft !== base)
       setTooLarge(encoder.encode(draft).length > SOURCE_BYTE_LIMIT)
       setResult(null)
       setDiff(false)
-    })
+    }
+    sync()
+    const subscription = models.modified.onDidChangeContent(sync)
     return () => subscription.dispose()
   }, [comparison])
 
@@ -80,7 +83,7 @@ function SimulationEditor({ source, snapshot, graph, demo, notify }: {
         </div>
       </div>
       <Suspense fallback={<Loading label="Loading diff editor"/>}>
-        <SimulationDiff path={source.path} original={source.source} readOnly={action.busy} onMount={setComparison}/>
+        <SimulationDiff path={source.path} original={source.source} proposed={initialDraft} readOnly={action.busy} onMount={setComparison}/>
       </Suspense>
       <div className="graph-caption row between wrap"><span>Proposed source · Ctrl+M toggles Tab focus</span>
         {result?.result.diff && <Button onClick={() => setDiff(!diff)} aria-pressed={diff}>{diff ? "Hide" : "Show"} unified diff</Button>}</div>
@@ -96,6 +99,9 @@ export function Simulator({ snapshot, graph, query, demo, notify }: {
   const files = useRemote<string[]>("/sources/" + snapshot.id)
   const [choice, setChoice] = useState(query.get("path") || "")
   const path = choice || (demo && files.data?.includes("store/pricing.py") ? "store/pricing.py" : files.data?.[0]) || ""
+  const proposal = query.get("proposal")
+  const [draft] = useState(() => ({ path, source: readReviewDraft(proposal, snapshot.id, path) }))
+  useEffect(() => clearReviewDraft(proposal), [proposal])
   const source = useRemote<Source>(path ? "/sources/" + snapshot.id + "?path=" + encodeURIComponent(path) : null)
   return <div className="page-stack"><Heading title="What-if simulator">Edit a working copy and review the static impact before changing the repository.</Heading>
     {files.error && <ErrorBox message={files.error} retry={files.refresh}/>}
@@ -104,6 +110,6 @@ export function Simulator({ snapshot, graph, query, demo, notify }: {
       {files.data.map(file => <option key={file}>{file}</option>)}</select></label></div></Panel>}
     {source.error && <ErrorBox message={source.error} retry={source.refresh}/>}
     {source.loading && <Loading label="Loading original source"/>}
-    {source.data && <SimulationEditor key={source.data.path} source={source.data} snapshot={snapshot} graph={graph} demo={demo} notify={notify}/>}
+    {source.data && <SimulationEditor key={source.data.path} initialDraft={source.data.path === draft.path ? draft.source : undefined} source={source.data} snapshot={snapshot} graph={graph} demo={demo} notify={notify}/>}
   </div>
 }

@@ -22,11 +22,15 @@ def public_providers(url):
         passed = False
     for row in (
         {"ecosystem": "npm", "name": "lodash", "resolved": "4.17.21", "pinned": None},
+        {"ecosystem": "npm", "name": "lodash", "resolved": "4.17.20", "pinned": None},
         {"ecosystem": "PyPI", "name": "httpx", "resolved": None, "pinned": "0.28.1"},
+        {"ecosystem": "Maven", "name": "org.springframework:spring-core", "resolved": None, "pinned": "6.2.3"},
+        {"ecosystem": "npm", "name": "lodash", "resolved": None, "pinned": None},
     ):
         reply = registries.verify(row)
         print(row["name"], json.dumps(reply))
-        passed &= bool(reply["registry"].get("verified_at")) and reply["advisory"]["status"] == "verified"
+        expected = "verified" if row["resolved"] or row["pinned"] else "unresolved"
+        passed &= bool(reply["registry"].get("verified_at")) and reply["advisory"]["status"] == expected
     return passed
 
 

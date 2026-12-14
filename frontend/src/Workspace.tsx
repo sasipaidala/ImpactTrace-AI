@@ -214,7 +214,7 @@ export default function Workspace({ user, update, location, theme, dark, setThem
     else if (page === "history") content = <History key={key} snapshot={snapshot} choose={id => choose(repo.id, id)}/>
     else if (graph) switch (page) {
       case "architecture": content = <Architecture key={key} graph={graph} memory={graphMemory} query={query}/>; break
-      case "code": content = <Files key={key} graph={graph} query={query} notify={setToast}/>; break
+      case "code": content = <Files key={key} graph={graph} query={query} notify={setToast} demo={user.demo}/>; break
       case "impact": content = <Changes key={key} snapshot={snapshot} graph={graph} query={query}/>; break
       case "simulator": content = <Simulator key={key} snapshot={snapshot} graph={graph} query={query} demo={user.demo} notify={setToast}/>; break
       case "incidents": content = <Incidents key={key} snapshot={snapshot} graph={graph} query={query} notify={setToast}/>; break

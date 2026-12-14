@@ -114,7 +114,7 @@ def github_fixture(client, args):
     revision = github.revision(project, args.revision or branch, token)["sha"]
     credentials = {"token": token} if details["private"] else {}
     repo = request(client, "POST", "repositories/github", json={
-        "url": args.github_repo, "ref": revision, **credentials,
+        "url": args.github_repo, "ref": args.revision or branch, **credentials,
     }).json()
     require(branch in repo["branches"], "The selected branch was absent from the returned branch list.")
     return repo, revision, credentials
@@ -133,7 +133,7 @@ def completed_snapshot(client, repo):
 def verify_analysis(client, snap, revision, *, linked_source):
     graph = request(client, "GET", f"architecture/{snap}").json()
     require(graph["snapshot"]["revision"] == revision and graph["nodes"] and graph["edges"],
-            "Expected pinned Python components and relationships in the architecture graph.")
+            "Expected pinned supported source components and relationships in the architecture graph.")
     dependencies = request(client, "GET", f"dependencies/{snap}").json()
     require(dependencies["edges"] == graph["edges"], "Dependency Explorer did not return the snapshot relationships.")
     edge = graph["edges"][0]
@@ -142,8 +142,19 @@ def verify_analysis(client, snap, revision, *, linked_source):
     if linked_source:
         require(f"/blob/{revision}/" in (source["url"] or ""), "Source navigation was not pinned to the commit.")
     impact = request(client, "POST", f"impacts/{snap}", json={"component": node["id"]}).json()
+    sample = {
+        "Python": "\n\ndef _impacttrace_probe():\n    return 1\n",
+        "JavaScript": "\nfunction impacttraceProbe() { return 1; }\n",
+        "TypeScript": "\nfunction impacttraceProbe() { return 1; }\n",
+        "JSX": "\nfunction impacttraceProbe() { return 1; }\n",
+        "TSX": "\nfunction impacttraceProbe() { return 1; }\n",
+        "Java": "\nclass ImpactTraceProbe {}\n",
+        "C": "\nint impacttrace_probe(void) { return 1; }\n",
+        "C++": "\nint impacttrace_probe() { return 1; }\n",
+        "C/C++ header": "\nint impacttrace_probe(void);\n",
+    }
     simulation = request(client, "POST", f"simulations/{snap}", json={
-        "path": node["path"], "proposed": source["source"] + "\n\ndef _impacttrace_phase8_probe():\n    return 1\n",
+        "path": node["path"], "proposed": source["source"] + sample[node.get("language", "Python")],
     }).json()
     require(impact["result"]["roots"] and simulation["result"]["diff"],
             "Impact did not identify a changed component or the simulation did not produce a diff.")
@@ -221,14 +232,22 @@ def run(args, local_db):
             if revision is None:
                 revision = request(client, "GET", f"architecture/{snap}").json()["snapshot"]["revision"]
             graph, impact, simulation = verify_analysis(client, snap, revision, linked_source=bool(args.github_repo))
+            if args.github_repo:
+                fresh = request(client, "POST", f"repository-health/{snap}", json={
+                    "stage": "github", "external": True, **credentials,
+                }).json()
+                require(fresh["analyzed_revision"] == revision and fresh["verified_at"], "GitHub freshness lost snapshot scope.")
+                print(f"GitHub freshness verified at {fresh['verified_at']}: {fresh['relation']} with {fresh['remote_revision']}.")
+                require(request(client, "GET", f"architecture/{snap}").json() == graph,
+                        "GitHub freshness modified the analyzed snapshot.")
             if args.pr:
                 result = request(client, "POST", f"pull-requests/{snap}", json={"number": args.pr, **credentials}).json()["result"]
                 require(result["git"]["base"] and result["git"]["head"] and result["git"]["files"] and result["diff"],
-                        "Select an authorized pull request with a Python diff in the analyzed scope.")
+                        "Select an authorized pull request with a supported source diff in the analyzed scope.")
                 print(f"GitHub PR comparison passed ({len(result['git']['files'])} changed files, "
                       f"{len(result['affected'])} affected components).")
             elif args.github_repo:
-                print("GitHub PR analysis skipped. Use --pr with an authorized Python pull request if available.")
+                print("GitHub PR analysis skipped. Use --pr with an authorized source pull request if available.")
             incident = None
             if not args.github_repo:
                 logs = request(client, "POST", f"logs/{snap}/upload",
@@ -271,7 +290,7 @@ def main():
     group.add_argument("--gemini", action="store_true", help="Use a confirmed free project for one synthetic assistant request.")
     parser.add_argument("--branch")
     parser.add_argument("--revision", help="Optional immutable commit SHA for the selected branch.")
-    parser.add_argument("--pr", type=int, help="Optional authorized PR number with Python changes.")
+    parser.add_argument("--pr", type=int, help="Optional authorized PR number with changes in a supported language.")
     parser.add_argument("--allow-private", action="store_true", help="Allow the configured repository-scoped token to read this private repository.")
     args = parser.parse_args()
     if (args.branch or args.revision or args.pr is not None or args.allow_private) and not args.github_repo:
