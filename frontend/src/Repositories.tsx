@@ -113,7 +113,8 @@ export function Repositories({ repos, demo, onChange, select, notify }: {
         <div className="record"><div className="feature-icon purple"><FolderGit2 size={19}/></div>
           <div className="record-main"><h3>{repo.name}</h3><small>{repo.origin === "upload" ? "ZIP archive" : repo.origin === "demo" ? "Demo fixture" : "GitHub"} · {repo.snapshots.length} snapshots</small></div>
           <Flag tone={repo.job?.status === "failed" ? "red" : repo.job?.status === "complete" ? "green" : repo.job ? "orange" : ""}>{repo.job?.status ?? "connected"}</Flag></div>
-        {repo.job && <div className="job-progress"><span className="row" role="status">
+        {repo.job && <div className="job-progress">
+          <span className="scan-stack" aria-hidden="true">{[0,15,70,100].map(n=><i key={n} data-done={repo.job!.progress>=n}/>)}</span><span className="row" role="status">
           {["queued", "running"].includes(repo.job.status) && <Orbit percent={repo.job.progress}/>}
           {repo.job.stage} · {repo.job.progress}%</span><progress max={100} value={repo.job.progress} aria-label="Analysis progress"/></div>}
         <div className="row wrap repo-actions">

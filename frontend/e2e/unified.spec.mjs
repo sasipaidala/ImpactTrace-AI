@@ -50,6 +50,8 @@ test("legacy dependency links preserve revision, mode, selected node and history
   await expect(page.locator(".evidence-summary strong")).toHaveText(id)
   await page.goBack()
   await expect(page).toHaveURL(/\/app$/)
+  // Allow the previous document to finish rotating its refresh cookie before leaving it.
+  await expect(page.getByRole("heading",{name:"Engineering overview"})).toBeVisible()
   await page.goForward()
   await expect(link(page,title)).toHaveAttribute("aria-current","page")
   await page.goto("/app/dependencies?snapshot=not-owned")

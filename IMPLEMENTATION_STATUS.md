@@ -2,6 +2,10 @@
 
 ## Status
 
+The spatial checkpoint integrates the Three.js scene through Fiber and Drei, an illustrative GSAP ripple and scroll chapter, and a bounded spatial view over the same graph and selection as React Flow. The workspace adds impact and incident replay, proposed link deltas, question-to-evidence navigation and job-state markers. The local parser suite now passes 86 tests. Frontend lint, type checking and 12 unit tests passed. A fresh SQLite migration reached head 0002. Full browser verification is in progress.
+
+## Initial language checkpoint
+
 The local enhancement branch adds bounded JS, JSX, TS and TSX syntax parsing with the pinned TypeScript 5.9.3 parser in a subprocess. Python retains AST identifiers. The first checkpoint passed 83 backend tests and frontend type checking. New deployments require Node and the backend npm lock. No schema changes. Spatial integration and complete regression remain pending.
 
 ## Previous unified checkpoint

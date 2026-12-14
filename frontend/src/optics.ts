@@ -8,14 +8,21 @@ export function spring(state: { x: number; velocity: number }, target: number, d
 
 // Apply only to the animated control, never to the surrounding card or route.
 export function observeMotion(element: HTMLElement, onPause?: () => void) {
-  let visible = true
+  const inView = () => {
+    const bounds=element.getBoundingClientRect()
+    return bounds.bottom>0 && bounds.top<innerHeight && bounds.right>0 && bounds.left<innerWidth
+  }
+  let visible = inView()
   function sync() {
     if (!visible || document.hidden) {
       element.dataset.paused = "true"
       onPause?.()
     } else delete element.dataset.paused
   }
-  const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync() })
+  const observer = new IntersectionObserver(entries => {
+    visible = entries[entries.length-1].isIntersecting && inView()
+    sync()
+  })
   observer.observe(element)
   document.addEventListener("visibilitychange", sync)
   sync()

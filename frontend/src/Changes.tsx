@@ -57,7 +57,7 @@ export function Changes({ snapshot, graph, query }: { snapshot: Snapshot; graph:
       onChange={event => { setResult(null); selectResult(event.target.value) }}><option value="">Choose a result</option>
       {history.data.map(item => <option key={item.id} value={item.id}>{item.title} · {item.result.score}/100</option>)}</select></label></div></Panel>}
     {history.error && <ErrorBox message={history.error} retry={history.refresh}/>}
-    {latest && <ImpactResult impact={latest} graph={graph}/>}
+    {latest && <ImpactResult key={latest.id} impact={latest} graph={graph}/>}
     {history.loading && <Loading label="Loading saved risk scores"/>}
     {history.data && <RiskHistory analyses={history.data}/>}
   </div>

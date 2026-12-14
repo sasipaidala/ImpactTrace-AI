@@ -64,6 +64,7 @@ test("both graphs keep their selection and viewport, and Monaco keeps edits acro
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" })
   await demo(page)
   const repository = page.getByRole("combobox", { name: "Select repository" })
+  await expect(repository).not.toHaveValue("")
   const initial = await repository.inputValue()
   await nav(page, "Architecture Intelligence").click()
   for (const [view, color] of [["Modules", "light"], ["Symbols", "dark"]]) {

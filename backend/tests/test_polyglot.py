@@ -91,3 +91,30 @@ def test_parse_failures_and_archive_limits():
 def test_language_paths_preserved_in_diff():
     assert "page.jsx" in impacttrace.parse_diff("--- a/page.jsx\n+++ b/page.jsx\n@@ -1 +1 @@")
     assert not impacttrace.parse_diff("--- a/page.exe\n+++ b/page.exe\n@@ -1 +1 @@")
+
+
+def test_bound_aliases_and_no_dependencies_from_excluded_directories():
+    from app.services import file_revision
+
+    files = {"app.ts": 'import {load} from "@/client";load()', "src/client.ts": "export function load(){}"}
+    a = bundle({**files, "tsconfig.json": '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}'})
+    b = bundle({**files, "tsconfig.json": '{"compilerOptions":{"paths":{"@/*":["../bad/*"]}}}'})
+    assert file_revision(a) != file_revision(b)
+    assert repomind.analyze(a)["edges"] and not repomind.analyze(b)["edges"]
+
+
+def test_ambiguous_router_and_shadowed_fetch_are_conservative():
+    for code, request in [(API + 'app.include_router(router, prefix="/v2")', 'fetch("/v1/items/list")'),
+                          (API, 'function caller(fetch){fetch("/v1/items/list")}')]:
+        graph = repomind.analyze({"server.py": code, "client.js": request})
+        assert not any(e["kind"] == "request" for e in graph["edges"])
+
+
+def test_cjs_export_and_react_classification():
+    graph = repomind.analyze({
+        "jobs.cjs": "function run(){}; module.exports={run}",
+        "entry.js": 'const jobs = require("./jobs.cjs"); jobs.run()',
+        "x.tsx": "export function Total(){ return 2 }",
+    })
+    assert any(e["target"] == "JavaScript:jobs.cjs#run" for e in graph["edges"])
+    assert not any(n["kind"] == "component" for n in graph["nodes"])

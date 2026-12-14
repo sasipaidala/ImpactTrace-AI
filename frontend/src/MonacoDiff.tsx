@@ -19,12 +19,12 @@ export function SimulationDiff({ path, original, readOnly, onMount }: {
   onMount: (editor: monaco.editor.IStandaloneDiffEditor) => void
 }) {
   const theme = useEditorTheme()
+  const label = { python:"Python", typescript:"TypeScript", javascript:"JavaScript" }[syntax(path)]
   const frame = useRef<HTMLDivElement>(null)
   const editor = useRef<monaco.editor.IStandaloneDiffEditor>(null)
 
   useLayoutEffect(() => {
     if (!frame.current) return
-    const label = { python:"Python", typescript:"TypeScript", javascript:"JavaScript" }[syntax(path)]
     const widget = monaco.editor.createDiffEditor(frame.current, { ...options, originalAriaLabel:"Original "+label, modifiedAriaLabel:"Proposed "+label })
     const models = {
       original: monaco.editor.createModel(original, syntax(path)),
@@ -40,12 +40,14 @@ export function SimulationDiff({ path, original, readOnly, onMount }: {
       models.original.dispose()
       models.modified.dispose()
     }
-  }, [original, onMount, path])
+  }, [original, onMount, path, label])
 
   useLayoutEffect(() => {
     monaco.editor.setTheme(theme)
     editor.current?.updateOptions({ ...options, readOnly })
-  }, [original, onMount, theme, readOnly])
+    editor.current?.getOriginalEditor().updateOptions({ ariaLabel:"Original "+label })
+    editor.current?.getModifiedEditor().updateOptions({ ariaLabel:"Proposed "+label })
+  }, [original, onMount, theme, readOnly, label])
 
   return <div className="monaco-frame monaco-diff-frame" ref={frame}/>
 }

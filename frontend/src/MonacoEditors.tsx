@@ -38,6 +38,7 @@ export function SourceEditor({ source, line, path }: { path: string; source: str
 
   return <div className="source-editor">
     <div className="code-toolbar row wrap">
+      <small aria-label="Syntax language">{editor?.getModel()?.getLanguageId()}</small>
       <Button className="small" disabled={!editor} onClick={() => runAction("actions.find")}>Find in file</Button>
       <Button className="small" disabled={!editor} onClick={() => runAction("editor.action.gotoLine")}>Go to line</Button>
     </div>

@@ -1,3 +1,5 @@
+import { useState } from "react"
+import { Playback } from "./Playback"
 import { ArrowRight, Save } from "lucide-react"
 import { ImpactAnalytics } from "./AnalyticsPanels"
 import { GraphView } from "./GraphView"
@@ -12,8 +14,10 @@ export function DiffView({ diff }: { diff: string }) {
 
 export function ImpactResult({ impact, graph }: { impact: Impact; graph?: Graph }) {
   const result = impact.result
+  const [wave,seek]=useState(result.depth)
   const highlight = new Set([...result.roots, ...result.affected].map(node => node.id))
   const show = graph?.nodes.filter(node => highlight.has(node.id)).slice(0, 35)
+  const reached = new Set([...result.roots,...result.affected.filter(n=>n.distance<=wave)].map(n=>n.id))
   const rows = result.affected.slice(0, 80)
   const impactReport = impact.kind === "pull-request" ? "pull-request" : "impact"
   return <div className="page-stack">
@@ -37,7 +41,9 @@ export function ImpactResult({ impact, graph }: { impact: Impact; graph?: Graph 
       <p className="muted section-gap">Review checklist: confirm the base revision, inspect contract changes, and run the listed verification steps.</p>
     </div></Panel>}
     {show && show.length > 0 && graph && <Panel title="Propagation map" caption={"Recorded relationships at revision " + graph.snapshot.revision.slice(0, 8) + ". Select a component to inspect its source."}>
-      <GraphView compact nodes={show} edges={graph.edges} highlighted={highlight} onSelect={node => go("/app/architecture?" +
+      <Playback label="propagation" index={wave} last={result.depth} seek={seek}/>
+      <div className="graph-caption" aria-live="polite">{wave===0?"Changed components":wave===1?"Direct dependents":"Through hop "+wave} · {reached.size} reached in the analysis · up to 35 shown</div>
+      <GraphView compact nodes={show} edges={graph.edges} highlighted={reached} onSelect={node => go("/app/architecture?" +
         new URLSearchParams({ node: node.id, snapshot: graph.snapshot.id }))}/>
     </Panel>}
     <Panel title="Affected components" caption={result.unresolved + " sampled unresolved references in the base graph"}>

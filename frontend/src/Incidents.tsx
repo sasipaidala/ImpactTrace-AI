@@ -1,3 +1,4 @@
+import { Playback } from "./Playback"
 import { Orbit } from "./Orbit"
 import { LogRow } from "./LogRow"
 import { useState } from "react"
@@ -16,6 +17,9 @@ function Investigation({ item, graph, refresh, notify }: { item: Incident; graph
   const [updated, setUpdated] = useState<string | null>(null)
   const [selectedNode, setNode] = useState("")
   const ordered = [...item.records].sort((a, b) => (a.timestamp || "").localeCompare(b.timestamp || ""))
+  const [cursor,seek]=useState(0)
+  const records=ordered.filter(r=>r.timestamp)
+  const event=records[cursor]
   const nodeIds = new Set(item.connections.flatMap(edge => [edge.source, edge.target]))
   const neighbors = graph.nodes.filter(node => nodeIds.has(node.id)).slice(0, 25)
   return <div className="page-stack">
@@ -45,6 +49,13 @@ function Investigation({ item, graph, refresh, notify }: { item: Incident; graph
       <div className="record-list">{item.deployments.map((event, index) => <div className="record" key={index}><CalendarDays size={18}/>
         <div className="record-main"><b>{event.label || "Deployment event"}</b><small>{utc(event.timestamp)} · {event.hours_before} hours before the first error</small></div>
         <Flag>Temporal correlation</Flag></div>)}</div>
+      {event && records.length>1 && <div className="panel-body">
+        <Playback label="events" index={cursor} last={records.length-1} seek={seek}/>
+        <p>Observed · {utc(event.timestamp)} · {event.severity} · line {event.line}</p>
+        <p className="muted">{event.message}</p>
+        {item.evidence.filter(e=>e.record===event.id).map((e,i)=><CodeLink key={i} path={e.path} line={e.line}/>)}
+        <small>Ordered timestamped samples, evenly paced. Root causes remain hypotheses.</small>
+      </div>}
       {ordered.map(row => <LogRow key={row.id} row={row} graph={graph}/>)}
     </Panel>
     {neighbors.length > 0 && <Panel title="Related dependencies" caption={selectedNode || "Select a symbol to identify it"}>

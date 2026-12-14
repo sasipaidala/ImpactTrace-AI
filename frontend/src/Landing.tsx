@@ -1,13 +1,15 @@
-import { useState } from "react"
+import { lazy, Suspense, useRef, useEffect, useState } from "react"
 import { LiquidTabs } from "./LiquidTabs"
 import * as m from "motion/react-m"
 import { Activity, ArrowDown, ArrowRight, ArrowUpRight, Braces, ChevronRight, CirclePlay, GitBranch, LockKeyhole, Network, Workflow } from "lucide-react"
 import { GraphView } from "./GraphView"
+import "./spatial.css"
 import demo from "./landing-demo.json"
 import type { Node } from "./types"
 import { Brand, Button, Disclosure, ErrorBox, Flag, NavLink, ThemeToggle, type ThemeControls } from "./ui"
 import { useReducedWorkspaceMotion, useReveal } from "./workspace-motion"
 
+const Ripple = lazy(()=>import("./Ripple"))
 const changed = new Set(demo.impact.visible)
 const traced = new Set(demo.trace.visible)
 
@@ -20,6 +22,19 @@ const features = [
 export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeControls & { enter: () => void; busy: boolean; error: string; signedIn: boolean }) {
   const [node, select] = useState<Node>(demo.nodes.find(item => item.id === demo.focus) ?? demo.nodes[0])
   const [tab, setTab] = useState("Architecture")
+  const section = useRef<HTMLElement>(null)
+  const [loadScene,setLoadScene] = useState(false)
+  useEffect(()=>{
+    if(loadScene)return
+    // A tall viewport can include the chapter heading before any interaction.
+    const observer = new IntersectionObserver(entries=>{
+      if(entries.at(-1)?.isIntersecting)setLoadScene(true)
+    })
+    const start=()=>{if(section.current)observer.observe(section.current)}
+    if(window.scrollY>0||location.hash==="#ripple")start()
+    else window.addEventListener("scroll",start,{once:true,passive:true})
+    return ()=>{observer.disconnect();window.removeEventListener("scroll",start)}
+  },[loadScene])
   const reduced = useReducedWorkspaceMotion()
   const reveal = useReveal()
   const sectionMotion = {
@@ -46,7 +61,7 @@ export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeC
           <p>Map dependencies across Python, JavaScript and TypeScript, review the reach of a proposed change, and follow production errors back to the code.</p>
           <div className="hero-actions">
             <Button variant="primary" onClick={enter} disabled={busy}><CirclePlay size={19}/>{busy ? "Opening workspace…" : "Explore live demo"}<ArrowRight size={17}/></Button>
-            <a className="button" href="#workflow">See how it works <ArrowDown size={15}/></a>
+            <a className="button" href="#ripple">See how it works <ArrowDown size={15}/></a>
           </div>
           {error && <ErrorBox message={error}/>}
           <div className="hero-legend"><span><span className="dot cyan"/> Static AST analysis</span><span><LockKeyhole size={13}/> Source stays read-only</span></div>
@@ -66,6 +81,15 @@ export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeC
             {tab === "Incident" && <p className="preview-finding"><strong>{demo.trace.exception}</strong> at <code>{demo.trace.path}:{demo.trace.line}</code></p>}
           </div>
         </div>
+      </section>
+      <section ref={section} id="ripple" className="marketing-inner" aria-label="Dependency Ripple">
+        <span className="eyebrow">DEPENDENCY RIPPLE · INTERACTIVE EXAMPLE</span>
+        <h2>What changes when you edit one service?</h2>
+        {!loadScene&&<div className="ripple-invite">
+          <p>Trace a checkout change through seven connected modules. Follow the callers in 3D or inspect the results as text.</p>
+          <Button onClick={()=>setLoadScene(true)}>Open interactive example</Button>
+        </div>}
+        {loadScene&&<Suspense fallback={<p>Loading interactive example…</p>}><Ripple enter={enter} busy={busy}/></Suspense>}
       </section>
       <m.section id="engines" className="marketing-inner engines" {...sectionMotion}>
         <div className="subheading"><div><span className="eyebrow">THE THREE ENGINES</span><h2>One repository. Three ways to investigate.</h2></div><p>Each engine works from the same versioned dependency graph.</p></div>

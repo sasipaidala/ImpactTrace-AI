@@ -49,7 +49,7 @@ export function Account({ register, accept, enter, demoBusy, demoError, dark, se
     <main className="auth-panel panel">
       <div className="feature-icon cyan"><ShieldCheck size={23}/></div>
       <h1>{register ? "Create your account" : "Sign in to ImpactTrace"}</h1>
-      <p>{register ? "Connect your first Python repository." : "Open your engineering workspace."}</p>
+      <p>{register ? "Connect your first repository." : "Open your engineering workspace."}</p>
       <form className="form" noValidate aria-busy={action.busy} onSubmit={submit} onChange={event => {
         if (event.target instanceof HTMLInputElement && event.target.name === invalid?.name) setInvalid(null)
       }}>

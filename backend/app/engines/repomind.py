@@ -56,11 +56,12 @@ class Module(ast.NodeVisitor):
             if not isinstance(stmt, ast.Assign) or not isinstance(stmt.value, ast.Call):
                 continue
             call = stmt.value
-            if dotted(call.func) not in routers:
+            if dotted(call.func) not in routers or any(k.arg is None for k in call.keywords):
                 continue
             prefix = next((kw.value for kw in call.keywords if kw.arg == "prefix"), ast.Constant(""))
             if isinstance(prefix, ast.Constant) and isinstance(prefix.value, str):
                 self.prefixes[dotted(stmt.targets[0])] = prefix.value
+        mounted = set()
         for stmt in tree.body if tree else []:
             if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
                 call = stmt.value
@@ -68,7 +69,9 @@ class Module(ast.NodeVisitor):
                     key = dotted(call.args[0])
                     prefix = next((kw.value for kw in call.keywords if kw.arg == "prefix"), ast.Constant(""))
                     if key in self.prefixes:
-                        if isinstance(prefix, ast.Constant) and isinstance(prefix.value, str):
+                        if (key not in mounted and isinstance(prefix, ast.Constant)
+                                and isinstance(prefix.value, str) and not any(k.arg is None for k in call.keywords)):
+                            mounted.add(key)
                             self.prefixes[key] = prefix.value + self.prefixes[key]
                         else:
                             del self.prefixes[key]
@@ -113,7 +116,8 @@ class Module(ast.NodeVisitor):
         key = f"{self.scope[-1]}.{node.name}"
         bases = [dotted(base) for base in node.bases]
         kind = "model" if any(base.split(".")[-1] in MODEL_BASES for base in bases) else "class"
-        self.add(key, node.name, kind, node.lineno, node.end_lineno, bases=bases, body_hash=body_hash(node))
+        self.add(key, node.name, kind, node.lineno, node.end_lineno, column=node.col_offset + 1,
+                 endColumn=node.end_col_offset + 1, bases=bases, body_hash=body_hash(node))
         for base in bases:
             if base:
                 self.references.append((key, base, "inherits", node.lineno, False))
@@ -130,7 +134,8 @@ class Module(ast.NodeVisitor):
         first_line = min([node.lineno, *(dec.lineno for dec in node.decorator_list)])
         complexity = 1 + sum(isinstance(child, (ast.If, ast.For, ast.While, ast.AsyncFor, ast.ExceptHandler, ast.IfExp, ast.Match))
                              for child in ast.walk(node))
-        self.add(key, node.name, kind, first_line, node.end_lineno, signature=signature(node), complexity=complexity, body_hash=body_hash(node),
+        self.add(key, node.name, kind, first_line, node.end_lineno, column=node.col_offset + 1,
+                 endColumn=node.end_col_offset + 1, signature=signature(node), complexity=complexity, body_hash=body_hash(node),
                  decorators=[ast.unparse(decorator)[:180] for decorator in node.decorator_list])
         for dec in node.decorator_list:
             if not isinstance(dec, ast.Call) or not isinstance(dec.func, ast.Attribute) or not dec.args:

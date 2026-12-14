@@ -9,6 +9,8 @@ import { initialView, apiModel, twoHops, type Scope, type GraphMemory, type View
 import { useRemote } from "./hooks"
 import type { Edge, Graph, Node, Source } from "./types"
 import { Button, CodeLink, Dialog, Disclosure, ErrorBox, Empty, Flag, Heading, NavLink, Panel } from "./ui"
+import "./spatial.css"
+import { Spatial } from "./Spatial"
 import { LiquidTabs } from "./LiquidTabs"
 import { useReveal } from "./workspace-motion"
 
@@ -57,6 +59,7 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
   const entryKey = snapshot + ":" + entry
   const [view, setView] = useState(() => memory.get(entryKey) ?? initialView(query, memory, snapshot))
   const { scope, layout, expanded, minimapCollapsed, minimapEnlarged, search, selected } = view
+  const [dimension,setDimension] = useState<"2D"|"3D">("2D")
   const [language, setLanguage] = useState("all")
   const [cycle, setCycle] = useState<string[]>([])
   const [exportsOpen, setExportsOpen] = useState(false)
@@ -143,10 +146,12 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
             <LiquidTabs<Scope> label="Graph scope" value={scope} onChange={changeScope} options={[
               { value: "modules", label: "Modules" }, { value: "symbols", label: "Symbols" }, { value: "apis", label: "API map" },
             ]}/>
-            <LiquidTabs<Layout> label="Node arrangement" value={layout} nativeMenu="Graph layout" onChange={layout => update({ layout })} options={[
+            <LiquidTabs<"2D"|"3D"> label="Dimensions" value={dimension} onChange={setDimension}
+              options={[{value:"2D",label:"2D"},{value:"3D",label:"3D"}]}/>
+            {dimension==="2D" && <LiquidTabs<Layout> label="Node arrangement" value={layout} nativeMenu="Graph layout" onChange={layout => update({ layout })} options={[
               { value: "grid", label: "Grid", icon: <LayoutGrid size={15}/> },
               { value: "hierarchy", label: "Hierarchy", icon: <Network size={15}/> },
-            ]}/>
+            ]}/>}
           </div>
           <div className="row wrap">
             <label className="inline-input"><Search size={15}/><input aria-label="Find components" placeholder="Find components…" value={search}
@@ -162,11 +167,12 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
           </div>
         </div>
         {scope === "apis" && <p className="graph-caption">API endpoints and their directly connected components</p>}
-        {visible.length ? <GraphView key={[scope, layout, chunk, expanded].join("-")} nodes={visible} edges={edges} selected={selection?.id}
+        {visible.length && dimension==="3D" && selection ? <Spatial nodes={visible} edges={edges}
+          selected={selection.id} choose={choose} onFallback={()=>setDimension("2D")}/> : visible.length ? <GraphView key={[scope, layout, chunk, expanded].join("-")} nodes={visible} edges={edges} selected={selection?.id}
           initialViewport={view.camera?.key === cameraKey ? view.camera.viewport : undefined}
           rememberViewport={viewport => update({ camera: { key: cameraKey, viewport } })}
           onSelect={selectNode} layout={layout} highlighted={highlighted} minimap={minimap}/> : <Empty title="No matching components">Adjust your scope or filters.</Empty>}
-        <div className="graph-caption row between wrap"><CompositionKey/>{matched.length > pageSize && <div className="row">
+        <div className="graph-caption row between wrap">{dimension==="2D"?<CompositionKey/>:<small>Selected links · cyan outgoing, amber incoming. Placement does not encode risk.</small>}{matched.length > pageSize && <div className="row">
           <Button disabled={chunk === 0} onClick={() => update({ selected: "", chunk: chunk - 1 })}>Previous</Button>
           <span>{chunk + 1} / {Math.ceil(matched.length / pageSize)}</span>
           <Button disabled={(chunk + 1) * pageSize >= matched.length} onClick={() => update({ selected: "", chunk: chunk + 1 })}>Next</Button>

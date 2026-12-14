@@ -1,4 +1,5 @@
 import hashlib
+import json
 import logging
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -139,6 +140,10 @@ def ensure_snapshot_room(db, snapshot, model, maximum):
 
 def file_revision(files):
     digest = hashlib.sha256()
+    # Include only validated resolver metadata when it can affect graph identity.
+    aliases = getattr(files, "inventory", {}).get("aliases")
+    if aliases:
+        digest.update(b"tsconfig.paths\0" + json.dumps(aliases, sort_keys=True).encode() + b"\0")
     for name, contents in sorted(files.items()):
         digest.update(name.encode() + b"\0" + contents.encode() + b"\0")
     return digest.hexdigest()

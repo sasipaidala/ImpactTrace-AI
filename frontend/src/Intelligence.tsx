@@ -14,6 +14,7 @@ const examplePrompts = ["How does the checkout work?", "What causes the observed
 
 export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo: Repo; query: URLSearchParams }) {
   const [question, setQuestion] = useState(query.get("q") || "")
+  const [asked,setAsked] = useState("")
   const [external, setExternal] = useState(false)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const action = useAction()
@@ -22,7 +23,11 @@ export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo:
     <Panel title="Ask about this repository" action={<div className="feature-icon purple"><Sparkles size={19}/></div>}>
       <form className="panel-body form" onSubmit={event => {
         event.preventDefault()
-        void action.run(async () => setAnswer(await api<Answer>("/assistant/" + snapshot.id, payload({ question, external }))))
+        void action.run(async () => {
+          const response=await api<Answer>("/assistant/" + snapshot.id, payload({ question, external }))
+          setAsked(question)
+          setAnswer(response)
+        })
         setExternal(false)
       }}>
         <div className="row wrap">{examplePrompts.map(text => <Button key={text} type="button" onClick={() => setQuestion(text)}>{text}</Button>)}</div>
@@ -37,8 +42,13 @@ export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo:
     {answer && <Panel title="Evidence summary" caption={answer.model ?? "From the selected snapshot and recorded evidence"}
       action={<Flag tone={answer.engine === "Gemini" ? "purple" : "cyan"}>{answer.engine === "Gemini" ? "Gemini-ranked evidence" : "Local evidence"}</Flag>}><div className="panel-body form">
       {answer.notice && <Hint>{answer.notice}</Hint>}<p className="answer-text">{answer.answer}</p>
+      {answer.evidence.length>0&&<div className="evidence-fan">
+        <strong>{asked}</strong>
+        <div className="row wrap">{answer.evidence.map((item,i)=><button key={item.id} className="button small"
+          onClick={()=>document.getElementById("reference-"+i)?.focus()}>{item.path || item.id}{item.line?" · "+item.line:""}</button>)}</div>
+      </div>}
       <h3>Source references</h3>
-      {answer.evidence.map(item => <div className="inline-finding" key={item.id}>
+      {answer.evidence.map((item,i) => <div tabIndex={-1} id={"reference-"+i} className="inline-finding" key={item.id}>
         {item.path ? <CodeLink path={item.path} line={item.line ?? undefined}/> : <code>{item.id}</code>}
         <p>{item.description}</p>
         {item.path && <NavLink to={"/app/architecture?" + new URLSearchParams({ snapshot: snapshot.id, scope: "symbols", path: item.path })}
@@ -131,7 +141,7 @@ export function Administration() {
 export function Help() {
   return <div className="page-stack"><Heading title="Help and documentation">Common workflows and how to interpret the evidence.</Heading>
     <div className="split">
-      <Panel title="Start with a repository"><div className="panel-body form"><p>Connect a public GitHub repository, authorize a private repository with a read-scoped token, or upload a Python ZIP. Build a new snapshot when the revision changes.</p>
+      <Panel title="Start with a repository"><div className="panel-body form"><p>Connect a public GitHub repository, authorize a private repository with a read-scoped token, or upload a supported source ZIP. Build a new snapshot when the revision changes.</p>
         <NavLink to="/app/repositories" className="text-link">Open repositories <ArrowRight size={15}/></NavLink></div></Panel>
       <Panel title="Investigate a failure"><div className="panel-body form"><p>Upload logs while the deployed revision is selected. Open a grouped incident, verify matching frames and inspect the commits touching those files.</p>
         <NavLink to="/app/logs" className="text-link">Open log explorer <ArrowRight size={15}/></NavLink></div></Panel>

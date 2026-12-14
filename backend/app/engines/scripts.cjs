@@ -29,6 +29,7 @@ function parse(path, text, language) {
     if (refs.length + out.refs.length >= 6500) {out.limited=true; return}
     refs.push({...location(n),source,kind,target})
   }
+  const aliases = new Map(), jsxOwners = new Set()
   const express = new Set(), routers = new Set(), axios = new Set()
   function bind(local,spec,symbol) {
     if (!local || !spec) return
@@ -39,6 +40,19 @@ function parse(path, text, language) {
   function walk(n,scope,depth) {
     if (++visits>12000 || depth>140) throw Error("complex")
     if (out.nodes.length+nodes.size>=2200) { out.limited=true;return }
+    if (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n) || ts.isJsxFragment(n)) jsxOwners.add(scope)
+    if (ts.isExportDeclaration(n) && !n.moduleSpecifier && n.exportClause && ts.isNamedExports(n.exportClause)) {
+      for (const el of n.exportClause.elements) aliases.set(name(el.propertyName||el.name),name(el.name))
+    }
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind===ts.SyntaxKind.EqualsToken && scope===id) {
+      const left=n.left.getText(file)
+      if (left==="module.exports" && ts.isObjectLiteralExpression(n.right)) {
+        for (const p of n.right.properties) {
+          if (ts.isShorthandPropertyAssignment(p)) aliases.set(name(p.name),name(p.name))
+          if (ts.isPropertyAssignment(p)) aliases.set(name(p.initializer),name(p.name))
+        }
+      } else if (/^(?:module\.)?exports\.[\w$]+$/.test(left)) aliases.set(name(n.right),left.split(".").at(-1))
+    }
     if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) {
       const spec=literal(n.moduleSpecifier)
       if (spec) ref(n,id,"import",spec)
@@ -90,7 +104,7 @@ function parse(path, text, language) {
       const local=member?name(expr.expression):name(expr)
       const prop=member?name(expr.name):""
       const args=n.arguments||[], url=literal(args[0])
-      if (local==="fetch" && !member && !bindings.has(local) || axios.has(local) && /^(get|post|put|patch|delete|head)$/.test(prop)) {
+      if ((local==="fetch" && !member && !bindings.has(local)) || axios.has(local) && /^(get|post|put|patch|delete|head)$/.test(prop)) {
         let method=prop.toUpperCase() || "GET"
         if (!member && args[1]) {
           const opt=args[1]
@@ -100,7 +114,7 @@ function parse(path, text, language) {
             method=keys.length===0?"GET":keys.length===1?literal(keys[0].initializer)?.toUpperCase():null
           }
         }
-        ref(n,scope,"request",method && method.length<=10 && url && /^\/(?!\/)/.test(url)?method+" "+url.split(/[?#]/)[0]:"dynamic or external endpoint")
+        ref(n,scope,"request",method && /^[A-Z]{1,10}$/.test(method) && url && /^\/(?!\/)/.test(url)?method+" "+url.split(/[?#]/)[0]:"dynamic or external endpoint")
       } else if (routers.has(local) && /^(get|post|put|patch|delete)$/.test(prop) && url?.startsWith("/")) {
         const route=prop.toUpperCase()+" "+url, key=id+"::"+route
         if (!nodes.has(key)) nodes.set(key,{...location(n),language,module:id,id:key,label:route,kind:"api",route:url,method:prop.toUpperCase()})
@@ -112,6 +126,10 @@ function parse(path, text, language) {
     ts.forEachChild(n,c=>walk(c,scope,depth+1))
   }
   walk(file,id,0)
+  for (const n of nodes.values()) {
+    if (n.kind==="component" && !jsxOwners.has(n.id)) n.kind="function"
+    if (n.id===id+"#"+n.label && aliases.get(n.label)) n.exported=aliases.get(n.label)
+  }
   out.nodes.push(...nodes.values())
   for(const r of refs) {
     if (r.kind==="request" && shadow.has("fetch")) r.target="shadowed request"
