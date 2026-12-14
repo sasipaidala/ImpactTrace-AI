@@ -144,7 +144,7 @@ export function Help() {
       <details><summary>How do I navigate quickly?</summary><p>Press Ctrl+K or Cmd+K to open global search. Search screens or symbols in the selected snapshot.</p></details>
       <details><summary>What does a dashed graph edge mean?</summary><p>A recognizable code pattern supports an inferred relationship. Inspect the linked source line to see the evidence.</p></details>
       <details><summary>Where do incident timestamps come from?</summary><p>Log timestamps are normalized to UTC. An unzoned timestamp is treated as UTC and labeled in the record details.</p></details>
-      <details><summary>Does ImpactTrace run the source code?</summary><p>The analyzer reads source and parses the Python AST. Proposed edits are analyzed as text in a temporary working copy.</p></details>
+      <details><summary>Does ImpactTrace run the source code?</summary><p>The analyzer reads source and builds syntax trees for Python and JS/TS (including JSX and TSX). Proposed edits are analyzed as text in a temporary working copy.</p></details>
     </div></Panel>
   </div>
 }

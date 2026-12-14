@@ -15,7 +15,14 @@ import "monaco-editor/features/tokenization/register.js"
 import "monaco-editor/languages/definitions/python/register.js"
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker"
 
-// Python uses Monaco's core worker for text analysis and diff computation.
+import "monaco-editor/languages/definitions/javascript/register.js"
+import "monaco-editor/languages/definitions/typescript/register.js"
+
+export function syntax(path: string) {
+  return /\.(?:[cm]?ts|tsx)$/i.test(path) ? "typescript" : /\.py$/i.test(path) ? "python" : "javascript"
+}
+
+// Syntax highlighting uses Monaco's core worker for text analysis and diff computation.
 globalThis.MonacoEnvironment = {
   getWorker: () => new EditorWorker(),
 }

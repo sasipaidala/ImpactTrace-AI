@@ -172,7 +172,8 @@ def enqueue(db, repo, files, branch, revision):
     if total >= MAX_REPO_JOBS:
         raise ValueError("This repository has reached its scan history limit.")
     job = (Job(repo_id=repo.id, snapshot_id=known.id, status="complete", progress=100, stage="Reused cached revision")
-           if known else Job(repo_id=repo.id, payload={"files": files, "branch": branch, "revision": revision}))
+           if known else Job(repo_id=repo.id, payload={"files": files, "branch": branch, "revision": revision,
+                                                      "inventory": getattr(files, "inventory", {})}))
     db.add(job)
     db.flush()
     return job, not known
@@ -181,14 +182,14 @@ def enqueue(db, repo, files, branch, revision):
 def run_job(job_id):
     with DB() as db:
         claimed = db.execute(update(Job).where(Job.id == job_id, Job.status == "queued")
-                             .values(status="running", progress=15, stage="Parsing Python source")
+                             .values(status="running", progress=15, stage="Parsing source files")
                              .returning(Job.payload)).first()
         db.commit()
         if claimed is None or claimed.payload is None:
             return
         payload = claimed.payload
     try:
-        analysis = repomind.analyze(payload["files"])
+        analysis = repomind.analyze(payload["files"], inventory=payload.get("inventory"))
         with DB.begin() as db:
             db.execute(update(Job).where(Job.id == job_id).values(progress=70, stage="Linking dependency evidence"))
         analysis["metrics"] = repomind.graph_metrics(analysis)

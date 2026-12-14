@@ -130,7 +130,7 @@ test("registration, repository validation and ZIP progress remain usable by keyb
   await expect(url).toBeFocused()
   await expect(url).toHaveAttribute("aria-invalid", "true")
   await page.getByRole("button", { name: "ZIP upload" }).press("Enter")
-  const zip = page.getByLabel("Python project ZIP")
+  const zip = page.getByLabel("Source project ZIP")
   await zip.setInputFiles({ name: "wrong.txt", mimeType: "text/plain", buffer: Buffer.from("example") })
   await expect(zip).toHaveAccessibleDescription("Choose a .zip archive.")
   // ZIP containing one calculator.py source file for static analysis.

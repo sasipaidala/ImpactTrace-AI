@@ -113,7 +113,7 @@ def reports(db, user, request, data):
         metrics = graph["metrics"]
         charts["Architecture findings"] = dict(Counter(node["kind"].title() for node in graph["nodes"]))
         sections.append(("Architecture findings", [
-            f"{snap.findings['files']} Python files, {len(graph['nodes'])} components and {len(graph['edges'])} relationships.",
+            f"{snap.findings['files']} source files, {len(graph['nodes'])} components and {len(graph['edges'])} relationships.",
             f"Module dependency depth: {metrics['depth']}. Cyclic clusters: {len(metrics['clusters'])}.",
             *["Cycle: " + " → ".join(cycle) for cycle in metrics["cycles"][:12]],
             *[f"{edge['source']} → {edge['target']} ({edge['kind']}) • {edge['path']}:{edge['line']}"
@@ -158,7 +158,7 @@ def reports(db, user, request, data):
         elif kind != "combined":
             fail(422, "Upload matching incident evidence before generating this report.")
     sections.append(("Limitations", [
-        "Static analysis cannot detect all dynamic Python relationships. Risk is an engineering heuristic.",
+        "Static analysis cannot detect all dynamic relationships. Risk is an engineering heuristic.",
         "Incident correlations are candidates for verification. Timestamp proximity alone cannot establish causation.",
         f"Parser issues: {len(graph['issues'])}. Sampled unresolved references: {len(graph['unresolved'])}.",
     ]))

@@ -32,7 +32,7 @@ export function Files({ graph, query, notify }: { graph: Graph; query: URLSearch
         <button className={item === focused ? "selected" : ""} aria-pressed={item === focused} key={item} onClick={() => { setPath(item); setLine(1) }}><FileCode2 size={16}/>{item}</button>)}</div>
       {search && <div className="file-tree symbol-tree">{graph.nodes.filter(node => node.kind !== "module" && node.id.toLowerCase().includes(search.toLowerCase())).slice(0, 30).map(node =>
         <button key={node.id} onClick={() => { setPath(node.path); setLine(node.line) }}><Braces size={15}/>{node.label}</button>)}</div>}
-    </Panel><Panel title={focused || "Source"} caption={source.data ? "Read-only Python source" : undefined}
+    </Panel><Panel title={focused || "Source"} caption={source.data ? "Read-only source" : undefined}
       action={source.data && <div className="row wrap">
         <Button disabled={copy.busy} onClick={() => void copy.run(async () => { await navigator.clipboard.writeText(source.data?.source || ""); notify("Code copied") })}><Copy size={15}/> Copy code</Button>
         {source.data.url && <a className="button" href={source.data.url} rel="noreferrer" target="_blank">Open GitHub</a>}
@@ -46,7 +46,7 @@ export function Files({ graph, query, notify }: { graph: Graph; query: URLSearch
           <option value="">{related.length ? "Select symbol" : "No indexed symbols"}</option>{related.map(node => <option key={node.id} value={node.id}>{node.label}</option>)}</select></label>
           <NavLink className="button small" to={"/app/simulator?path=" + encodeURIComponent(focused)}>Simulate edit <ArrowRight size={15}/></NavLink></div>
         <Suspense fallback={<Loading label="Loading source editor"/>}>
-          <SourceEditor key={source.data.path} source={source.data.source} line={line}/>
+          <SourceEditor path={source.data.path} key={source.data.path} source={source.data.source} line={line}/>
         </Suspense>
         {related.length > 0 && <div className="panel-body"><h3>Symbols in this file</h3><div className="row wrap">
           {related.slice(0, 30).map(node => <NavLink className="button small" key={node.id} to={"/app/architecture?node=" + encodeURIComponent(node.id) + "&snapshot=" + encodeURIComponent(graph.snapshot.id)}>{node.label}</NavLink>)}

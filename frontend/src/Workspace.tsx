@@ -200,7 +200,7 @@ export default function Workspace({ user, update, location, theme, dark, setThem
   else if (needsGraph && graphData.error) content = <ErrorBox message={graphData.error} retry={graphData.refresh}/>
   else if (!repo || !snapshot) content = <><Heading title={section.name}/><Panel><Empty title={busy ? "Analysis in progress" : "No snapshot selected"}
     action={<NavLink to="/app/repositories" className="button primary">Open repositories <ArrowRight size={16}/></NavLink>}>
-    {busy ? "The repository workspace will update when its scan finishes." : "Connect a Python repository or select an existing snapshot."}
+    {busy ? "The repository workspace will update when its scan finishes." : "Connect a supported repository or select an existing snapshot."}
   </Empty></Panel></>
   else {
     const query = url.searchParams

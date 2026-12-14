@@ -12,7 +12,7 @@ const changed = new Set(demo.impact.visible)
 const traced = new Set(demo.trace.visible)
 
 const features = [
-  { name: "RepoMind", title: "Understand the codebase", detail: "Map Python packages, calls, routes and models back to their source lines.", icon: Network, tone: "cyan" },
+  { name: "RepoMind", title: "Understand the codebase", detail: "Map modules, calls, routes and models back to their source lines.", icon: Network, tone: "cyan" },
   { name: "ImpactTrace", title: "See what a change touches", detail: "Trace direct and indirect dependents before you merge, down to the symbol.", icon: GitBranch, tone: "purple" },
   { name: "IncidentBrain", title: "Follow the failure", detail: "Connect tracebacks and deployment evidence to the same repository revision.", icon: Activity, tone: "signal" },
 ]
@@ -41,15 +41,15 @@ export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeC
     <main id="page-main" tabIndex={-1}>
       <section className="hero marketing-inner">
         <m.div className="hero-copy" {...reveal}>
-          <div className="hero-kicker"><Workflow size={15}/> Python engineering workspace</div>
+          <div className="hero-kicker"><Workflow size={15}/> Software engineering workspace</div>
           <h1>Trace changes<br/> <em>to the source.</em></h1>
-          <p>Map Python dependencies, review the reach of a proposed change, and follow production errors back to the code.</p>
+          <p>Map dependencies across Python, JavaScript and TypeScript, review the reach of a proposed change, and follow production errors back to the code.</p>
           <div className="hero-actions">
             <Button variant="primary" onClick={enter} disabled={busy}><CirclePlay size={19}/>{busy ? "Opening workspace…" : "Explore live demo"}<ArrowRight size={17}/></Button>
             <a className="button" href="#workflow">See how it works <ArrowDown size={15}/></a>
           </div>
           {error && <ErrorBox message={error}/>}
-          <div className="hero-legend"><span><span className="dot cyan"/> Python AST analysis</span><span><LockKeyhole size={13}/> Source stays read-only</span></div>
+          <div className="hero-legend"><span><span className="dot cyan"/> Static AST analysis</span><span><LockKeyhole size={13}/> Source stays read-only</span></div>
         </m.div>
         <div className="hero-preview">
           <div className="preview-window">
@@ -78,17 +78,17 @@ export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeC
         <div><span className="eyebrow">FROM SOURCE TO EVIDENCE</span><h2>Follow an issue across the stack.</h2><p>The sample workspace includes a checkout failure you can trace yourself.</p>
           <Button variant="primary" onClick={enter} disabled={busy}>Open demo workspace <ChevronRight size={16}/></Button></div>
         <ol>{[
-          ["Connect a revision", "Import an authorized GitHub repository or a Python ZIP."],
+          ["Connect a revision", "Import an authorized GitHub repository or a source ZIP."],
           ["Trace the change", "Inspect affected symbols, test a proposed edit, and see the paths that connect them."],
           ["Investigate the logs", "Match error frames to the source and export the evidence as a PDF."],
         ].map(([title, detail], index) => <li key={title}><span>{index + 1}</span><div><b>{title}</b><p>{detail}</p></div></li>)}</ol>
       </m.section>
       <m.section id="faq" className="marketing-inner faq" {...sectionMotion}>
         <h2>Frequently asked questions</h2>
-        <Disclosure title="What can I analyze?"><p>Python source files from an authorized GitHub repository or ZIP archive. Each scan records the revision you analyzed.</p></Disclosure>
+        <Disclosure title="What can I analyze?"><p>Python, JavaScript, TypeScript, JSX and TSX files from an authorized GitHub repository or ZIP archive. Each scan records the revision you analyzed.</p></Disclosure>
         <Disclosure title="How do you use my source and logs?"><p>The backend parses source without executing it. It stores bounded source snapshots and redacted log records. Optional Gemini explanations require an explicit opt-in and use selected evidence from public or demo workspaces.</p></Disclosure>
         <Disclosure title="How should I interpret a change score?"><p>It's a heuristic based on dependency paths, affected components and contract changes. Inspect the listed evidence and run the relevant tests before merging.</p></Disclosure>
-        <Disclosure title="What powers the workspace?"><p>React and TypeScript in the browser, Python and SQLAlchemy on the backend, and PostgreSQL in the hosted configuration. Analysis uses the Python AST, committed revisions and parsed log records.</p></Disclosure>
+        <Disclosure title="What powers the workspace?"><p>React and TypeScript in the browser, Python and SQLAlchemy on the backend, and PostgreSQL in the hosted configuration. Analysis uses Python and TypeScript syntax trees, committed revisions and parsed log records.</p></Disclosure>
       </m.section>
     </main>
     <footer className="marketing-footer"><div className="marketing-inner row between"><Brand/><a className="text-link" href="#workflow">Workflow</a>{links && <a className="text-link" href={links} rel="noreferrer" target="_blank">GitHub <ArrowUpRight size={14}/></a>}</div></footer>

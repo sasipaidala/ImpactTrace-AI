@@ -162,7 +162,7 @@ test("developer archive uses real job progress and repository cancellation prese
   await page.getByRole("link",{name:"Connect a repository",exact:true}).click()
   await button(page,"ZIP upload").press("Enter")
   const archive = "UEsDBBQAAAAAAAAAIQCwIXreKAAAACgAAAANAAAAY2FsY3VsYXRvci5weWRlZiB0b3RhbChpdGVtcyk6CiAgICByZXR1cm4gc3VtKGl0ZW1zKQpQSwECFAAUAAAAAAAAACEAsCF63igAAAAoAAAADQAAAAAAAAAAAAAAgAEAAAAAY2FsY3VsYXRvci5weVBLBQYAAAAAAQABADsAAABTAAAAAAA="
-  const picker = page.getByLabel("Python project ZIP")
+  const picker = page.getByLabel("Source project ZIP")
   await picker.setInputFiles({name:"review.zip",mimeType:"application/zip",buffer:Buffer.from(archive,"base64")})
   await button(page,"Start analysis").click()
   await expect(page.getByRole("progressbar",{name:"Analysis progress"})).toHaveAttribute("value","100",{timeout:15000})

@@ -1,11 +1,14 @@
 import io
+import json
 import re
 import stat
 import struct
 import zipfile
 from pathlib import PurePosixPath
 
-IGNORED = {".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", "vendor"}
+from ..languages import Archive, OTHER, language
+
+IGNORED = {".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", "vendor", "coverage", "target", "out", "bower_components"}
 SECRET_FILE = {"credentials.py", "secrets.py", "local_settings.py"}
 SOURCE_LIMIT = 5 * 1024 * 1024
 FILE_LIMIT = 256 * 1024
@@ -57,7 +60,7 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
         if len(entries) > ZIP_ENTRY_LIMIT or sum(member.file_size for member in entries) > 100 * 1024 * 1024:
             raise ValueError("Archive exceeds the extracted size or entry limit.")
 
-        files = {}
+        files = Archive()
         seen = set()
         source_size = 0
         for member in entries:
@@ -73,11 +76,37 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
             if (member.file_size > 1024 * 1024 and member.file_size > 250 * max(member.compress_size, 1)):
                 raise ValueError("Archive contains an unusually compressed entry.")
             parts = path.parts[1:] if strip_root else path.parts
-            if (
-                not parts or member.is_dir() or path.suffix.lower() != ".py"
-                or any(part in IGNORED or part.startswith(".") for part in parts)
-                or path.name.lower() in SECRET_FILE
+            if not parts or member.is_dir():
+                continue
+            if (any(part.lower() in IGNORED or part.startswith(".") for part in parts)
+                    or path.name.lower() in SECRET_FILE
+                    or path.stem.lower() in {"credentials", "secrets", "local_settings"}
+                    or path.name.lower().endswith((".min.js", ".bundle.js", ".generated.ts", ".d.ts"))):
+                files.inventory["excluded"] += 1
+                continue
+            if parts == ("tsconfig.json",) and member.file_size <= 32768 and member.compress_type in (
+                zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED
             ):
+                # Accept only literal, root-relative prefix aliases. Never keep the config itself.
+                try:
+                    opts = json.loads(archive.read(member).decode("utf-8-sig"))["compilerOptions"]
+                    if opts.get("baseUrl", ".") in (".", "./") and isinstance(opts.get("paths"), dict):
+                        aliases = {}
+                        for key, values in list(opts["paths"].items())[:32]:
+                            if (re.fullmatch(r"[@\w/-]{1,60}/\*", key, re.ASCII)
+                                    and isinstance(values, list) and len(values) == 1
+                                    and isinstance(values[0], str)
+                                    and re.fullmatch(r"(?:\./)?[\w/-]{1,100}/\*", values[0], re.ASCII)):
+                                aliases[key[:-1]] = values[0][:-1]
+                        files.inventory["aliases"] = aliases
+                except (ValueError, KeyError, AttributeError, TypeError, RecursionError, zipfile.BadZipFile):
+                    pass
+            lang = language(path)
+            if not lang:
+                files.inventory["excluded"] += 1
+                if other := OTHER.get(path.suffix.lower()):
+                    counts = files.inventory["unsupported"]
+                    counts[other] = counts.get(other, 0) + 1
                 continue
             name = "/".join(parts)
             if len(name) > 500:
@@ -87,20 +116,20 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
             seen.add(name.casefold())
             source_size += member.file_size
             if member.file_size > FILE_LIMIT or source_size > SOURCE_LIMIT or len(files) >= max_files:
-                raise ValueError("Python sources exceed the configured size or file limit.")
+                raise ValueError("Repository sources exceed the configured size or file limit.")
             try:
                 import tokenize
 
                 if member.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
-                    raise ValueError("Use stored or deflated ZIP compression for Python sources.")
+                    raise ValueError("Use stored or deflated ZIP compression for source files.")
                 with archive.open(member) as entry:
                     raw = entry.read(FILE_LIMIT + 1)
                 if len(raw) != member.file_size or b"\0" in raw:
-                    raise ValueError("Archive contains an invalid or binary Python source file.")
-                encoding, _ = tokenize.detect_encoding(io.BytesIO(raw).readline)
+                    raise ValueError(f"Archive contains an invalid or binary {lang} source file.")
+                encoding = tokenize.detect_encoding(io.BytesIO(raw).readline)[0] if lang == "Python" else "utf-8-sig"
                 files[name] = raw.decode(encoding)
             except (zipfile.BadZipFile, RuntimeError, NotImplementedError, UnicodeError, SyntaxError, LookupError) as error:
                 raise ValueError("An archive entry is corrupt or uses an unsupported source encoding.") from error
         if not files:
-            raise ValueError("No supported Python files were found.")
+            raise ValueError("No supported files found. Include Python, JavaScript, TypeScript, JSX or TSX source.")
         return files

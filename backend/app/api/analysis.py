@@ -42,7 +42,7 @@ def impacts(db, user, request, data):
         diff = string(data, "diff", 250_000, trim=False)
         changes = impacttrace.parse_diff(diff)
         if not changes:
-            fail(422, "Provide a unified Git diff containing Python source paths.")
+            fail(422, "Provide a unified Git diff containing supported source paths.")
         result = impacttrace.compute(graph, changes=changes)
         result["diff"] = redact(diff)
         result["limitations"] = ["Unified diff mapped to the selected snapshot. Select the base revision for best accuracy."]
@@ -130,11 +130,11 @@ def compare(db, user, request, data):
     result = impacttrace.compute(graph, changes, next_graph=new_graph)
     result.update(diff=redact("\n".join(diffs)[:200_000]), git={**details, "files": summaries})
     result["limitations"] = (
-        ["GitHub returned an incomplete file list. Python comparison was recomputed from retrieved snapshots."]
+        ["GitHub returned an incomplete file list. Source comparison was recomputed from retrieved snapshots."]
         if details["incomplete"] else []
     )
     if any(not item["patch_available"] for item in summaries):
-        result["limitations"].append("GitHub omitted some patches. Python changes were recomputed from source snapshots.")
+        result["limitations"].append("GitHub omitted some patches. Source changes were recomputed from source snapshots.")
     if mode == "commit":
         services.upsert_commits(db, repo, [{"sha": head_sha, "message": details["title"], "timestamp": None,
                                             "files": sorted(changes)}])

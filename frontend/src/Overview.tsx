@@ -22,7 +22,7 @@ export function OverviewScreen({ repo, snapshot, graph, graphLoading, graphError
   const preview = useMemo(() => moduleView?.nodes.slice(0, 12), [moduleView])
   if (scopeLoading) return <Loading label="Loading repository scope"/>
   const top = [
-    { name: "Python files", count: stats?.files, icon: FileCode2, tone: "cyan", href: "/app/code", foot: "In the current scope" },
+    { name: "Source files", count: stats?.files, icon: FileCode2, tone: "cyan", href: "/app/code", foot: "In the current scope" },
     { name: "Software components", count: stats?.components, icon: Boxes, tone: "purple", href: "/app/architecture", foot: stats && stats.apis + " API endpoints" },
     { name: "Dependencies", count: stats?.dependencies, icon: Network, tone: "signal", href: "/app/architecture?scope=symbols&layout=grid", foot: stats && stats.cycles + " circular paths" },
     { name: "Recorded incidents", count: stats?.incidents, icon: ShieldAlert, tone: "orange", href: "/app/incidents", foot: "From retained log evidence" },
@@ -41,7 +41,7 @@ export function OverviewScreen({ repo, snapshot, graph, graphLoading, graphError
       <h3>{stat.name}</h3><div className="stat-value">{stat.count?.toLocaleString() ?? <span aria-label="Unavailable">—</span>}</div><p>{stat.foot}</p>
     </NavLink></m.div>)}</section>
     {!snapshot && <Panel><Empty title="Connect a repository to begin" action={<NavLink className="button primary" to="/app/repositories"><Plus size={17}/> Connect a repository</NavLink>}>
-      Import Python files from GitHub or a ZIP archive to create an analysis snapshot.
+      Import Source files from GitHub or a ZIP archive to create an analysis snapshot.
     </Empty></Panel>}
     {snapshot && <div className="dashboard-grid">
       <Panel title="Architecture preview" caption="Module relationships in this revision" action={<NavLink to="/app/architecture?scope=modules" className="button small">Open graph <ArrowUpRight size={15}/></NavLink>}>

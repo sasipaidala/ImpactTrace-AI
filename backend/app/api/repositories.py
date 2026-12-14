@@ -34,7 +34,7 @@ def upload(db, user, request, data):
     real_account(user)
     name = clean_filename(data["filename"])
     if not name.lower().endswith(".zip"):
-        fail(422, "Select a .zip archive containing Python source files.")
+        fail(422, "Select a .zip archive containing supported source files.")
     if data.get("repo_id"):
         repo = owner(db, user, string(data, "repo_id", 32))
         if repo.origin != "upload":

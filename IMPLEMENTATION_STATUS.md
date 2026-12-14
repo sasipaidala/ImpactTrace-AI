@@ -2,6 +2,10 @@
 
 ## Status
 
+The local enhancement branch adds bounded JS, JSX, TS and TSX syntax parsing with the pinned TypeScript 5.9.3 parser in a subprocess. Python retains AST identifiers. The first checkpoint passed 83 backend tests and frontend type checking. New deployments require Node and the backend npm lock. No schema changes. Spatial integration and complete regression remain pending.
+
+## Previous unified checkpoint
+
 Phase 10B.2A.2 is ready for local review on `ui/unified-architecture`. Architecture Intelligence now combines all graph modes, legacy dependency links and both reports. One optical lens follows sidebar navigation. A scan completion race was corrected. All 135 automated checks passed locally. Fresh npm and Python advisory audits and Ruff still require a connected environment. See the [review guide, inventory and benchmark results](docs/unified-review.md). No publication or deployment. Multi-language and cinematic phases await separate approval.
 
 ## Previous optics checkpoint

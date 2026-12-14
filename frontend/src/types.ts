@@ -4,11 +4,12 @@ export type Session = { user: User; access_token: string }
 export type Snapshot = { id: string; revision: string; branch: string; files: number; components: number; created: string }
 export type Job = { id: string; repo_id: string; snapshot_id: string | null; status: string; progress: number; stage: string; created: string }
 export type Repo = { id: string; name: string; origin: string; private: boolean; url: string | null; snapshots: Snapshot[]; job: Job | null; branches?: string[] }
-export type Node = { id: string; label: string; kind: string; path: string; line: number; end: number; module: string; complexity?: number; signature?: string }
-export type Edge = { source: string; target: string; kind: string; path: string; line: number; certainty: string }
+export type Node = { language?: string; id: string; label: string; kind: string; path: string; line: number; end: number; module: string; complexity?: number; signature?: string }
+export type Edge = { endpoint?: string; source: string; target: string; kind: string; path: string; line: number; certainty: string }
 export type Commit = { sha: string; message: string; timestamp: string | null; files: string[]; matched_paths?: string[]; basis?: string }
 export type Graph = {
-  nodes: Node[]; edges: Edge[]; issues: { path: string; line: number; message: string }[]; unresolved: { source: string; name: string; path: string; line: number; kind: string }[]; limited: boolean
+  coverage?: { eligible: number; analyzed: number; excluded: number; failed: number; languages: Record<string,number>; unsupported: Record<string,number> }
+  nodes: Node[]; edges: Edge[]; issues: { path: string; line: number; message: string }[]; unresolved: { status?: string; source: string; name: string; path: string; line: number; kind: string }[]; limited: boolean
   metrics: { cycles: string[][]; depth: number; degrees: Record<string, { in: number; out: number }>; isolated: string[]; clusters: string[][] }
   commits: Commit[]; repository: string; snapshot: Snapshot
 }
@@ -23,7 +24,7 @@ export type Impact = {
     score: number; risk: string; direct: number; indirect: number; depth: number; paths: string[]; unresolved: number; diff?: string;
     roots: Node[]; affected: (Node & { distance: number; chain: string[] })[];
     factors: { label: string; points: number }[]; changes: { component: string; change: string }[]; checks: string[];
-    limitations?: string[];
+    limitations?: string[]; linksAdded?: string[][]; linksRemoved?: string[][];
     git?: {
       author?: string; title: string; head: string; base: string; head_branch?: string; base_branch?: string;
       merge_base?: string; additions?: number; deletions?: number; files: { path: string; status: string; additions: number; deletions: number }[];

@@ -46,7 +46,7 @@ export function ImpactResult({ impact, graph }: { impact: Impact; graph?: Graph 
           <td><CodeLink path={node.path} line={node.line}/></td><td>Change root</td></tr>)}
           {rows.map(node => <tr key={node.id}><td>{node.id}</td><td><Flag tone={node.distance === 1 ? "cyan" : "orange"}>{node.distance === 1 ? "Direct" : "Indirect"}</Flag></td>
             <td><CodeLink path={node.path} line={node.line}/></td><td>{node.chain.join(" → ")}</td></tr>)}</tbody>
-      </table></div> : <Empty title="No affected components resolved">Check the Python file paths, base revision and diff scope.</Empty>}
+      </table></div> : <Empty title="No affected components resolved">Check the source file paths, base revision and diff scope.</Empty>}
     </Panel>
     <div className="split">
       <Panel title="Structural changes"><div className="panel-body">{result.changes.length ? <ul className="plain-list">
@@ -54,6 +54,11 @@ export function ImpactResult({ impact, graph }: { impact: Impact; graph?: Graph 
       </ul> : <p className="muted">No structural differences were recorded for this analysis.</p>}</div></Panel>
       <Panel title="Suggested verification"><ol className="numbered panel-body">{result.checks.map(check => <li key={check}>{check}</li>)}</ol></Panel>
     </div>
+    {result.linksAdded && result.linksRemoved && <Panel title="Dependency changes" caption="First 50 changes per direction · static evidence">
+      <div className="panel-body">{[["Added",result.linksAdded],["Removed",result.linksRemoved]].map(([title,links]) =>
+        <div key={String(title)}><strong>{String(title)}</strong>
+          {Array.isArray(links) && links.length ? links.map((row,i) => <p key={i}>{row.join(" → ")}</p>) : " · None resolved"}</div>)}</div>
+    </Panel>}
     {result.diff && <Panel title="Unified diff" caption="Sensitive values are redacted."><DiffView diff={result.diff}/></Panel>}
   </div>
 }

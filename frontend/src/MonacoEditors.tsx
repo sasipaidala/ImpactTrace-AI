@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import Editor, { loader } from "@monaco-editor/react"
-import { editorOptions, monaco, useEditorTheme } from "./monaco-core"
+import { editorOptions, monaco, syntax, useEditorTheme } from "./monaco-core"
 import { Button, Loading } from "./ui"
 
 loader.config({ monaco })
@@ -12,7 +12,7 @@ const sourceOptions: monaco.editor.IStandaloneEditorConstructionOptions = {
   domReadOnly: true,
 }
 
-export function SourceEditor({ source, line }: { source: string; line: number }) {
+export function SourceEditor({ source, line, path }: { path: string; source: string; line: number }) {
   const theme = useEditorTheme()
   const [editor, setEditor] = useState<monaco.editor.IStandaloneCodeEditor | null>(null)
 
@@ -42,7 +42,7 @@ export function SourceEditor({ source, line }: { source: string; line: number })
       <Button className="small" disabled={!editor} onClick={() => runAction("editor.action.gotoLine")}>Go to line</Button>
     </div>
     <div className="monaco-frame">
-      <Editor language="python" value={source} theme={theme} options={sourceOptions}
+      <Editor language={syntax(path)} value={source} theme={theme} options={sourceOptions}
         saveViewState={false} onMount={setEditor} loading={<Loading label="Loading source editor"/>}/>
     </div>
   </div>

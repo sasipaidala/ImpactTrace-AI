@@ -5,6 +5,8 @@ import hashlib
 from collections import defaultdict
 from itertools import islice
 
+from . import polyglot
+
 NODE_LIMIT = 2200
 EDGE_LIMIT = 6500
 AST_LIMIT = 12000
@@ -42,6 +44,34 @@ class Module(ast.NodeVisitor):
         self.name = name
         self.path = path
         self.tree = tree
+        self.prefixes = {}
+        # Only direct FastAPI declarations with literal local prefixes are eligible.
+        routers = set()
+        for stmt in tree.body if tree else []:
+            if isinstance(stmt, ast.ImportFrom) and stmt.module == "fastapi":
+                routers.update(a.asname or a.name for a in stmt.names if a.name in {"FastAPI", "APIRouter"})
+            if isinstance(stmt, ast.Import) and any(a.name == "fastapi" for a in stmt.names):
+                routers.update({"fastapi.FastAPI", "fastapi.APIRouter"})
+        for stmt in tree.body if tree else []:
+            if not isinstance(stmt, ast.Assign) or not isinstance(stmt.value, ast.Call):
+                continue
+            call = stmt.value
+            if dotted(call.func) not in routers:
+                continue
+            prefix = next((kw.value for kw in call.keywords if kw.arg == "prefix"), ast.Constant(""))
+            if isinstance(prefix, ast.Constant) and isinstance(prefix.value, str):
+                self.prefixes[dotted(stmt.targets[0])] = prefix.value
+        for stmt in tree.body if tree else []:
+            if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
+                call = stmt.value
+                if dotted(call.func).endswith(".include_router") and call.args:
+                    key = dotted(call.args[0])
+                    prefix = next((kw.value for kw in call.keywords if kw.arg == "prefix"), ast.Constant(""))
+                    if key in self.prefixes:
+                        if isinstance(prefix, ast.Constant) and isinstance(prefix.value, str):
+                            self.prefixes[key] = prefix.value + self.prefixes[key]
+                        else:
+                            del self.prefixes[key]
         self.scope = [name]
         self.classes = []
         self.nodes = []
@@ -119,6 +149,9 @@ class Module(ast.NodeVisitor):
                 label = f"{method} {path.value}"
                 route_id = f"{key}::{label}"
                 self.add(route_id, label, "api", dec.lineno, node.end_lineno, handler=key, route=path.value, method=method)
+                receiver = dotted(dec.func.value)
+                if receiver in self.prefixes:
+                    self.nodes[-1]["httpEndpoint"] = f"{method} {self.prefixes[receiver]}{path.value}"
                 self.references.append((route_id, key, "handles", dec.lineno, True))
         self.scope.append(key)
         for child in node.body:
@@ -161,7 +194,13 @@ def resolve(module, scope, name, nodes):
     return None
 
 
-def analyze(files: dict[str, str], *, parsed=None) -> dict:
+def analyze(files: dict[str, str], *, parsed=None, inventory=None) -> dict:
+    def python(batch):
+        return analyze_python(batch, parsed=parsed)
+    return polyglot.join(files, python, NODE_LIMIT, EDGE_LIMIT, inventory)
+
+
+def analyze_python(files, *, parsed=None):
     modules, issues, nodes = [], [], {}
     for path, source in sorted(files.items()):
         name = module_name(path)

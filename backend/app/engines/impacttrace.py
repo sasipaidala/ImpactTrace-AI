@@ -7,6 +7,7 @@ from collections import Counter, defaultdict, deque
 from itertools import chain as concatenate
 
 from .repomind import analyze
+from ..languages import language
 
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
@@ -23,7 +24,7 @@ def parse_diff(diff):
         elif line.startswith("+++ "):
             new_path = line[4:].split("\t")[0].removeprefix("b/")
             path = old_path if new_path == "/dev/null" else new_path
-            if path.endswith(".py"):
+            if language(path):
                 changes.setdefault(path, {"old_path": old_path, "ranges": []})
         elif path in changes and (match := HUNK.match(line)):
             left, count, right, new_count = match.groups()
@@ -159,15 +160,21 @@ def simulate(files, graph, path, proposed):
     if path not in files:
         raise ValueError("Select a file from this snapshot.")
     try:
-        proposed_tree = ast.parse(proposed, filename=path)
+        parsed = {path: ast.parse(proposed, filename=path)} if language(path) == "Python" else {}
     except (SyntaxError, ValueError, RecursionError) as error:
         line = getattr(error, "lineno", None) or 1
         raise ValueError(f"Python syntax at line {line}: {getattr(error, 'msg', str(error))}") from error
     diff = "\n".join(difflib.unified_diff(files[path].splitlines(), proposed.splitlines(),
                                          f"a/{path}", f"b/{path}", lineterm=""))
-    new_graph = analyze({**files, path: proposed}, parsed={path: proposed_tree})
+    new_graph = analyze({**files, path: proposed}, parsed=parsed,
+                        inventory={"aliases": graph.get("aliases", {})})
     issue = next((item for item in new_graph["issues"] if item["path"] == path), None)
     if issue:
         raise ValueError(f"Proposed source at line {issue['line']}: {issue['message']}")
     result = compute(graph, changes=parse_diff(diff), next_graph=new_graph)
-    return {**result, "diff": diff}
+    def links(data):
+        return {(e["source"], e["kind"], e["target"]) for e in data["edges"]}
+
+    before, after = links(graph), links(new_graph)
+    return {**result, "diff": diff, "linksAdded": sorted(after - before)[:50],
+            "linksRemoved": sorted(before - after)[:50]}

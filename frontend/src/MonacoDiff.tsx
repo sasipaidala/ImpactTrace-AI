@@ -1,11 +1,10 @@
 import { useLayoutEffect, useRef } from "react"
 import "monaco-editor/features/diffEditor/register.js"
-import { editorOptions, monaco, useEditorTheme } from "./monaco-core"
+import { editorOptions, monaco, syntax, useEditorTheme } from "./monaco-core"
 
 const options: monaco.editor.IDiffEditorConstructionOptions = {
   ...editorOptions,
-  originalAriaLabel: "Original Python",
-  modifiedAriaLabel: "Proposed Python",
+
   originalEditable: false,
   renderSideBySide: true,
   renderSideBySideInlineBreakpoint: 720,
@@ -13,7 +12,8 @@ const options: monaco.editor.IDiffEditorConstructionOptions = {
   diffWordWrap: "on",
 }
 
-export function SimulationDiff({ original, readOnly, onMount }: {
+export function SimulationDiff({ path, original, readOnly, onMount }: {
+  path: string
   original: string
   readOnly: boolean
   onMount: (editor: monaco.editor.IStandaloneDiffEditor) => void
@@ -24,10 +24,11 @@ export function SimulationDiff({ original, readOnly, onMount }: {
 
   useLayoutEffect(() => {
     if (!frame.current) return
-    const widget = monaco.editor.createDiffEditor(frame.current, options)
+    const label = { python:"Python", typescript:"TypeScript", javascript:"JavaScript" }[syntax(path)]
+    const widget = monaco.editor.createDiffEditor(frame.current, { ...options, originalAriaLabel:"Original "+label, modifiedAriaLabel:"Proposed "+label })
     const models = {
-      original: monaco.editor.createModel(original, "python"),
-      modified: monaco.editor.createModel(original, "python"),
+      original: monaco.editor.createModel(original, syntax(path)),
+      modified: monaco.editor.createModel(original, syntax(path)),
     }
     widget.setModel(models)
     editor.current = widget
@@ -39,7 +40,7 @@ export function SimulationDiff({ original, readOnly, onMount }: {
       models.original.dispose()
       models.modified.dispose()
     }
-  }, [original, onMount])
+  }, [original, onMount, path])
 
   useLayoutEffect(() => {
     monaco.editor.setTheme(theme)

@@ -41,12 +41,12 @@ export function Repositories({ repos, demo, onChange, select, notify }: {
   }
 
   return <div className="page-stack">
-    <Heading title="Repositories">Connect Python projects and keep track of their analyzed revisions.</Heading>
+    <Heading title="Repositories">Connect Python, JavaScript, TypeScript, JSX and TSX projects and keep track of their analyzed revisions.</Heading>
     {demo ? <Hint>Demo data stays in this session. {import.meta.env.VITE_REGISTRATION_MODE === "disabled"
       ? "Repository imports require an authorized developer account."
       : <><NavLink className="text-link" to="/register">Create an account</NavLink> to import a repository.</>}</Hint> :
       <div id="connect-repo" tabIndex={-1}><Panel title={editing ? "Scan another revision" : "Connect a repository"}
-        caption={editing?.name ?? "Choose how to import your Python source."}
+        caption={editing?.name ?? "Choose how to import your source."}
         action={editing && <Button disabled={action.busy} onClick={() => { setEditing(null); chooseFile(null) }}>Cancel rescan</Button>}>
         <div className="panel-body">
           <LiquidTabs label="Repository source" value={mode} disabled={Boolean(editing) || action.busy}
@@ -97,7 +97,7 @@ export function Repositories({ repos, demo, onChange, select, notify }: {
                   <small>Use repository-scoped read access. The token is used for this request.</small></label>
               </div>
               {branches.error && <small className="muted">Branch lookup unavailable. Enter a reference manually.</small>}
-            </> : <FileWell label="Python project ZIP" title="Drop a Python project ZIP here" hint="ZIP · up to 25 MB"
+            </> : <FileWell label="Source project ZIP" title="Drop a source project ZIP here" hint="ZIP · up to 25 MB"
               file={file} accept=".zip" disabled={action.busy} errorId={fieldError ? "repo-field-error" : undefined} onFile={chooseFile}/>}
             {fieldError && <FieldError id="repo-field-error">{fieldError}</FieldError>}
             {action.error && <ErrorBox message={action.error}/>}

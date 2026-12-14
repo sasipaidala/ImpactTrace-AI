@@ -14,7 +14,7 @@ export function PullRequests({ repo, snapshot }: { repo: Repo; snapshot: Snapsho
   const [result, setResult] = useState<Impact | null>(null)
   const action = useAction()
   const available = repo.origin === "github"
-  return <div className="page-stack"><Heading title="Pull request analyzer">Compare Git revisions and find affected Python components.</Heading>
+  return <div className="page-stack"><Heading title="Pull request analyzer">Compare Git revisions and find affected components.</Heading>
     {!available ? <Panel><Empty title="Connect a GitHub repository" action={<NavLink to="/app/repositories" className="button">Open repositories <ArrowRight size={16}/></NavLink>}>
       GitHub commit, comparison and pull request analysis require a GitHub repository.
     </Empty></Panel> :

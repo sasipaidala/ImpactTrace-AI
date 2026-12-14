@@ -80,9 +80,9 @@ function SimulationEditor({ source, snapshot, graph, demo, notify }: {
         </div>
       </div>
       <Suspense fallback={<Loading label="Loading diff editor"/>}>
-        <SimulationDiff original={source.source} readOnly={action.busy} onMount={setComparison}/>
+        <SimulationDiff path={source.path} original={source.source} readOnly={action.busy} onMount={setComparison}/>
       </Suspense>
-      <div className="graph-caption row between wrap"><span>Proposed Python · Ctrl+M toggles Tab focus</span>
+      <div className="graph-caption row between wrap"><span>Proposed source · Ctrl+M toggles Tab focus</span>
         {result?.result.diff && <Button onClick={() => setDiff(!diff)} aria-pressed={diff}>{diff ? "Hide" : "Show"} unified diff</Button>}</div>
       {diff && result?.result.diff && <DiffView diff={result.result.diff}/>}
     </Panel>

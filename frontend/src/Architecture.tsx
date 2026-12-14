@@ -38,7 +38,7 @@ function Relations({ entries, incoming, choose, snapshot }: {
       const target = incoming ? edge.source : edge.target
       return <li key={index}>
         <button className="bare" onClick={() => choose(target)}>
-          <span>{incoming ? "←" : "→"} {target}</span><Flag>{edge.kind}</Flag>
+          <span>{incoming ? "←" : "→"} {target}</span><Flag>{edge.endpoint ? "HTTP · " + edge.endpoint : edge.kind}</Flag>
         </button>
         <NavLink className="relation-proof" to={"/app/code?" + new URLSearchParams({ path: edge.path, line: String(edge.line), snapshot })}>
           {edge.certainty === "static" ? "Resolved" : edge.certainty === "inferred" ? "Inferred" : "Unverified"} · {edge.path}:{edge.line}
@@ -57,6 +57,7 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
   const entryKey = snapshot + ":" + entry
   const [view, setView] = useState(() => memory.get(entryKey) ?? initialView(query, memory, snapshot))
   const { scope, layout, expanded, minimapCollapsed, minimapEnlarged, search, selected } = view
+  const [language, setLanguage] = useState("all")
   const [cycle, setCycle] = useState<string[]>([])
   const [exportsOpen, setExportsOpen] = useState(false)
   const update = (patch: Partial<View>) => setView(old => ({ ...old, ...patch }))
@@ -78,7 +79,8 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
   const edgeType = relations.includes(view.edgeType) ? view.edgeType : "all"
   const filter = search.trim().toLowerCase()
   const matched = useMemo(() => model.nodes.filter(node => (kind === "all" || node.kind === kind)
-    && (!filter || (node.id + " " + node.path + " " + node.label).toLowerCase().includes(filter))), [model, kind, filter])
+    && (language === "all" || language === (node.language ?? "Python"))
+    && (!filter || (node.id + " " + node.path + " " + node.label).toLowerCase().includes(filter))), [model, kind, filter, language])
   const pageSize = expanded ? 100 : 32
   const focus = matched.findIndex(node => node.id === selected)
   const chunk = focus >= 0 ? Math.floor(focus / pageSize) : Math.max(0, Math.min(view.chunk, Math.ceil(matched.length / pageSize) - 1))
@@ -93,7 +95,7 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
   }), [minimapCollapsed, minimapEnlarged])
   const connected = useMemo(() => new Set(edges.map(edge => edge.source)), [edges])
   const selection = focus >= 0 ? matched[focus] : visible.find(node => connected.has(node.id)) ?? visible[0]
-  const cameraKey = JSON.stringify([scope, layout, chunk, expanded, filter, kind, edgeType])
+  const cameraKey = JSON.stringify([scope, layout, chunk, expanded, filter, kind, edgeType, language])
   const evidence = useMemo(() => ({
     incoming: edges.filter(edge => edge.target === selection?.id),
     outgoing: edges.filter(edge => edge.source === selection?.id),
@@ -111,12 +113,20 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
   }
   function choose(id: string) {
     if (!model.nodes.some(node => node.id === id)) return
+    if (!matched.some(node => node.id === id)) setLanguage("all")
     update(matched.some(node => node.id === id) ? { selected: id } : { selected: id, kind: "all", search: "", chunk: 0 })
   }
   return <div className="page-stack">
     <Heading title="Architecture Intelligence" action={
       <Button className="optic" onClick={() => setExportsOpen(true)} aria-haspopup="dialog"><FileDown size={16}/>Export report</Button>
     }>Explore resolved and inferred relationships at revision <code>{graph.snapshot.revision.slice(0, 8)}</code>.</Heading>
+    {graph.coverage && <div className="row wrap graph-caption" aria-label="Analysis coverage">
+      <strong>{graph.coverage.analyzed} / {graph.coverage.eligible} files analyzed</strong>
+      {Object.entries(graph.coverage.languages).map(([lang,count]) => <Flag key={lang}>{lang} · {count}</Flag>)}
+      <span>{graph.coverage.excluded} excluded</span>
+      {(graph.coverage.failed > 0 || Object.keys(graph.coverage.unsupported).length > 0 || graph.limited) &&
+        <span>Partial analysis · {graph.coverage.failed} files with issues {Object.entries(graph.coverage.unsupported).map(([lang,count]) => " · "+lang+" skipped ("+count+")")}</span>}
+    </div>}
     {exportsOpen && <Dialog title="Choose a report" onClose={() => setExportsOpen(false)}>
       <p>Open Reports to generate a PDF for revision <code>{graph.snapshot.revision.slice(0, 8)}</code>. Reports cover the snapshot, independent of canvas filters.</p>
       <div className="row wrap">{["architecture","dependencies"].map(type =>
@@ -141,6 +151,9 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
           <div className="row wrap">
             <label className="inline-input"><Search size={15}/><input aria-label="Find components" placeholder="Find components…" value={search}
               onChange={event => { update({ search: event.target.value, chunk: 0 }); setCycle([]) }}/></label>
+            {graph.coverage && Object.keys(graph.coverage.languages).length > 1 && <select aria-label="Language filter" value={language}
+              onChange={event => { setLanguage(event.target.value); update({chunk:0}) }}>
+              <option value="all">All languages</option>{Object.keys(graph.coverage.languages).map(lang => <option key={lang}>{lang}</option>)}</select>}
             {scope === "symbols" && <select aria-label="Component type" value={kind} onChange={event => { update({ kind: event.target.value, chunk: 0 }) }}>
               <option value="all">All components</option>{kindsAvailable.map(value => <option key={value}>{value}</option>)}</select>}
             <select aria-label="Relationship type" value={edgeType} onChange={event => update({ edgeType: event.target.value })}>
@@ -162,7 +175,7 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
       <Panel title="Component evidence" caption={"Revision " + graph.snapshot.revision.slice(0, 8)}>
         {selection ? <div className="panel-body evidence-pane">
           <m.div key={selection.id} className="evidence-summary" {...reveal}>
-            <Flag tone="purple">{selection.kind}</Flag>
+            <Flag tone="purple">{selection.kind} · {selection.language ?? "Python"}</Flag>
             <strong>{selection.id}</strong>
             {selection.signature && <code>{selection.signature}</code>}
           </m.div>
@@ -192,7 +205,7 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
     <div className="split">
       <Panel title="Circular dependency paths" caption={graph.metrics.clusters.length + " strongly connected clusters"}>
         <div className="panel-body">{graph.metrics.cycles.length ? graph.metrics.cycles.map(item => <button className="text-link cycle-link" key={item.join("-")}
-          onClick={() => { update({ scope: "modules", chunk: 0, search: "", kind: "all", edgeType: "all", selected: item[0] }); setCycle(item) }}>{item.join(" → ")}</button>) :
+          onClick={() => { setLanguage("all"); update({ scope: "modules", chunk: 0, search: "", kind: "all", edgeType: "all", selected: item[0] }); setCycle(item) }}>{item.join(" → ")}</button>) :
           <p className="muted">No cycles found in the resolved module graph.</p>}</div>
       </Panel>
       <Panel title="Analysis evidence limits" caption={graph.unresolved.length + " sampled unresolved references"}>
@@ -201,7 +214,7 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
           {graph.issues.map(issue => <div key={issue.path + issue.line}><CodeLink path={issue.path} line={issue.line}/> {issue.message}</div>)}
           {graph.unresolved.length > 0 && <Disclosure className="compact-details" title="Inspect unresolved references">
             <ul className="plain-list">{graph.unresolved.slice(0, 35).map((item, index) =>
-              <li key={index}><CodeLink path={item.path} line={item.line}/> {item.kind} · {item.name}</li>)}</ul></Disclosure>}
+              <li key={index}><CodeLink path={item.path} line={item.line}/> {item.status ?? "unresolved"} · {item.kind} · {item.name}</li>)}</ul></Disclosure>}
         </div>
       </Panel>
     </div>
