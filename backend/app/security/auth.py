@@ -64,6 +64,11 @@ def session_hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def can_sign_in(user):
+    return bool(user and (user.account_status == "legacy" or
+                         user.account_status == "active" and user.email_verified_at is not None))
+
+
 def make_session(db, user):
     value = secrets.token_urlsafe(40)
     now = utcnow()
@@ -82,12 +87,15 @@ def rotate_session(db, refresh):
     current = db.scalar(select(Session).where(Session.refresh_hash == old_hash, Session.expires > utcnow()))
     if current is None:
         return None
+    user = db.get(User, current.user_id)
+    if not can_sign_in(user):
+        return None
     new_value = secrets.token_urlsafe(40)
     changed = db.execute(update(Session).where(Session.id == current.id, Session.refresh_hash == old_hash)
                          .values(refresh_hash=session_hash(new_value)))
     if changed.rowcount != 1:
         return None
-    return db.get(User, current.user_id), current, new_value
+    return user, current, new_value
 
 
 JWT_HEADER = b64(b'{"alg":"HS256","typ":"JWT"}')
@@ -130,8 +138,9 @@ def authenticate(db, authorization):
     claims = signed_claims(authorization)
     if claims is None or claims["exp"] <= int(time.time()):
         return None
-    return db.scalar(select(User).join(Session).where(Session.id == claims["sid"], Session.user_id == claims["sub"],
-                                                      Session.expires > utcnow()))
+    user = db.scalar(select(User).join(Session).where(Session.id == claims["sid"], Session.user_id == claims["sub"],
+                                                    Session.expires > utcnow()))
+    return user if can_sign_in(user) else None
 
 
 def revoke(db, cookie, authorization=""):

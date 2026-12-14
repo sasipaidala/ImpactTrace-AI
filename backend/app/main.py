@@ -14,12 +14,12 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from . import config, services
-from .api import accounts, analysis, intelligence, repositories
+from .api import accounts, analysis, intelligence, registration, repositories
 from .api.health import repository_health
 from .database import Base, DB, engine
 
 LOGGER = logging.getLogger("uvicorn.error.impacttrace")
-SCHEMA_REVISION = "0002"
+SCHEMA_REVISION = "0003"
 READY_LOCK = threading.Lock()
 READY_TTL_SECONDS = 5
 ready_result = None
@@ -44,6 +44,7 @@ async def lifespan(_):
             await run_in_threadpool(check_database)
         except Exception:
             raise RuntimeError("Deployment database is unavailable or not at the expected schema revision.") from None
+    await run_in_threadpool(registration.clean_expired)
     await run_in_threadpool(services.recover_jobs)
     try:
         yield
@@ -91,7 +92,7 @@ class RequestPolicy:
 
     def limit(self, scope, address):
         path = scope["path"]
-        if path.startswith("/api/v1/auth/") and path.endswith(("/login", "/register", "/demo", "/password")):
+        if path.startswith("/api/v1/auth/") and path.endswith(("/login", "/register", "/register/resend", "/register/verify", "/demo", "/password")):
             category, limit = "auth", 10
         elif path.endswith(("/repositories/github", "/branches")) or path.startswith("/api/v1/pull-requests/"):
             category, limit = "github", 12
@@ -162,6 +163,7 @@ class RequestPolicy:
             except ValueError:
                 return await JSONResponse({"detail": "Use the approved application API endpoint."}, status_code=403)(
                     scope, receive, secure_send)
+        scope.setdefault("state", {})["impacttrace_client"] = address
         try:
             announced = int(headers.get(b"content-length", b"0"))
         except ValueError:
@@ -186,7 +188,7 @@ class RequestPolicy:
 
         write = scope["method"] == "POST" and path.startswith("/api/v1/")
         heavy = (write and (
-            path.endswith(("/upload", "/sample", "/github", "/login", "/register", "/password"))
+            path.endswith(("/upload", "/sample", "/github", "/login", "/register", "/register/resend", "/password"))
             or path.startswith(("/api/v1/impacts/", "/api/v1/simulations/", "/api/v1/pull-requests/",
                                 "/api/v1/assistant/", "/api/v1/reports/", "/api/v1/repository-health/"))
         )) or (scope["method"] == "GET" and path.startswith("/api/v1/") and (
@@ -268,6 +270,7 @@ add("/health", health, ["GET"])
 add("/ready", ready, ["GET"])
 routes = [
     ("/auth/register", accounts.register, ["POST"]), ("/auth/login", accounts.login, ["POST"]),
+    ("/auth/register/resend", registration.resend, ["POST"]), ("/auth/register/verify", registration.verify, ["POST"]),
     ("/auth/refresh", accounts.refresh, ["POST"]), ("/auth/logout", accounts.logout, ["POST"]),
     ("/auth/demo", accounts.enter_demo, ["POST"]), ("/auth/password", accounts.password, ["POST"]),
     ("/users/me", accounts.me, ["GET"]), ("/settings", accounts.settings, ["PATCH"]),

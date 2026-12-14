@@ -1,6 +1,14 @@
 # ImpactTrace AI implementation report
 
-## Final release preparation
+## Email OTP registration
+
+Release base `e547beaf908657be68c81b2619fe12ef647ad5ed` is preserved at `checkpoint/pre-email-otp`. New signups use six-digit email proof, persistent delivery limits and an atomic account insert. Verification leaves the account ready for sign-in. Existing users retain access in legacy status with no verification timestamp. Public production signup remains disabled. The OTP screen uses an accessible native numeric field and independently implemented 2D optical tiles. Only a successful verification response triggers fusion.
+
+On Windows, backend pytest passed 126 cases with one existing Starlette TestClient warning. The frontend unit suite passed 13 cases, Chromium passed 53 scenarios, and the restricted-registration smoke passed. TypeScript, ESLint, both frontend builds, pip check and the native parser ABI smoke passed. Fresh disposable SQLite and an upgrade from `0002` reached `0003` with no Alembic drift. PostgreSQL offline SQL generation passed. The staged credential scan found zero findings across 221 tracked entries and 56 build assets. Brevo delivery was mocked. Real inbox receipt and the disposable PostgreSQL upgrade remain pending. Ruff is absent from the local runtime and remains in the Linux CI gate. No runtime dependencies changed.
+
+See [authentication](docs/authentication.md) for limits, configuration, the migration policy and the approved inbox test, or review the [dark tiles](docs/screenshots/intelligence/otp-dark.png), [mobile light tiles](docs/screenshots/intelligence/otp-light.png) and [verified capsule](docs/screenshots/intelligence/otp-verified.png). The screenshots use synthetic verification data.
+
+## Previous release preparation
 
 The 14 December 2026 connected Windows report confirms live GitHub freshness and metadata, Java workspace and PR #190 verification, C workspace verification, and PyPI, npm, Maven Central and OSV responses. The C++ argparse repository correctly returned HTTP 422 for an oversized source file. See [connected results](docs/intelligence-verification.md#current-verification-status) for counts and limits.
 

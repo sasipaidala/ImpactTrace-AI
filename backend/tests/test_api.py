@@ -99,6 +99,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(common, "DB", db)
     monkeypatch.setattr(main.services, "DB", db)
     monkeypatch.setattr(main.config, "ORIGINS", (TRUSTED,))
+    monkeypatch.setattr(main.config, "EMAIL_VERIFICATION", "local-off")
     main.Base.metadata.create_all(engine)
     try:
         yield Client()
@@ -456,7 +457,7 @@ def test_session_validation_and_password_revokes_other_browser(client, monkeypat
 def test_auth_cors_cookie_and_rate_limit(client, monkeypatch):
     with main.engine.begin() as connection:
         connection.execute(text("CREATE TABLE alembic_version (version_num varchar(32) NOT NULL)"))
-        connection.execute(text("INSERT INTO alembic_version VALUES ('0002')"))
+        connection.execute(text("INSERT INTO alembic_version VALUES ('0003')"))
     with monkeypatch.context() as production:
         production.setattr(main.config, "PRODUCTION", True)
         production.setattr(main.config, "PAGES_PROXY_SECRET", "a" * 43)
@@ -471,7 +472,9 @@ def check_auth_cookie_and_limits():
     headers = {"x-impacttrace-proxy": "a" * 43, "x-impacttrace-client": "2001:db8::abc"}
     with TestClient(main.app, base_url="https://impacttrace.test", headers=headers) as browser:
         login_input = {"email": "http-policy@example.test", "name": "Policy", "password": PASSWORD}
-        login = browser.post(route("auth/register"), json=login_input, headers={"Origin": TRUSTED})
+        with main.DB.begin() as db:
+            db.add(User(email=login_input["email"], name=login_input["name"], password=auth.hash_password(PASSWORD)))
+        login = browser.post(route("auth/login"), json=login_input, headers={"Origin": TRUSTED})
         assert login.status_code == 200
         for attr in ("HttpOnly", "Secure", "SameSite=lax", "Path=/api/v1/auth"):
             assert attr in login.headers["set-cookie"]
@@ -547,7 +550,7 @@ def test_production_readiness_checks_schema_revision(client, monkeypatch):
         connection.execute(text("INSERT INTO alembic_version VALUES ('0001')"))
     assert client.request("GET", "/ready") == (503, {"status": "unavailable"})
     with main.engine.begin() as connection:
-        connection.execute(text("UPDATE alembic_version SET version_num = '0002'"))
+        connection.execute(text("UPDATE alembic_version SET version_num = '0003'"))
     assert client.request("GET", "/ready") == (200, {"status": "ready"})
     monkeypatch.setattr(main, "READY_TTL_SECONDS", 5)
     with main.engine.begin() as connection:
@@ -559,7 +562,7 @@ def test_operator_provisions_one_developer_with_closed_signup(client, monkeypatc
     monkeypatch.setattr(main.config, "REGISTRATION_MODE", "disabled")
     with main.engine.begin() as connection:
         connection.execute(text("CREATE TABLE alembic_version (version_num varchar(32) NOT NULL)"))
-        connection.execute(text("INSERT INTO alembic_version VALUES ('0002')"))
+        connection.execute(text("INSERT INTO alembic_version VALUES ('0003')"))
     email = "provisioned@example.test"
     with main.DB.begin() as session:
         provision(session, "Provisioned developer", email, PASSWORD)

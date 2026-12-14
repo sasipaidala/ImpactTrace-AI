@@ -29,7 +29,7 @@ def preview(registration):
         environment = dict(
             os.environ, APP_ENV="development", ALLOWED_ORIGINS=origin, DATABASE_URL=f"sqlite:///{database}",
             DIRECT_DATABASE_URL="", ENABLE_AI="false", ENABLE_DEMO_MODE="true", GITHUB_TOKEN="",
-            GEMINI_API_KEY="", JWT_SECRET_KEY="", PAGES_PROXY_SECRET="", REGISTRATION_MODE=registration,
+            GEMINI_API_KEY="", JWT_SECRET_KEY="", PAGES_PROXY_SECRET="", REGISTRATION_MODE=registration, EMAIL_VERIFICATION="local-off",
         )
         with (Path(directory) / "server.log").open("w", encoding="utf-8") as log:
             server = subprocess.Popen(

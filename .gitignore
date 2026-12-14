@@ -87,3 +87,6 @@ storage-state*.json
 !/docs/screenshots/intelligence/ripple-before.png
 !/docs/screenshots/intelligence/ripple-after.png
 !/docs/screenshots/intelligence/ripple-fullscreen.png
+!/docs/screenshots/intelligence/otp-dark.png
+!/docs/screenshots/intelligence/otp-light.png
+!/docs/screenshots/intelligence/otp-verified.png

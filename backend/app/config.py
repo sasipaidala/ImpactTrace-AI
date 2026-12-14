@@ -25,6 +25,45 @@ if REGISTRATION_MODE not in {"open", "disabled"}:
     raise RuntimeError("REGISTRATION_MODE must be open or disabled.")
 
 
+EMAIL_VERIFICATION = os.getenv("EMAIL_VERIFICATION", "required")
+EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "")
+EMAIL_PROVIDER_API_KEY = os.getenv("EMAIL_PROVIDER_API_KEY", "").strip()
+EMAIL_SENDER_ADDRESS = os.getenv("EMAIL_SENDER_ADDRESS", "").strip()
+EMAIL_SENDER_NAME = os.getenv("EMAIL_SENDER_NAME", "ImpactTrace AI").strip()
+OTP_DIGEST_SECRET = os.getenv("OTP_DIGEST_SECRET", "")
+
+
+def bounded_setting(name, default, low, high):
+    try:
+        value = int(os.getenv(name, str(default)))
+    except ValueError:
+        raise RuntimeError(f"{name} must be an integer.") from None
+    if not low <= value <= high:
+        raise RuntimeError(f"{name} must be between {low} and {high}.")
+    return value
+
+
+OTP_TTL_SECONDS = bounded_setting("OTP_TTL_SECONDS", 300, 60, 300)
+OTP_MAX_ATTEMPTS = bounded_setting("OTP_MAX_ATTEMPTS", 5, 1, 5)
+OTP_RESEND_SECONDS = bounded_setting("OTP_RESEND_SECONDS", 60, 60, 300)
+OTP_MAX_RESENDS = bounded_setting("OTP_MAX_RESENDS", 3, 0, 3)
+OTP_DAILY_BUDGET = bounded_setting("OTP_DAILY_BUDGET", 150, 1, 250)
+if EMAIL_VERIFICATION not in {"required", "local-off"} or (PRODUCTION and EMAIL_VERIFICATION != "required"):
+    raise RuntimeError("Email verification may only be disabled for local development.")
+
+
+def otp_configured():
+    return (EMAIL_PROVIDER == "brevo" and bool(EMAIL_PROVIDER_API_KEY)
+            and bool(re.fullmatch(r"[^@\s\x00-\x1f]+@[^@\s\x00-\x1f]+\.[^@\s\x00-\x1f]+", EMAIL_SENDER_ADDRESS))
+            and 1 <= len(EMAIL_SENDER_NAME) <= 80 and not any(ord(c) < 32 for c in EMAIL_SENDER_NAME)
+            and bool(re.fullmatch(r"[A-Za-z0-9_-]{43,128}", OTP_DIGEST_SECRET))
+            and OTP_DIGEST_SECRET not in {JWT_SECRET, PAGES_PROXY_SECRET, EMAIL_PROVIDER_API_KEY})
+
+
+if PRODUCTION and REGISTRATION_MODE == "open" and not otp_configured():
+    raise RuntimeError("Open registration requires a configured verification email provider.")
+
+
 def production_database(url):
     try:
         parts = urlsplit(url)

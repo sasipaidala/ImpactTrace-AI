@@ -16,10 +16,13 @@ const readLimit = 24
 export class ApiError extends Error {
   readonly status: number
 
-  constructor(message: string, status: number) {
+  readonly retryAfter?: number
+
+  constructor(message: string, status: number, retryAfter?: number) {
     super(message)
     this.name = "ApiError"
     this.status = status
+    this.retryAfter = retryAfter
   }
 }
 
@@ -148,7 +151,9 @@ export async function restore() {
 
 async function responseError(response: Response) {
   const result = await response.json().catch(() => null)
-  return new ApiError(typeof result?.detail === "string" ? result.detail : "The request failed. Try again shortly.", response.status)
+  const retry = Number(result?.retry_after ?? response.headers.get("Retry-After"))
+  return new ApiError(typeof result?.detail === "string" ? result.detail : "The request failed. Try again shortly.", response.status,
+    Number.isFinite(retry) && retry > 0 ? retry : undefined)
 }
 
 async function checked(path: string, init?: RequestOptions) {
@@ -190,7 +195,9 @@ export async function api<T>(path: string, init?: RequestOptions): Promise<T> {
   if (!sessionMutation.test(path)) return send()
   return withSessionLock(async () => {
     const result = await send()
-    changes?.postMessage("session-changed")
+    if (path !== "/auth/register" || !(result && typeof result === "object" && "verification_required" in result)) {
+      changes?.postMessage("session-changed")
+    }
     return result
   })
 }

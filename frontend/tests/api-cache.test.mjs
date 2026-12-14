@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { api, readApi, setToken } from "../src/api.ts"
+import { api, payload, readApi, setToken } from "../src/api.ts"
 
 test("owned reads share requests only within the same session and exact repository or snapshot path", async context => {
   const calls = []
@@ -62,4 +62,21 @@ test("ordinary private responses are discarded after a session switch", async co
   setToken("test-session-two", "user-b")
   reply(Response.json({ private: "synthetic history" }))
   await assert.rejects(previous, { status: 401 })
+})
+
+test("email registration keeps pending state and exposes server retry delays", async context => {
+  context.mock.method(globalThis, "fetch", async (url, request) => {
+    assert.equal(request.method, "POST")
+    if (url.endsWith("/register")) {
+      return Response.json({ verification_required: true, challenge_id: "pending" }, { status: 202 })
+    }
+    if (url.endsWith("/resend")) {
+      return Response.json({ detail: "Wait before resending", retry_after: 42 }, { status: 429 })
+    }
+    return Response.json({ detail: "Service busy" }, { status: 503, headers: { "Retry-After": "5" } })
+  })
+  const result = await api("/auth/register", payload({ email: "fixture@example.test" }))
+  assert.deepEqual(result, { verification_required: true, challenge_id: "pending" })
+  await assert.rejects(api("/auth/register/resend", payload({ challenge_id: "pending" })), { status: 429, retryAfter: 42 })
+  await assert.rejects(api("/auth/register/verify", payload({ challenge_id: "pending" })), { status: 503, retryAfter: 5 })
 })

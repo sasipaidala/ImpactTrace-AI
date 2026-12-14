@@ -5,11 +5,13 @@ import { go, useAction } from "./hooks"
 import type { Session, Theme, User } from "./types"
 import { Brand, Button, ErrorBox, FieldError, Heading, Hint, IconButton, Loading, NavLink, Panel, ThemeToggle, type ThemeControls } from "./ui"
 import { LiquidTabs } from "./LiquidTabs"
+import { VerifyRegistration, type RegistrationChallenge } from "./VerifyRegistration"
 
 export function Account({ register, accept, enter, demoBusy, demoError, dark, setTheme }: ThemeControls & {
   register: boolean; accept: (session: Session) => void; enter: () => void; demoBusy: boolean; demoError: string;
 }) {
   const action = useAction()
+  const [challenge, setChallenge] = useState<RegistrationChallenge | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [invalid, setInvalid] = useState<{ name: string; message: string } | null>(null)
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -32,7 +34,12 @@ export function Account({ register, accept, enter, demoBusy, demoError, dark, se
     setInvalid(null)
     const data = Object.fromEntries(new FormData(form))
     void action.run(async () => {
-      const session = await api<Session>(register ? "/auth/register" : "/auth/login", payload(data))
+      const session = await api<Session | RegistrationChallenge>(register ? "/auth/register" : "/auth/login", payload(data))
+      if ("verification_required" in session) {
+        form.reset()
+        setChallenge(session)
+        return
+      }
       accept(session)
       // The app shell can render sign-in directly at a bookmarked graph URL.
       if (window.location.pathname !== "/app/architecture") go("/app")
@@ -48,6 +55,7 @@ export function Account({ register, accept, enter, demoBusy, demoError, dark, se
       <NavLink to="/" className="text-link">Back to home</NavLink></div></header>
     <main className="auth-panel panel">
       <div className="feature-icon cyan"><ShieldCheck size={23}/></div>
+      {register && challenge ? <VerifyRegistration initial={challenge} restart={() => setChallenge(null)}/> : <>
       <h1>{register ? "Create your account" : "Sign in to ImpactTrace"}</h1>
       <p>{register ? "Connect your first repository." : "Open your engineering workspace."}</p>
       <form className="form" noValidate aria-busy={action.busy} onSubmit={submit} onChange={event => {
@@ -71,6 +79,7 @@ export function Account({ register, accept, enter, demoBusy, demoError, dark, se
       <div className="auth-divider"><span>or</span></div>
       <Button onClick={enter} disabled={demoBusy}>Explore demo workspace</Button>
       {demoError && <ErrorBox message={demoError}/>}
+      </>}
       {(register || import.meta.env.VITE_REGISTRATION_MODE !== "disabled") &&
         <p>{register ? "Already have an account?" : "New to ImpactTrace?"} <NavLink to={register ? "/login" : "/register"} className="text-link">{register ? "Sign in" : "Create an account"}</NavLink></p>}
     </main>

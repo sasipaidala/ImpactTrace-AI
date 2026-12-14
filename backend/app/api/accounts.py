@@ -8,6 +8,7 @@ from starlette.responses import JSONResponse
 from starlette.requests import Request
 
 from .common import fail, origin, route, string
+from .registration import start as start_registration
 from .. import config, services
 from ..database import Session, User, utcnow
 from ..security import auth
@@ -49,11 +50,15 @@ def login_response(user, session, value):
 
 @route(authenticated=False)
 def _register(db, _, request, data):
-    """Create a developer account and issue a browser session."""
+    """Start email verification or use the explicit offline development mode."""
     origin(request)
     email, password = credentials(data, register=True)
     name = string(data, "name", 100)
+    if config.EMAIL_VERIFICATION == "required" and not config.otp_configured():
+        fail(503, "Verification email is temporarily unavailable.")
     password_hash = auth.hash_password(password)
+    if config.EMAIL_VERIFICATION == "required" or config.PRODUCTION:
+        return start_registration(db, request, email, name, password_hash)
     if db.scalar(select(User.id).where(User.email == email)):
         fail(409, "The account could not be created. Try signing in.")
     user = User(email=email, name=name, password=password_hash)
@@ -77,7 +82,7 @@ def login(db, _, request, data):
     email, password = credentials(data, register=False)
     user = db.scalar(select(User).where(User.email == email, User.demo == 0).with_for_update())
     valid = auth.check_password(password, user.password if user else DUMMY_HASH)
-    if not user or not valid:
+    if not auth.can_sign_in(user) or not valid:
         services.LOGGER.info("Authentication failed")
         fail(401, "Email or password is incorrect.")
     auth.revoke(db, request.cookies.get(auth.COOKIE), request.headers.get("authorization", ""))

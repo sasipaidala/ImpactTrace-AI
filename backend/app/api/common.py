@@ -126,7 +126,9 @@ def invoke(fn, request, data, authenticated):
             result = fn(db, user, request, data)
             response, callback = result if isinstance(result, tuple) else (result, None)
         if callback:
-            callback()
+            completed = callback()
+            if isinstance(completed, Response):
+                return completed
         return response if isinstance(response, Response) else JSONResponse(response)
     except ValueError as error:
         from ..security.inputs import redact

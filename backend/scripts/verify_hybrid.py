@@ -31,6 +31,7 @@ def app_probe(folder, topic):
     config.PRODUCTION = False
     config.ORIGINS = ("http://testserver",)
     config.REGISTRATION_MODE = "open"
+    config.EMAIL_VERIFICATION = "local-off"
     config.AI = True
     config.GEMINI_SEMANTIC_VERIFIED = True
     from starlette.testclient import TestClient

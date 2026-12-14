@@ -15,10 +15,12 @@ PATTERNS = {
     "Google API key": rb"\bAIza[A-Za-z0-9_-]{35}\b",
     "cloud access ID": rb"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b",
     "Slack token": rb"\bxox[baprs]-[A-Za-z0-9-]{14,}\b",
+    "Brevo API key": rb"\bxkeysib-[A-Za-z0-9_-]{30,}\b",
     "private key": rb"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----",
     "JWT-shaped value": rb"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{16,}\b",
     "credential assignment": (
-        rb"(?im)^[ \t]*(?:export[ \t]+)?(?:JWT_SECRET_KEY|PAGES_PROXY_SECRET|GITHUB_TOKEN|GEMINI_API_KEY)"
+        rb"(?im)^[ \t]*(?:export[ \t]+)?(?:JWT_SECRET_KEY|PAGES_PROXY_SECRET|GITHUB_TOKEN|GEMINI_API_KEY|"
+        rb"EMAIL_PROVIDER_API_KEY|OTP_DIGEST_SECRET)"
         rb"[ \t]*=[ \t]*(?:['\"][A-Za-z0-9_./+-]{16,}['\"]|[A-Za-z0-9_./+-]{16,})(?=[ \t]*(?:[,#\r]|$))"
     ),
     "database credentials": rb"postgres(?:ql)?(?:\+psycopg)?://[^:/@\s\"']+:[^@\s\"']+@[\w.-]*",
@@ -47,7 +49,7 @@ def configured_values(path):
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         name, _, raw = line.strip().removeprefix("export ").partition("=")
         if name not in {"GITHUB_TOKEN", "GEMINI_API_KEY", "JWT_SECRET_KEY", "PAGES_PROXY_SECRET",
-                        "DATABASE_URL", "DIRECT_DATABASE_URL"}:
+                        "EMAIL_PROVIDER_API_KEY", "OTP_DIGEST_SECRET", "DATABASE_URL", "DIRECT_DATABASE_URL"}:
             continue
         value = raw.strip()
         if value.startswith(("'", '"')):
@@ -82,7 +84,7 @@ def findings(name, content, values):
     if name == ".env.example":
         for key, value in re.findall(rb"(?m)^([A-Z_]+)=(.*)$", content):
             if key in {b"JWT_SECRET_KEY", b"PAGES_PROXY_SECRET", b"GITHUB_TOKEN", b"GEMINI_API_KEY",
-                       b"DIRECT_DATABASE_URL"} and value.strip():
+                       b"EMAIL_PROVIDER_API_KEY", b"OTP_DIGEST_SECRET", b"DIRECT_DATABASE_URL"} and value.strip():
                 yield "nonempty secret template field"
     if name.endswith(".png"):
         # Review rendered pixels separately. Reject PNG text and EXIF fields that can conceal metadata.

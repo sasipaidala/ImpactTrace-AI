@@ -80,7 +80,7 @@ def schema_status(connection, *, require_head=False):
     missing_indexes = {value.name for action, *items in differences if action == "add_index" for value in items}
     compatible = (not missing_tables and not unexpected_indexes and missing_indexes == pending and len(differences) == len(pending)
                   and (installed == tuple(latest) or installed == ("0001",) and pending == set(INDEXES)))
-    print(f"Neon ORM comparison: {'compatible at head' if compatible and not pending else 'compatible with revision 0002 pending' if compatible else 'unexpected schema or migration differences'}.")
+    print(f"Neon ORM comparison: {'compatible at head' if compatible and not pending else 'compatible with migration work pending' if compatible else 'unexpected schema or migration differences'}.")
     if require_head and installed != tuple(latest):
         print("Neon persistence verification requires the current application migration head.")
         return False

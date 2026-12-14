@@ -56,7 +56,9 @@ py -3.13 -m venv .venv-clean
 .\.venv-clean\Scripts\python.exe -m pip install -r requirements.txt
 $env:APP_ENV = 'development'
 $env:DATABASE_URL = 'sqlite:///./impacttrace.db'
+$env:DIRECT_DATABASE_URL = ''
 $env:ENABLE_AI = 'false'
+.\.venv-clean\Scripts\python.exe -m alembic upgrade head
 .\.venv-clean\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -73,6 +75,10 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The API health check is [ht
 If the Windows launcher lacks the registration for Python 3.13, replace the first `py -3.13` command with your Python 3.13 executable. The frontend and API must use different ports. Use `npm.cmd` when PowerShell restricts `npm.ps1`.
 
 Check that `backend/.venv-clean/pyvenv.cfg` says `include-system-site-packages = false`. The original workspace environment inherited workstation packages. See the [clean-runtime audit procedure](docs/security-audit.md#clean-runtime-advisory-commands) for testing and auditing in isolation.
+
+### Email registration
+
+New signups use a six-digit verification code before an account is created. The API sends through Brevo HTTPS when configured. The email challenge and account live in the server database. Existing accounts retain access and their previous verification status. The first hosted release keeps public signup closed. For a disposable local inbox check and the server settings, see the [email verification guide](docs/authentication.md).
 
 ### Same-origin local preview
 

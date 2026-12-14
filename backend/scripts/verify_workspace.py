@@ -204,7 +204,7 @@ def run(args, local_db):
         port = listener.getsockname()[1]
     url = f"http://127.0.0.1:{port}"
     db_url = config.DATABASE_URL if args.neon else "sqlite:///" + local_db.as_posix()
-    environment = dict(os.environ, APP_ENV="development", DATABASE_URL=db_url, DIRECT_DATABASE_URL=db_url,
+    environment = dict(os.environ, APP_ENV="development", EMAIL_VERIFICATION="local-off", DATABASE_URL=db_url, DIRECT_DATABASE_URL=db_url,
                        ENABLE_AI="false", ENABLE_DEMO_MODE="false", ALLOWED_ORIGINS=url,
                        JWT_SECRET_KEY=secrets.token_urlsafe(48))
     settings = {"base_url": url, "headers": {"Origin": url}, "trust_env": False, "timeout": 45}

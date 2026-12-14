@@ -34,6 +34,40 @@ class User(Base):
     demo: Mapped[int] = mapped_column(Integer, default=0)
     created: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     preferences: Mapped[dict] = mapped_column(JSON, default=dict)
+    account_status: Mapped[str] = mapped_column(String(16), default="legacy", server_default="legacy")
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PendingRegistration(Base):
+    __tablename__ = "pending_registrations"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    email: Mapped[str | None] = mapped_column(String(254))
+    name: Mapped[str | None] = mapped_column(String(100))
+    password_hash: Mapped[str | None] = mapped_column(String(300))
+    otp_digest: Mapped[str | None] = mapped_column(String(64))
+    code_expires: Mapped[int] = mapped_column(Integer, default=0)
+    flow_expires: Mapped[int] = mapped_column(Integer, index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    resends: Mapped[int] = mapped_column(Integer, default=0)
+    last_delivery: Mapped[int] = mapped_column(Integer, default=0)
+    generation: Mapped[str | None] = mapped_column(String(32))
+    consumed: Mapped[int | None] = mapped_column(Integer)
+
+
+class OtpDelivery(Base):
+    __tablename__ = "otp_deliveries"
+    __table_args__ = (Index("ix_otp_deliveries_email_created", "email_key", "created"),
+                      Index("ix_otp_deliveries_ip_created", "ip_key", "created"))
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    email_key: Mapped[str] = mapped_column(String(64))
+    ip_key: Mapped[str] = mapped_column(String(64))
+    created: Mapped[int] = mapped_column(Integer, index=True)
+
+
+class OtpLock(Base):
+    __tablename__ = "otp_lock"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    held: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Session(Base):
@@ -184,7 +218,7 @@ def create_database(url, *, runtime=False):
         options = {"connect_args": {"check_same_thread": False}}
         if url.endswith(":memory:"):
             options["poolclass"] = StaticPool
-        engine = create_engine(url, **options)
+        engine = create_engine(url, hide_parameters=True, **options)
 
         @event.listens_for(engine, "connect")
         def sqlite_settings(connection, _):
