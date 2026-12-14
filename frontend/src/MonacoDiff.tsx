@@ -19,7 +19,7 @@ export function SimulationDiff({ path, original, readOnly, onMount }: {
   onMount: (editor: monaco.editor.IStandaloneDiffEditor) => void
 }) {
   const theme = useEditorTheme()
-  const label = { python:"Python", typescript:"TypeScript", javascript:"JavaScript" }[syntax(path)]
+  const label = { python:"Python", typescript:"TypeScript", javascript:"JavaScript", java:"Java", cpp:/\.(?:c|h)$/i.test(path) ? "C/C++" : "C++" }[syntax(path)]
   const frame = useRef<HTMLDivElement>(null)
   const editor = useRef<monaco.editor.IStandaloneDiffEditor>(null)
 

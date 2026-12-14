@@ -177,6 +177,7 @@ def reports(db, user, request, data):
             f"{coverage['analyzed']} of {coverage['eligible']} eligible files analyzed.",
             *[f"{language}: {count} eligible files" for language, count in coverage["languages"].items()],
             *[f"{language}: {count} unsupported files" for language, count in coverage["unsupported"].items()],
+            *[f"{item[\'path\']}:{item[\'line\']} {item[\'message\']}" for item in graph.get("warnings", [])[:20]],
         ]))
     if kind == "combined":
         if remote := cached(key_for(user, snap, "github")):

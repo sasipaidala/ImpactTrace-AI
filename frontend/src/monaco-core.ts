@@ -18,7 +18,12 @@ import EditorWorker from "monaco-editor/editor/editor.worker.js?worker"
 import "monaco-editor/languages/definitions/javascript/register.js"
 import "monaco-editor/languages/definitions/typescript/register.js"
 
+import "monaco-editor/languages/definitions/java/register.js"
+import "monaco-editor/languages/definitions/cpp/register.js"
+
 export function syntax(path: string) {
+  if (/\.java$/i.test(path)) return "java"
+  if (/\.(?:c|h|cc|cpp|cxx|hh|hpp|hxx)$/i.test(path)) return "cpp"
   return /\.(?:[cm]?ts|tsx)$/i.test(path) ? "typescript" : /\.py$/i.test(path) ? "python" : "javascript"
 }
 

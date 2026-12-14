@@ -144,12 +144,13 @@ export function RepositoryHealth({ snapshot, repo, refreshRepositories }: {
           {!info.registry_available && <Hint>External registry requests require an authorized public GitHub repository.</Hint>}
           {info.packages.length > 0 && <label>Dependency
             <select value={packageKey} onChange={event => setPackageKey(event.target.value)}>
-              <option value="">Select package</option>{info.packages.map(row =>
+              <option value="">Select package</option>{Array.from(new Map(info.packages.map(row => [row.ecosystem + "/" + row.name, row])).values()).map(row =>
                 <option key={row.ecosystem + "/" + row.name}>{row.ecosystem}/{row.name}</option>)}
             </select></label>}
           {selection && <p>Declared {selection.declared ?? "unknown"} · Resolved {selection.resolved ?? "unknown"}
             · Declared pin {selection.pinned ?? "none"}</p>}
-          {selection && info.registry_available && <Button disabled={action.busy} onClick={() => {
+          {selection && !["npm", "PyPI", "Maven"].includes(selection.ecosystem) && <Hint>Local manifest evidence only.</Hint>}
+          {selection && info.registry_available && ["npm", "PyPI", "Maven"].includes(selection.ecosystem) && <Button disabled={action.busy} onClick={() => {
             void request({stage: "package", name: selection.name, ecosystem: selection.ecosystem})
           }}>Check public registry and OSV</Button>}
           {info.verified_packages.map(row => <div className="inline-finding" key={row.ecosystem + "/" + row.name}>

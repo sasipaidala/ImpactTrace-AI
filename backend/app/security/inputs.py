@@ -148,6 +148,6 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
             except (zipfile.BadZipFile, RuntimeError, NotImplementedError, UnicodeError, SyntaxError, LookupError) as error:
                 raise ValueError("An archive entry is corrupt or uses an unsupported source encoding.") from error
         if not files:
-            raise ValueError("No supported files found. Include Python, JavaScript, TypeScript, JSX or TSX source.")
+            raise ValueError("No supported files found. Include Python, JavaScript, TypeScript, JSX, TSX, Java, C or C++ source.")
         files.inventory['packages'] = manifest_inventory(manifests)
         return files

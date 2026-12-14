@@ -124,6 +124,8 @@ def repository_health(db, user, request, data):
         fail(403, "Live package verification is restricted to public repositories.")
     name = string(data, "name", 200)
     ecosystem = string(data, "ecosystem", 10)
+    if ecosystem not in {"npm", "PyPI", "Maven"}:
+        fail(422, "This manifest ecosystem supports local inventory only.")
     row = next((row for row in package_rows(snap) if row["name"] == name and row["ecosystem"] == ecosystem), None)
     if row is None:
         fail(404, "Package is absent from the selected snapshot.")
@@ -159,9 +161,14 @@ def build_evidence(db, user, snap, topic, selected=None):
     evidence = []
     for node in ranked[:7]:
         path = redact(node["path"])
+        facts = {"type": node["kind"], "incoming_dependencies": joins[node["id"]]}
+        if node.get("language") in semantic.NATIVE_LANGUAGES:
+            facts.update(language=node["language"], syntax_signals=[
+                *node.get("syntax_signals", []),
+                *(["spring_route"] if node.get("httpEndpoint") and node["language"] == "Java" else []),
+            ])
         evidence.append({"kind": "component", "label": redact(node["id"]), "path": path if path == node["path"] else "",
-                         "line": node["line"], "facts": {"type": node["kind"],
-                                                        "incoming_dependencies": joins[node["id"]]}})
+                         "line": node["line"], "facts": facts})
     cycles = len(snap.findings.get("metrics", {}).get("clusters", []))
     evidence.append({"kind": "architecture", "label": f"{cycles} cyclic module clusters", "facts": {"cycles": cycles}})
     remote = cached(key_for(user, snap, "github"))

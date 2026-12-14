@@ -58,7 +58,7 @@ export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeC
         <m.div className="hero-copy" {...reveal}>
           <div className="hero-kicker"><Workflow size={15}/> Software engineering workspace</div>
           <h1>Trace changes<br/> <em>to the source.</em></h1>
-          <p>Map dependencies across Python, JavaScript and TypeScript, review the reach of a proposed change, and follow production errors back to the code.</p>
+          <p>Map dependencies across Python, JavaScript, TypeScript, Java, C and C++, review the reach of a proposed change, and follow production errors back to the code.</p>
           <div className="hero-actions">
             <Button variant="primary" onClick={enter} disabled={busy}><CirclePlay size={19}/>{busy ? "Opening workspace…" : "Explore live demo"}<ArrowRight size={17}/></Button>
             <a className="button" href="#ripple">See how it works <ArrowDown size={15}/></a>
@@ -109,7 +109,7 @@ export function Landing({ enter, busy, error, signedIn, dark, setTheme }: ThemeC
       </m.section>
       <m.section id="faq" className="marketing-inner faq" {...sectionMotion}>
         <h2>Frequently asked questions</h2>
-        <Disclosure title="What can I analyze?"><p>Python, JavaScript, TypeScript, JSX and TSX files from an authorized GitHub repository or ZIP archive. Each scan records the revision you analyzed.</p></Disclosure>
+        <Disclosure title="What can I analyze?"><p>Python, JavaScript, TypeScript, JSX, TSX, Java, C and C++ from an authorized GitHub repository or ZIP archive. Java and native results use static syntax and project evidence. Runtime dispatch, native build settings and some headers can remain unresolved. Each scan records the revision you analyzed.</p></Disclosure>
         <Disclosure title="How do you use my source and logs?"><p>The backend parses source without executing it. It stores bounded source snapshots and redacted log records. Optional Gemini explanations require an explicit opt-in and use selected evidence from public or demo workspaces.</p></Disclosure>
         <Disclosure title="How should I interpret a change score?"><p>It's a heuristic based on dependency paths, affected components and contract changes. Inspect the listed evidence and run the relevant tests before merging.</p></Disclosure>
         <Disclosure title="What powers the workspace?"><p>React and TypeScript in the browser, Python and SQLAlchemy on the backend, and PostgreSQL in the hosted configuration. Analysis uses Python and TypeScript syntax trees, committed revisions and parsed log records.</p></Disclosure>

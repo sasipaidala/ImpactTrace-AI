@@ -1,14 +1,17 @@
 """Bounded reads from public registries and OSV. No project resolvers are invoked."""
 import json
 import re
+from collections import defaultdict
 from datetime import UTC, datetime
 from time import monotonic
 from urllib.parse import quote
 
 import httpx
 
+from .manifests import EXACT, MAVEN, NATIVE_INPUTS, dependencies, safe_xml
+
 MAX_PACKAGES = 200
-INPUTS = {"package.json", "package-lock.json", "requirements.txt"}
+INPUTS = {"package.json", "package-lock.json", "requirements.txt"} | NATIVE_INPUTS
 NPM = re.compile(r"(?:@[a-z0-9][a-z0-9_.-]{0,79}/)?[a-z0-9][a-z0-9_.-]{0,99}")
 PYPI = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}")
 VERSION = re.compile(r"[0-9][a-zA-Z0-9.+!-]{0,49}")
@@ -67,14 +70,33 @@ def manifest_inventory(manifests):
             continue
         pin = spec[2:] if spec and spec.startswith("==") and VERSION.fullmatch(spec[2:]) else None
         add("PyPI", normalized(match[1]), spec, None, "requirements.txt", pin)
-    return sorted(rows.values(), key=lambda row: (row["ecosystem"], row["name"]))
+    for path in sorted(NATIVE_INPUTS & manifests.keys()):
+        for ecosystem, name, version in dependencies(path, manifests[path]):
+            # Build scripts and POM properties can alter resolution. Only store
+            # literal exact versions as declaration pins for public OSV lookup.
+            pin = version if ecosystem == "Maven" and version and EXACT.fullmatch(version) and not (
+                version.endswith(("-SNAPSHOT", "+")) or version.lower() in {"latest", "release"}
+            ) else None
+            declared = version if isinstance(version, str) and len(version) <= 100 else None
+            key = (ecosystem, name, path)
+            if key in rows and rows[key]["declared"] != declared:
+                declared, pin = None, None
+            add(ecosystem, name, declared, scope=path, pinned=pin)
+    confirmed = defaultdict(set)
+    for row in rows.values():
+        if row["ecosystem"] == "Maven":
+            confirmed[row["name"]].add(row["pinned"])
+    for row in rows.values():
+        if row["ecosystem"] == "Maven" and len(confirmed[row["name"]]) > 1:
+            row["pinned"] = None
+    return sorted(rows.values(), key=lambda row: (row["ecosystem"], row["name"], row["manifest"]))
 
 
 def timestamp():
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
-def read_json(client, method, url, *, body=None):
+def read_bytes(client, method, url, *, body=None):
     deadline = monotonic() + 10
     with client.stream(method, url, json=body) as response:
         response.raise_for_status()
@@ -83,10 +105,14 @@ def read_json(client, method, url, *, body=None):
             data.extend(part)
             if monotonic() > deadline or len(data) > 2 * 1024 * 1024:
                 raise ValueError("Provider response limit exceeded.")
-        result = json.loads(data)
-        if not isinstance(result, dict):
-            raise ValueError("Unexpected provider response.")
-        return result
+        return bytes(data)
+
+
+def read_json(client, method, url, *, body=None):
+    result = json.loads(read_bytes(client, method, url, body=body))
+    if not isinstance(result, dict):
+        raise ValueError("Unexpected provider response.")
+    return result
 
 
 def latest(client, ecosystem, name):
@@ -94,6 +120,16 @@ def latest(client, ecosystem, name):
         url = "https://registry.npmjs.org/" + quote(name, safe="") + "/latest"
     elif ecosystem == "PyPI" and PYPI.fullmatch(name):
         url = "https://pypi.org/pypi/" + quote(name, safe="") + "/json"
+    elif ecosystem == "Maven" and len(name) <= 200 and MAVEN.fullmatch(name):
+        group, artifact = name.split(":")
+        url = "https://repo.maven.apache.org/maven2/" + group.replace(".", "/") + "/" + artifact + "/maven-metadata.xml"
+        root = safe_xml(read_bytes(client, "GET", url).decode("utf-8"))
+        version = root.findtext("./versioning/release")
+        if root.tag != "metadata" or root.findtext("artifactId") != artifact or root.findtext("groupId") != group:
+            raise ValueError("Maven metadata identity mismatch.")
+        if not version or not EXACT.fullmatch(version) or version.endswith("-SNAPSHOT"):
+            raise ValueError("Maven Central release metadata is unavailable.")
+        return dict(latest=version, source=url, verified_at=timestamp(), deprecated=None, runtime_constraint=None)
     else:
         raise ValueError("Unsupported package.")
     data = read_json(client, "GET", url)

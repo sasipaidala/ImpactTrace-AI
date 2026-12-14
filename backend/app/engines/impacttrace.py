@@ -68,21 +68,22 @@ def compute(graph, changes=None, selection=None, next_graph=None, test_coverage=
         old_path = record["old_path"]
         changed_paths.add(path)
         for lookup, file, idx in ((old_nodes, old_path, 0), (new_nodes, path, 2)):
-            candidates = [node for node in lookup.values() if node["path"] == file]
-            for node in candidates:
+            candidates = [(node, location) for node in lookup.values()
+                          for location in (node, *node.get("locations", [])) if location["path"] == file]
+            for node, location in candidates:
                 for limit in record["ranges"]:
                     start, count = limit[idx:idx + 2]
                     if (not count and idx == 2) or (not count and next_graph is not graph):
                         continue
                     start = max(start, 1)
                     end = start + max(count - 1, 0)
-                    if start <= node["end"] and end >= node["line"]:
+                    if start <= location["end"] and end >= location["line"]:
                         changed.add(node["id"])
             if not record["ranges"]:
-                changed.update(node["id"] for node in candidates if node["kind"] == "module")
+                changed.update(node["id"] for node, _ in candidates if node["kind"] == "module")
         if next_graph is not graph:
-            before = {key for key, node in old_nodes.items() if node["path"] == old_path and node["kind"] != "module"}
-            after = {key for key, node in new_nodes.items() if node["path"] == path and node["kind"] != "module"}
+            before = {key for key, node in old_nodes.items() if node["kind"] != "module" and any(item["path"] == old_path for item in (node, *node.get("locations", [])))}
+            after = {key for key, node in new_nodes.items() if node["kind"] != "module" and any(item["path"] == path for item in (node, *node.get("locations", [])))}
             removed, added = before - after, after - before
             for old, new in structural_renames(old_nodes, new_nodes, removed, added):
                 structural.append({"component": f"{old} → {new}", "change": "possible rename"})
@@ -96,8 +97,8 @@ def compute(graph, changes=None, selection=None, next_graph=None, test_coverage=
                 for field in ("signature", "bases", "decorators", "route"):
                     if old_nodes[key].get(field) != new_nodes[key].get(field):
                         structural.append({"component": key, "change": f"{field} changed"})
-            old_imports = {edge["target"] for edge in graph["edges"] if edge["path"] == old_path and edge["kind"] == "import"}
-            new_imports = {edge["target"] for edge in next_graph["edges"] if edge["path"] == path and edge["kind"] == "import"}
+            old_imports = {edge["target"] for edge in graph["edges"] if edge["path"] == old_path and edge["kind"] in {"import", "include"}}
+            new_imports = {edge["target"] for edge in next_graph["edges"] if edge["path"] == path and edge["kind"] in {"import", "include"}}
             if old_imports != new_imports:
                 structural.append({"component": path, "change": "resolved imports changed"})
 

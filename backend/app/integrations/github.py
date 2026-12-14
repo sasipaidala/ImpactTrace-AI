@@ -176,13 +176,31 @@ def change_info(repo, mode, base, head, number, token):
     from ..security.inputs import redact
 
     if mode == "pull-request":
-        item = endpoint(repo, f"pulls/{number}", token)
+        try:
+            item = endpoint(repo, f"pulls/{number}", token)
+        except GitHubError as error:
+            if error.upstream_status == 404:
+                raise GitHubError(404, "GitHub could not find or authorize this pull request. Check its number, base repository, "
+                                      "and the read token's pull request access.",
+                                  kind="pull_request_missing_or_forbidden", upstream_status=404) from None
+            raise
+        base_repo = item["base"].get("repo")
+        if base_repo and slug(base_repo["html_url"]).casefold() != repo.casefold():
+            raise ValueError("The pull request base does not match the connected repository.")
         base, head = commit_id(item["base"]["sha"]), commit_id(item["head"]["sha"])
         head_repo = item["head"]["repo"]
         if not head_repo:
             raise ValueError("The pull request head repository is unavailable.")
         head_repo = slug(head_repo["html_url"])
-        comparison = endpoint(repo, f"compare/{base}...{head}", token)
+        head_ref = head if head_repo.casefold() == repo.casefold() else f"{head_repo.split('/')[0]}:{head}"
+        try:
+            comparison = endpoint(repo, f"compare/{base}...{head_ref}", token)
+        except GitHubError as error:
+            if error.upstream_status == 404:
+                raise GitHubError(404, "GitHub found the pull request but could not compare its pinned revisions. "
+                                      "Check that the head repository and commit remain accessible.",
+                                  kind="pull_request_comparison_unavailable", upstream_status=404) from None
+            raise
         merge_base = commit_id(comparison.get("merge_base_commit", {}).get("sha", base))
         files = endpoint(repo, f"pulls/{number}/files?per_page=100", token)
         return {

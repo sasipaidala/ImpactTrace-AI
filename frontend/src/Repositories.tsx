@@ -41,7 +41,7 @@ export function Repositories({ repos, demo, onChange, select, notify }: {
   }
 
   return <div className="page-stack">
-    <Heading title="Repositories">Connect Python, JavaScript, TypeScript, JSX and TSX projects and keep track of their analyzed revisions.</Heading>
+    <Heading title="Repositories">Connect Python, JavaScript, TypeScript, JSX, TSX, Java, C and C++ projects and keep track of their analyzed revisions.</Heading>
     {demo ? <Hint>Demo data stays in this session. {import.meta.env.VITE_REGISTRATION_MODE === "disabled"
       ? "Repository imports require an authorized developer account."
       : <><NavLink className="text-link" to="/register">Create an account</NavLink> to import a repository.</>}</Hint> :

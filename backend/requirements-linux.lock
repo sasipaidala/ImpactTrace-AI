@@ -1,4 +1,13 @@
 # CPython 3.13, Linux x86-64, glibc 2.28+. Install with --require-hashes --only-binary=:all:.
+# Native parser wheels and hashes published on PyPI for the pinned versions.
+tree-sitter==0.25.2 \
+    --hash=sha256:b878e296e63661c8e124177cc3084b041ba3f5936b43076d57c487822426f614
+tree-sitter-java==0.23.5 \
+    --hash=sha256:370b204b9500b847f6d0c5ad584045831cee69e9a3e4d878535d39e4a7e4c4f1
+tree-sitter-c==0.24.2 \
+    --hash=sha256:5041ef67eb68ce6bc8bb0b1f8ef3a5585ce523dae0c7eec109ab0627dd75aede
+tree-sitter-cpp==0.23.4 \
+    --hash=sha256:773d2cafc08bbc0f998687fa33f42f378c1a371cdb582870c4d13abb06092706
 # Pins derive from the isolated Windows runtime baseline with Linux markers applied.
 # SHA-256 entries are from cached PyPI Simple index metadata for eligible Linux and universal wheels.
 alembic==1.18.4 \

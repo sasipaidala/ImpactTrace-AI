@@ -34,11 +34,11 @@ def test_client_contract_and_reverse_impact():
         "src/client/index.ts": 'export interface Item { id: number }\nexport type Items = Item[]\n'
                                'export const load = () => fetch("/v1/items/list")',
         "App.tsx": 'import {load as query} from "@/client"; export function App(){query();return <main/>}',
-        "legacy.java": "class Ignored {}", "node_modules/bad.ts": "!", "secrets.js": "!", "out/main.js": "!",
+        "legacy.rb": "class Ignored; end", "node_modules/bad.ts": "!", "secrets.js": "!", "out/main.js": "!",
     })
     graph = repomind.analyze(files)
     assert graph == repomind.analyze(files)
-    assert graph["coverage"]["unsupported"] == {"Java": 1}
+    assert graph["coverage"]["unsupported"] == {"Ruby": 1}
     assert graph["coverage"]["analyzed"] == 3 and graph["coverage"]["excluded"] == 5
     assert {"interface", "type", "component"} <= {n["kind"] for n in graph["nodes"]}
     request, = [e for e in graph["edges"] if e["kind"] == "request"]

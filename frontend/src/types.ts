@@ -4,10 +4,11 @@ export type Session = { user: User; access_token: string }
 export type Snapshot = { id: string; revision: string; branch: string; files: number; components: number; created: string }
 export type Job = { id: string; repo_id: string; snapshot_id: string | null; status: string; progress: number; stage: string; created: string }
 export type Repo = { id: string; name: string; origin: string; private: boolean; url: string | null; snapshots: Snapshot[]; job: Job | null; branches?: string[] }
-export type Node = { language?: string; id: string; label: string; kind: string; path: string; line: number; end: number; module: string; complexity?: number; signature?: string }
+export type Node = { definition?: boolean; locations?: {path: string; line: number; end: number; definition: boolean}[]; language?: string; id: string; label: string; kind: string; path: string; line: number; end: number; module: string; complexity?: number; signature?: string }
 export type Edge = { endpoint?: string; source: string; target: string; kind: string; path: string; line: number; certainty: string }
 export type Commit = { sha: string; message: string; timestamp: string | null; files: string[]; matched_paths?: string[]; basis?: string }
 export type Graph = {
+  warnings?: { path: string; line: number; message: string }[]
   coverage?: { eligible: number; analyzed: number; excluded: number; failed: number; languages: Record<string,number>; unsupported: Record<string,number> }
   nodes: Node[]; edges: Edge[]; issues: { path: string; line: number; message: string }[]; unresolved: { status?: string; source: string; name: string; path: string; line: number; kind: string }[]; limited: boolean
   metrics: { cycles: string[][]; depth: number; degrees: Record<string, { in: number; out: number }>; isolated: string[]; clusters: string[][] }

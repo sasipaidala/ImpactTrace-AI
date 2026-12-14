@@ -4,10 +4,13 @@ import os
 import posixpath
 import shutil
 import subprocess
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from threading import BoundedSemaphore
 
+from .native_ast import SOURCES
+from .native_links import NativeLinks
 from ..languages import SUFFIXES, language
 
 PARSER = Path(__file__).with_name("scripts.cjs")
@@ -32,7 +35,26 @@ def scripts(files):
         SLOT.release()
 
 
-ANALYZERS = {lang: scripts for lang in set(SUFFIXES.values()) - {"Python"}}
+def native(files):
+    worker = Path(__file__).with_name("native_ast.py")
+    if not SLOT.acquire(timeout=10):
+        raise ValueError("Native parser is busy. Retry the scan.")
+    try:
+        data = [[path, files[path], language(path)] for path in sorted(files)]
+        proc = subprocess.run(
+            [sys.executable, "-I", str(worker)], input=json.dumps(data, ensure_ascii=False).encode(),
+            env={key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR") if key in os.environ},
+            cwd=worker.parent, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, check=True,
+        )
+        return json.loads(proc.stdout)
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        raise ValueError("Native parsing exceeded its limits or the pinned Tree-sitter wheels are unavailable.") from error
+    finally:
+        SLOT.release()
+
+
+SCRIPT_LANGUAGES = set(SUFFIXES.values()) - {"Python"} - SOURCES
+ANALYZERS = {**dict.fromkeys(SCRIPT_LANGUAGES, scripts), **dict.fromkeys(SOURCES, native)}
 
 
 def local_path(path, spec, modules, aliases):
@@ -49,7 +71,7 @@ def local_path(path, spec, modules, aliases):
     if base in modules:
         return base
     for stem in (base, base + "/index"):
-        hits = [stem + ext for ext in SUFFIXES if stem + ext in modules]
+        hits = [stem + ext for ext, lang in SUFFIXES.items() if lang in SCRIPT_LANGUAGES | {"Python"} and stem + ext in modules]
         if hits:
             return hits[0] if len(hits) == 1 else None
     if base.endswith(".js") and base[:-3] + ".ts" in modules:
@@ -68,6 +90,8 @@ def join(files, python, node_limit, edge_limit, inventory=None):
     for n in nodes.values():
         n["language"] = "Python"
     refs = []
+    declarations = []
+    warnings = []
     for adapter, batch in batches.items():
         result = adapter(batch)
         graph["issues"].extend(result["issues"])
@@ -79,20 +103,30 @@ def join(files, python, node_limit, edge_limit, inventory=None):
             if n["id"] not in nodes:
                 nodes[n["id"]] = n
         refs.extend(result["refs"])
+        declarations.extend(result.get("declaration_refs", []))
+        warnings.extend(result.get("warnings", []))
     graph["nodes"] = list(nodes.values())
     modules = {n["path"]: n["module"] for n in nodes.values() if n["kind"] == "module"}
     exports = {(n["module"], n["exported"]): n["id"] for n in nodes.values() if n.get("exported")}
     routes = defaultdict(list)
     for n in nodes.values():
         if n["kind"] == "api" and n.get("httpEndpoint"):
-            routes[n["httpEndpoint"]].append(n["id"])
-    seen = set()
-    for r in refs:
+            for endpoint in n.get("httpEndpoints", [n["httpEndpoint"]]):
+                routes[endpoint].append(n["id"])
+    native_refs = [ref for ref in refs if ref.get("lookup") and ref["source"] in nodes]
+    resolver = NativeLinks(nodes, native_refs, modules)
+    seen = {(e["source"], e["target"], e["kind"]) for e in graph["edges"]}
+    for r in [*refs, *declarations]:
         src, kind, name = r["source"], r["kind"], r["target"]
         if src not in nodes:
             continue
-        target, status = None, "unresolved"
-        if kind == "request":
+        target, status, certainty = None, "unresolved", "static"
+        if r.get("lookup"):
+            target, status = resolver.resolve(r)
+            certainty = status if target else "static"
+        elif kind == "declares":
+            target = name if name in nodes and name != src else None
+        elif kind == "request":
             matches = routes.get(name, [])
             if len(matches) == 1:
                 target = matches[0]
@@ -126,11 +160,14 @@ def join(files, python, node_limit, edge_limit, inventory=None):
             break
         seen.add(key)
         edge = dict(source=src, target=target, kind=kind, line=r["line"], path=r["path"],
-                    certainty="static", column=r["column"])
+                    certainty=certainty, column=r["column"])
         if kind == "request":
             edge.update(endpoint=name, targetPath=nodes[target]["path"], targetLine=nodes[target]["line"])
         graph["edges"].append(edge)
-    counts = Counter(filter(None, map(language, files)))
+    counts = Counter(nodes[modules[path]]["language"] if path in modules and "language" in nodes[modules[path]]
+                     else language(path) for path in files if language(path))
+    if warnings:
+        graph["warnings"] = warnings[:250]
     failures = {i["path"] for i in graph["issues"]}
     graph["coverage"] = dict(languages=dict(counts), eligible=sum(counts.values()),
                              analyzed=len(modules.keys() - failures), failed=len(failures),

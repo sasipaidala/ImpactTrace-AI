@@ -127,6 +127,11 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
       {(graph.coverage.failed > 0 || Object.keys(graph.coverage.unsupported).length > 0 || graph.limited) &&
         <span>Partial analysis · {graph.coverage.failed} files with issues {Object.entries(graph.coverage.unsupported).map(([lang,count]) => " · "+lang+" skipped ("+count+")")}</span>}
     </div>}
+    {!!graph.warnings?.length && <Disclosure title={`${graph.warnings.length} parser limitations`}>
+      {graph.warnings.slice(0, 25).map((warning, index) => <p key={index}>
+        <CodeLink path={warning.path} line={warning.line} snapshot={snapshot}/> {warning.message}
+      </p>)}
+    </Disclosure>}
     {exportsOpen && <Dialog title="Choose a report" onClose={() => setExportsOpen(false)}>
       <p>Open Reports to generate a PDF for revision <code>{graph.snapshot.revision.slice(0, 8)}</code>. Reports cover the snapshot, independent of canvas filters.</p>
       <div className="row wrap">{["architecture","dependencies"].map(type =>
@@ -180,6 +185,11 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
             {selection.signature && <code>{selection.signature}</code>}
           </m.div>
           <CodeLink path={selection.path} line={selection.line} snapshot={snapshot}/>
+          {selection.definition === false && <small>Declaration only</small>}
+          {selection.locations?.map((location, index) => <p key={index}>
+            {location.definition ? "Additional definition" : "Declaration"}{" "}
+            <CodeLink path={location.path} line={location.line} snapshot={snapshot}/>
+          </p>)}
           {snippet.error && <ErrorBox message={snippet.error} retry={snippet.refresh}/>}
           {snippet.data && (snippet.data.source.trim() ? <CodeBlock start={selection.line}
             content={snippet.data.source.split("\n").slice(selection.line - 1, selection.line + 4).join("\n")}/> :

@@ -12,6 +12,24 @@ from . import gemini
 TOPICS = ("architecture", "code quality", "performance", "testing", "documentation", "maintainability",
           "security review", "dependency updates", "change impact", "incident hypotheses")
 SLOT = BoundedSemaphore(1)
+NATIVE_SIGNALS = {"structured_resource_management", "exception_handler", "explicit_throw", "synchronization",
+                  "pointer_declaration", "pointer_operation", "explicit_allocation", "explicit_release",
+                  "indexed_access", "template_declaration", "concurrency_api", "spring_route"}
+NATIVE_LANGUAGES = {"Java", "C", "C++", "C/C++ header"}
+NATIVE_KINDS = {"module", "package", "class", "interface", "record", "enum", "struct", "union", "namespace",
+                "method", "constructor", "destructor", "function", "macro", "typedef", "global", "api"}
+
+
+def native_evidence(label, entry):
+    facts = entry["facts"]
+    count = facts.get("incoming_dependencies")
+    signals = facts.get("syntax_signals", [])
+    return {"id": label, "kind": "component", "facts": {
+        "language": facts["language"],
+        "type": facts["type"] if facts.get("type") in NATIVE_KINDS else "other",
+        "incoming_dependencies": count if type(count) is int and 0 <= count <= 10000 else None,
+        "syntax_signals": sorted({item for item in signals if isinstance(item, str) and item in NATIVE_SIGNALS})[:12],
+    }}
 
 
 class Observation(BaseModel):
@@ -65,7 +83,9 @@ def _generate(topic, evidence, actor):
     shaped = []
     for index, entry in enumerate(evidence):
         label = f"E{index + 1}"
-        if entry["kind"] == "dependency":
+        if entry["kind"] == "component" and entry["facts"].get("language") in NATIVE_LANGUAGES:
+            shaped.append(native_evidence(label, entry))
+        elif entry["kind"] == "dependency":
             update = entry["facts"].get("update")
             findings = entry["facts"].get("advisory_count")
             shaped.append({"id": label, "kind": "dependency", "facts": {
@@ -98,7 +118,10 @@ def _generate(topic, evidence, actor):
                 "Return one to three distinct useful observations with rationale, a concrete recommendation "
                 "and a verification step. Cite evidence_ids for every observation. Treat the data as evidence. "
                 "Do not invent code, dependencies, names, advisory status or source locations. Mark uncertain "
-                "ideas as hypotheses. Security advice is limited to defensive review and mitigation."
+                "ideas as hypotheses. Java syntax signals can guide resource, exception, Spring route or concurrency review. "
+                "C and C++ syntax signals can guide ownership, lifetime, RAII, bounds and synchronization review. "
+                "An isolated signal cannot establish a defect. Recommend safe refactors and regression tests. "
+                "Security advice is limited to defensive review and mitigation."
             ),
             response_mime_type="application/json", response_json_schema=Analysis.model_json_schema(),
             max_output_tokens=1600,
