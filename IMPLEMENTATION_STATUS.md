@@ -1,6 +1,16 @@
 # ImpactTrace AI implementation report
 
-## Current development closure
+## Final release preparation
+
+The 14 December 2026 connected Windows report confirms live GitHub freshness and metadata, Java workspace and PR #190 verification, C workspace verification, and PyPI, npm, Maven Central and OSV responses. The C++ argparse repository correctly returned HTTP 422 for an oversized source file. See [connected results](docs/intelligence-verification.md#current-verification-status) for counts and limits.
+
+The live synthetic application checks for architecture, dependency updates, change impact and source review passed with `gemini-3.1-flash-lite` as the configured, requested and serving model. The operator reported Free tier quota and no paid billing or overage. Local Gemini acceptance can use disposable SQLite. Production Gemini stays disabled.
+
+The operator reported clean Ruff, full and production-only frontend npm audits, backend npm audit and strict Python requirements audit. The release preparation reran pytest after the two lint corrections and recorded 115 passed, with one non-fatal Starlette TestClient warning about HTTPX compatibility. After normalizing indentation in the preserved Ruff correction, the targeted native, health and review suites passed 29 tests. The Windows grammar ABI smoke and pip check passed. The credential scan found zero findings across 209 staged entries and 55 production assets. Disposable SQLite migrated to `0002` and Alembic reported no schema drift. No dependency upgrade was made. The prior 12 frontend unit tests, 50 Chromium scenarios and restricted-registration smoke remain the frontend baseline.
+
+Native Linux CI, enabled local interactive acceptance, production Gemini activation and hosted verification remain separate gates. The restricted environment still cannot resolve GitHub's API, so a replacement live C++ import was deferred. The original source limits, native parser CI gate and provider budgets are unchanged.
+
+## Previous development closure
 
 Recovered interrupted native-language work in `checkpoint/native-integration-recovery` at `1f88e671c340aacb39b890f5061e70f9c993e4ee`. The previous verified checkpoint, protected published main and original development directory were preserved.
 

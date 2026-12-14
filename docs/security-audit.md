@@ -1,5 +1,11 @@
 # ImpactTrace AI application security audit
 
+## Final release dependency and regression evidence
+
+On 14 December 2026 the operator reported zero vulnerabilities in the full and production-only frontend npm audits and the backend npm audit, no known vulnerabilities in the strict Python requirements audit, and a clean Ruff run. The Python suite passed 115 tests in the operator run and in the local release rerun. Both reported the non-fatal Starlette TestClient/HTTPX compatibility deprecation. No dependency upgrade was required for this release. The connected package queries concern specific fixtures. Native Linux runtime advisory verification and hosted security verification remain pending.
+
+## Historical Phase 9 assessment
+
 Reviewed 11 December 2026. Phase 9 exercised the application on loopback using disposable SQLite databases and synthetic provider responses. The user also ran a live anonymous GitHub import into disposable SQLite. Scope included the React client, FastAPI routes, session lifecycle, SQLAlchemy ownership and storage, Alembic schema, imports, logs, reports, provider adapters, deployment configuration and publication exclusions. Phase 8 remains the record of live Neon validation.
 
 The assessment used OWASP Top 10 2025, OWASP API Security Top 10 2023, ASVS 5.0.0 (stable), and OWASP GenAI LLM Top 10 2026. Relevant ASVS areas included validation, frontend, API, file handling, authentication, sessions, authorization, communications, configuration, data protection and security logging. Severity reflects reachable behavior, prerequisites and impact. [OWASP Top 10](https://owasp.org/projects/top-ten/) · [API Security Top 10](https://api-security.owasp.org/editions/2023/en/0x00-header/) · [ASVS](https://asvs.owasp.org/downloads/) · [GenAI LLM Top 10](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/).

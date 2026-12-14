@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from app import main, services
-from app.database import Repository, Snapshot
+from app.database import Repository
 from app.engines import repomind
 from app.integrations import freshness, gemini, github, registries, semantic
 from test_api import client, Client, PASSWORD, route  # noqa: F401

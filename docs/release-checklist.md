@@ -12,7 +12,7 @@ Review the [release verification report](release-verification.md) before advanci
 - [x] Add GitHub Actions checks for Linux install, audits, lint, the full regression suite and publication safety.
 - [ ] Initialize or adopt the approved Git checkout as the canonical source workspace.
 - [x] Reproduce the Windows frontend install from the lockfile in an isolated directory.
-- [ ] Complete native Linux installation and the exact Python advisory scan. Obtain a successful Ruff run.
+- [ ] Complete native Linux installation and the exact Linux Python advisory scan. Connected Windows Ruff and advisory checks passed.
 
 ## 10B · Private GitHub publication
 
@@ -32,7 +32,20 @@ Review the [release verification report](release-verification.md) before advanci
 
 - [ ] Verify landing, HTTPS redirect and HSTS, `/health`, `/ready`, repeated deep-link reloads, hosted HTML CSP and local Monaco worker asset delivery. Check desktop and mobile viewport layouts.
 - [ ] Verify demo creation and expiry behavior, disabled signup for both synthetic existing and unused addresses, approved login, refresh, cross-tab sign-out and cookie attributes. Verify ownership across two approved test accounts.
-- [ ] Verify anonymous public GitHub ingestion and authorized private ingestion as applicable, architecture, dependency views and both minimaps, Monaco source navigation, impact analysis, what-if simulations, incidents, Local evidence assistant, report generation, PDF downloads and settings. Record PostgreSQL restart persistence. Live PR analysis needs a separate authorized PR.
+- [ ] Verify anonymous public GitHub ingestion and authorized private ingestion as applicable, architecture, dependency views and both minimaps, Monaco source navigation, impact analysis, what-if simulations, incidents, Local evidence assistant, report generation, PDF downloads and settings. Record PostgreSQL restart persistence. Hosted PR analysis needs a separate authorized check. Java PR #190 passed on connected Windows.
 - [ ] Verify direct API denial on Render, proxy header stripping and attribution, a bounded hosted rate-limit case, CSRF/origin controls, private no-store responses and hosted security policy headers. Verify Pages Fail closed using settings and a controlled quota error simulation.
 - [ ] Verify real Render cold-start recovery after idle time, interrupted-job recovery with synthetic data, temporary upload handling, safe quota behavior and aggregate storage. Record actual behavior.
 - [ ] Review remaining limitations and approve the portfolio URL only when hosted evidence is sufficient.
+
+## Final candidate gates
+
+- [x] Record 14 December Windows Gemini synthetic generation, GitHub metadata, Java PR #190, C workspace, registry and OSV results.
+- [x] Record the connected dependency audits and Ruff results, and rerun the corrected local Python suite and disposable Alembic checks.
+- [ ] Run Gemini-enabled interactive acceptance on disposable SQLite with approved source.
+- [ ] After publication is authorized, push only the candidate branch with the command below and capture both job results on the exact final SHA.
+- [ ] Review Linux ABI checks, pinned binary install, Ruff, backend and frontend suites, Chromium, restricted-registration smoke, production builds, npm and Python advisory audits, and credential scan.
+- [ ] Verify the named Neon target, Render and Pages settings, proxy security, authenticated session behavior and hosted acceptance before promotion. Keep production Gemini disabled.
+
+```powershell
+git push --set-upstream origin HEAD:refs/heads/enhancement/intelligence-closure
+```

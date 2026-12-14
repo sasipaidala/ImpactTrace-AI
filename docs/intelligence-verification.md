@@ -2,9 +2,26 @@
 
 ## Current verification status
 
-The Google Gen AI SDK 1.75.0 is installed in the reviewed Windows environment. The existing key was present. The latest application verification probe reached SDK initialization and classified model discovery as a DNS failure. No live hybrid findings or serving model were obtained. Keep both Gemini gates disabled. Prior direct Gemini responses and prior 503/504 adapter failures belong to the previous checkpoint.
+The user completed the connected verification from normal Windows PowerShell on 14 December 2026. [ImpactTrace_Verification_Report.txt](https://chatgpt.com/library?file_id=libfile_746201ef8eb481918efd51ff01279e4c&account_id=personal) records the results. Earlier sandbox DNS failures and provider 503/504 results describe prior attempts.
 
-The public GitHub repository used for prior ingestion verification failed DNS lookup during this run. npm and OSV returned unavailable in the current environment. Tests use controlled provider responses for GitHub comparison and CI partial failure, exact OSV version matching, registry failure, Gemini structured validation and provider payload minimization. The checked project does not enable semantic generation.
+| Case | Connected Windows result |
+| --- | --- |
+| GitHub intelligence | Analyzed and remote revisions matched at `6a99e4a9f13ceba64fc60ce76e0d5439610e2aab`. Commits, pull requests, releases, tags, CI status and check runs were verified. |
+| Registry and OSV | PyPI, npm, Maven Central and OSV requests succeeded. OSV returned advisory records for the queried lodash and Spring Core versions. The httpx query returned no observations. These results apply only to the queried package/version evidence and establish neither an installation nor absence of vulnerabilities. |
+| Java / `spring-guides/gs-rest-service` | 22 components, 2 edges. PR #190 comparison passed with 6 changed files and 0 affected components. Authentication, ownership isolation, source navigation, architecture, impact, simulation, reports and history passed. |
+| C / `uNetworking/uSockets` | 720 components, 336 edges. Workspace smoke passed. PR stage skipped because no PR number was supplied. |
+| C++ / `p-ranav/argparse` | Expected HTTP 422. `test/doctest.hpp` was above the 256 KiB per-file limit. The limit remains unchanged. Local C++ fixture coverage passed previously. A successful live C++ import remains separate. |
+
+Configured, requested and serving model were all `gemini-3.1-flash-lite` using Google Gen AI SDK `1.75.0` and Python `3.13.2`. The synthetic tests ran through application routes.
+
+| Scenario | Result | Elapsed |
+| --- | --- | ---: |
+| Architecture | Passed | 1,427 ms |
+| Dependency updates | Passed | 2,367 ms |
+| Change impact | Passed | 2,426 ms |
+| Source review | Passed with a structured improvement proposal, supporting evidence, recommendations, expected benefits, possible side effects and verification suggestions | 4,619 ms |
+
+The user confirmed the Free tier and reported paid billing and paid overage disabled. AI Studio displayed 15 requests per minute, 250,000 tokens per minute and 500 requests per day on 14 December 2026. These are dated project limits. The normal application startup in the report kept Gemini disabled. Local interactive acceptance with Gemini enabled and production activation remain separate.
 
 ## What providers receive
 
@@ -70,19 +87,22 @@ $check = Join-Path $tools 'Scripts\python.exe'
 & $check -m pip install -r requirements-dev.txt pip-audit==2.10.1
 & $check -m ruff check app tests scripts alembic check_integrations.py
 & $check -m pip_audit --strict -r requirements.txt
+```
 
 ## Start the verified configuration locally
 
-Run from the candidate checkout. The existing clean environment already contains the parser wheels and the Google Gen AI SDK. The script reads only the provider settings from the private file, and starts the API with a disposable SQLite database. Run with `$activate = 'false'` until the connected probes return validated observations and AI Studio shows the Free tier and available quota. The existing kill switch remains `ENABLE_AI=false`.
+Run from the candidate checkout. The existing clean environment already contains the parser wheels and the Google Gen AI SDK. The script reads only the provider settings from the private file, and starts the API with a disposable SQLite database. The commands enable Gemini only for this local API process. Use the same verified Free project and confirm current quota before starting. Set `ENABLE_AI=false` and restart the local API to stop external generation.
 
 ```powershell
 Set-Location 'D:\workspace\ImpactTrace-candidate-e5a29473\backend'
 $py = 'D:\ImpactTrace-AI\backend\.venv-clean\Scripts\python.exe'
 $env:IMPACTTRACE_PROVIDER_ENV = 'D:\ImpactTrace-AI\.env'
-$activate = 'false'
-$env:ENABLE_AI = $activate
-$env:GEMINI_SEMANTIC_VERIFIED = $activate
+$env:GEMINI_MODEL = 'gemini-3.1-flash-lite'
+$env:GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite'
+$env:ENABLE_AI = 'true'
+$env:GEMINI_SEMANTIC_VERIFIED = 'true'
 $env:APP_ENV = 'development'
+$env:ALLOWED_ORIGINS = 'http://127.0.0.1:5173'
 $env:DIRECT_DATABASE_URL = ''
 $env:DATABASE_URL = 'sqlite:///' + (Join-Path $env:TEMP ('impacttrace-local-' + [guid]::NewGuid() + '.db')).Replace('\','/')
 @"
@@ -90,9 +110,10 @@ import os
 from dotenv import dotenv_values
 import uvicorn
 values = dotenv_values(os.environ["IMPACTTRACE_PROVIDER_ENV"])
-for field in ("GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL"):
-    if values.get(field):
-        os.environ[field] = values[field]
+key = values.get("GEMINI_API_KEY")
+if not key:
+    raise SystemExit("GEMINI_API_KEY is missing from the provider environment file.")
+os.environ["GEMINI_API_KEY"] = key
 uvicorn.run("app.main:app", host="127.0.0.1", port=8000)
 "@ | & $py -
 ```
@@ -101,7 +122,19 @@ Start the UI in a separate PowerShell terminal.
 
 ```powershell
 Set-Location 'D:\workspace\ImpactTrace-candidate-e5a29473\frontend'
+$env:VITE_API_BASE_URL = ''
+$env:VITE_REGISTRATION_MODE = 'open'
 npm.cmd run dev -- --host 127.0.0.1
 ```
 
 Exact bundled synthetic pricing source is eligible for component review in an authenticated developer workspace. Optional public source approval uses space-separated SHA-256 values of the complete UTF-8 text retained by the immutable snapshot in `GEMINI_APPROVED_FILE_HASHES`. A reviewer must inspect the file before approving it. Being publicly accessible never establishes approval by itself. Private GitHub source and unapproved ZIP content stay local. Approval permits an explicit review request for the selected snippet and never permits writes or code execution.
+
+## Gemini-enabled local acceptance
+
+- Import an authorized non-sensitive public repository. Check the analyzed revision and refresh the external evidence.
+- Use Repository Health and Engineering Assistant to request architecture observations. Check the displayed requested and serving model, then follow the cited source references.
+- Check a dependency recommendation and a recorded change-impact explanation. Verify the advisory or version evidence and distinguish static impact from provider interpretation.
+- With approved source such as the exact synthetic pricing sample, request a Monaco improvement. Preview the read-only diff, transfer it to What-if, and check that it changes only the working copy.
+- Confirm a demo session and unapproved or confidential source cannot request source review. Check that a provider failure remains visible while deterministic findings stay accessible. Use a controlled local failure or fixture and avoid exhausting provider quota.
+
+The connected CLI scenarios passed. Record this interactive acceptance separately after running it.

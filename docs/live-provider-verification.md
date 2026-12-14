@@ -1,4 +1,10 @@
-# Phase 8 live provider verification
+# Live provider verification
+
+## Final candidate connected checks
+
+The user completed connected Windows verification on 14 December 2026. GitHub revision, commits, PRs, releases, tags, CI and check runs were verified. Java workspace verification and PR #190 passed. C workspace verification passed with no PR supplied. PyPI, npm, Maven Central and OSV requests succeeded. Gemini 3.1 Flash-Lite served all four synthetic application-level scenarios through SDK 1.75.0 on Python 3.13.2. See [connected evidence and local acceptance](intelligence-verification.md). Current production activation and hosted verification remain pending. No live Neon operation was performed during final preparation.
+
+## Historical Phase 8
 
 Updated 11 December 2026. Provider access from normal Windows PowerShell and the restricted workspace was checked separately. The original `.env`, provider credentials and `ENABLE_AI=false` were preserved.
 

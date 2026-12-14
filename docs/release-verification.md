@@ -1,4 +1,8 @@
-# Phase 10A release verification
+# Release verification
+
+The final candidate includes the [14 December connected Windows results](intelligence-verification.md) and [local release checks](../IMPLEMENTATION_STATUS.md). Native Linux jobs, an enabled local acceptance pass, and hosted validation remain distinct gates. The current candidate has not been published.
+
+## Historical Phase 10A
 
 The figures below describe an earlier checkpoint. See the [implementation status](../IMPLEMENTATION_STATUS.md) for the current benchmark comparison, verification and connected checks still required.
 

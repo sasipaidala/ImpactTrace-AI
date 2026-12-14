@@ -262,7 +262,10 @@ class Source:
     def java(self, node, source, scope, local):
         kind = node.type
         name = text(field(node, "name"))
-        join = lambda part: ".".join(filter(None, (scope, part)))
+
+        def join(part):
+            return ".".join(filter(None, (scope, part)))
+
         if kind == "package_declaration" and self.package:
             self.add(node, f"Java:package:{self.package}:{self.path}", self.package, "package")
         elif kind == "import_declaration":

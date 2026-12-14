@@ -106,3 +106,15 @@ On an approved empty target, an operator can add a developer through `python -m 
 ## Repository intelligence activation
 
 The current local schema head is `0002`. Manifest metadata uses existing JSON columns. GitHub, registry and OSV verification require outbound HTTPS and are bounded at the application. The backend needs both the locked Python runtime and the locked Node syntax worker. Leave `ENABLE_AI=false` until the connected provider check passes. Enabling semantic generation requires the server-side Gemini SDK, an approved free-quota model, `ENABLE_AI=true`, and `GEMINI_SEMANTIC_VERIFIED=true`. The default hashed runtime installation omits the optional SDK. Produce and verify a hashed Linux runtime for the SDK before activating it on Render. See [connected verification](intelligence-verification.md) and [native parser verification](native-runtime.md).
+
+### Final candidate environment handoff
+
+Windows live generation on 14 December 2026 used `gemini-3.1-flash-lite`. Follow the [disposable SQLite acceptance runbook](intelligence-verification.md#start-the-verified-configuration-locally) for enabled local use only. Production activation requires separate approval, credit and quota confirmation, a verified hashed Linux runtime including the SDK, and hosted privacy and failure tests.
+
+| Location | Required release configuration |
+| --- | --- |
+| Neon | Approved Free project, branch and database. Save pooled TLS URL as `DATABASE_URL` for Render. Supply the direct TLS URL as `DIRECT_DATABASE_URL` only in the operator migration environment. Verify revision `0002` before enabling traffic. |
+| Render | Use the verified candidate, backend root, exact Python and Node versions in the Blueprint, `APP_ENV=production`, `REGISTRATION_MODE=disabled`, `ENABLE_DEMO_MODE=true`, `MAX_DEMO_ACCOUNTS=24`, `ENABLE_AI=false`, `GEMINI_SEMANTIC_VERIFIED=false`, production `DATABASE_URL`, exact Pages URL in `ALLOWED_ORIGINS`, `JWT_SECRET_KEY` and a separate shared `PAGES_PROXY_SECRET`. Leave operator tokens and Gemini key unset. |
+| Cloudflare Pages | Build from `frontend` with `npm ci && npm run build` and publish `dist`. Set `VITE_REGISTRATION_MODE=disabled` and leave `VITE_API_BASE_URL` unset for the same-origin proxy. Set `API_UPSTREAM` to the exact HTTPS Render origin, `API_PUBLIC_ORIGIN` to the exact HTTPS Pages origin, and the matching secret `PAGES_PROXY_SECRET` in production Functions only. Verify Fail closed and separate preview settings. |
+
+Keep auto-deploy off. The publication and hosting steps require separately authorized execution after local acceptance.
