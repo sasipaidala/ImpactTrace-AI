@@ -78,3 +78,10 @@ storage-state*.json
 !/docs/screenshots/phase6/dependency-minimap-after.png
 !/docs/screenshots/phase6/incidentbrain-desktop-dark.png
 !/docs/screenshots/phase6/code-desktop-dark.png
+
+# Local Chromium captures of the illustrative scene and synthetic order-suite ZIP.
+!/docs/screenshots/spatial/
+/docs/screenshots/spatial/*
+!/docs/screenshots/spatial/ripple.png
+!/docs/screenshots/spatial/flat.png
+!/docs/screenshots/spatial/graph-light.png

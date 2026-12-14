@@ -1,10 +1,12 @@
 # ImpactTrace AI implementation report
 
-## Status
+## Status on 14 December 2026
 
-The spatial checkpoint integrates the Three.js scene through Fiber and Drei, an illustrative GSAP ripple and scroll chapter, and a bounded spatial view over the same graph and selection as React Flow. The workspace adds impact and incident replay, proposed link deltas, question-to-evidence navigation and job-state markers. The local parser suite now passes 86 tests. Frontend lint, type checking and 12 unit tests passed. A fresh SQLite migration reached head 0002. Full browser verification is in progress.
+The local candidate on `enhancement/polyglot-spatial` adds JS, JSX, TS and TSX syntax analysis alongside Python, selected HTTP links to FastAPI and source-linked impact evidence. TypeScript 5.9.3 runs as a bounded Node parser. Three.js, Fiber, Drei and GSAP power the illustrative landing ripple and optional bounded architecture view. The workspace includes impact and incident playback, link deltas, evidence navigation and job-state markers.
 
-## Initial language checkpoint
+All 146 local checks passed (86 backend, 12 frontend, 47 Chromium, 1 restricted-release smoke). TypeScript, ESLint, production builds, pip check and disposable SQLite migration to 0002 passed. Initial JS is 255,706 bytes. Graph readiness was slower than the baseline rerun. Ruff, connected audits, native Linux, CI, hosted and manual acceptance verification remain pending. No push, merge, live migration or deployment. See [capabilities, verification, review commands and inventory](docs/spatial-review.md).
+
+## Initial language checkpoint (historical)
 
 The local enhancement branch adds bounded JS, JSX, TS and TSX syntax parsing with the pinned TypeScript 5.9.3 parser in a subprocess. Python retains AST identifiers. The first checkpoint passed 83 backend tests and frontend type checking. New deployments require Node and the backend npm lock. No schema changes. Spatial integration and complete regression remain pending.
 

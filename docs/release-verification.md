@@ -1,5 +1,7 @@
 # Phase 10A release verification
 
+The figures below describe an earlier checkpoint. See the [14 December local review](spatial-review.md) for the current benchmark comparison, verification and connected checks still required.
+
 Reviewed 11 December 2026. Local release preparation is ready for private publication review. Native Linux verification, GitHub Actions and hosted verification remain gates.
 
 | Area | Evidence and status |

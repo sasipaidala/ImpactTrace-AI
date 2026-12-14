@@ -1,16 +1,43 @@
 # ImpactTrace AI
 
-ImpactTrace AI links Python repository architecture, code changes and production incident evidence to an immutable revision. It helps an engineer answer what a function depends on, what a proposed change could affect, and which source locations an error actually points to.
+ImpactTrace AI links repository architecture, code changes and production incident evidence to an immutable revision. It helps an engineer answer what a function depends on, what a proposed change could affect, and which source locations an error actually points to.
 
 | Engine | Reads | Produces |
 | --- | --- | --- |
-| RepoMind | Python files from an authorized GitHub or ZIP snapshot | Qualified symbols, directed dependencies, route and model hints, and circular paths |
+| RepoMind | Python, JavaScript, TypeScript, JSX and TSX from an authorized GitHub or ZIP snapshot | Qualified symbols, directed dependencies, route and model hints, and circular paths |
 | ImpactTrace | A component, proposed edit, unified diff or pinned Git revisions | Direct and indirect dependents, dependency paths, and a transparent risk score |
 | IncidentBrain | Uploaded logs and supplied deployment events | Grouped errors, UTC timeline and source-linked candidate causes |
 
-RepoMind parses Python source with the standard-library AST and builds qualified-symbol, module and dependency relationships using NetworkX. ImpactTrace follows dependency paths from a proposed change against the selected snapshot. IncidentBrain correlates redacted logs and traceback locations with that revision. Static analysis supports investigation and leaves runtime behavior for independent verification.
+RepoMind uses Python AST and a separate TypeScript syntax parser for JS/TS and JSX/TSX. It builds qualified-symbol, module and dependency relationships using NetworkX. ImpactTrace follows dependency paths from a proposed change against the selected snapshot. IncidentBrain correlates redacted logs and traceback locations with that revision. Static analysis supports investigation and leaves runtime behavior for independent verification.
 
 The frontend uses React, TypeScript, Vite, React Flow, Monaco, Recharts and Motion. FastAPI and SQLAlchemy run with SQLite locally and PostgreSQL in the proposed hosted setup. Browser requests use a same-origin Pages Function in that setup. App sessions are revocable, refresh cookies are scoped to auth routes, repository access is owner-scoped, and analyses are bounded. The Engineering Assistant uses **Local evidence**. Gemini generation is disabled.
+
+## Explore the system
+
+Follow a proposed edit from a TypeScript client to a FastAPI route, then check the caller chain against an immutable revision. The unified Architecture Intelligence workspace supports 2D React Flow with a minimap and optional 3D exploration. Review coverage and unresolved evidence before interpreting a result. [Capabilities, visual controls, dependencies and limits](docs/spatial-review.md)
+
+The public Dependency Ripple uses an illustrative seven-module system. Three.js, React Three Fiber, Drei and GSAP load on demand. ScrollTrigger reveals six steps. Liquid Optics handles the sidebar, selectors, transfers and confirmations. Both themes support keyboard controls and reduced motion.
+
+```mermaid
+flowchart LR
+  UI[React workspace] -->|Same origin| Proxy[Pages Function]
+  Proxy -->|Authenticated proxy| API[FastAPI]
+  API --> DB[(PostgreSQL or local SQLite)]
+  API --> Scan[Bounded snapshot job]
+  Scan --> Py[Python AST]
+  Scan --> JS[Node syntax worker]
+  Py --> Graph[Unified graph]
+  JS --> Graph
+  Graph --> DB
+```
+
+### Local browser captures
+
+![Illustrative Dependency Ripple in Neon Obsidian](docs/screenshots/spatial/ripple.png)
+
+[TypeScript to Python in the 2D API map](docs/screenshots/spatial/flat.png) · [The same ZIP in Platinum Mocha 3D](docs/screenshots/spatial/graph-light.png)
+
+### Earlier interface captures
 
 ![ImpactTrace AI landing page with synthetic checkout-service evidence](docs/screenshots/phase6/landing-desktop-dark.png)
 
@@ -24,6 +51,7 @@ Install Python 3.13 and Node.js 22.12 or newer. Use two PowerShell terminals fro
 
 ```powershell
 cd backend
+npm.cmd ci --ignore-scripts --no-audit
 py -3.13 -m venv .venv-clean
 .\.venv-clean\Scripts\python.exe -m pip install -r requirements.txt
 $env:APP_ENV = 'development'
@@ -63,7 +91,7 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Reloading the application r
 ## Demo workflow
 
 1. Select **Explore live demo**. The demo uses the same analysis and persistence code as the developer workspace.
-2. Open **Architecture** and select `store.pricing`. Its source code, relationships and revision identify the evidence.
+2. Open **Architecture Intelligence** and select `store.pricing`. Its source code, relationships and revision identify the evidence.
 3. Open **What-if simulator**, choose `store/pricing.py`, and select **Try sample fix**. Run the analysis and inspect the affected checkout function and API.
 4. Open **Log explorer** and upload [checkout.log](backend/app/demo/checkout.log). Add an optional deployment timestamp of `2026-12-10 08:35 UTC`.
 5. Inspect **ZeroDivisionError** in **Incidents**. Review its traceback frames, affected checkout path, and overlapping example commit.
@@ -73,7 +101,7 @@ The demo fixture and history are synthetic. Demo accounts expire after eight hou
 
 ## Tests
 
-The latest local release run passed 77 backend tests, 12 frontend unit tests, 29 Chromium scenarios and a separate closed-signup smoke test. TypeScript, ESLint and the production build passed. The initial production JavaScript and preloaded runtime total 250,817 bytes. [Release verification](docs/release-verification.md)
+The local spatial candidate passed 86 backend tests, 12 frontend unit tests, 47 Chromium scenarios and a restricted-signup smoke test. See the [local review](docs/spatial-review.md) and [implementation status](IMPLEMENTATION_STATUS.md) for benchmark results and blocked checks. Earlier CI applies only to its tested commit.
 
 ```powershell
 # From backend

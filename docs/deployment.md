@@ -57,10 +57,12 @@ ROLLBACK;
 
 ## Render
 
+The spatial candidate additionally requires Node on PATH during build **and** runtime. Keep the backend npm lock next to the Python lock. The Blueprint sets NODE_VERSION and checks TypeScript loading during build. Verify runtime access by importing a synthetic mixed-language ZIP in an isolated preview before allowing public use. Stop on missing binaries or parser timeouts. Measure V8 and FastAPI memory together on the target. No new Python packages, secrets or migration revisions are required.
+
 | Setting | Candidate |
 | --- | --- |
-| Plan, region, root and Python | Free, Singapore, `backend`, Python 3.13.18 |
-| Build | `python -m pip install --require-hashes --only-binary=:all: -r requirements-linux.lock && python -m pip check` |
+| Plan, region, root and Python | Free, Singapore, `backend`, Python 3.13.18, Node 22.24.0 for the parser |
+| Build | `npm ci --ignore-scripts --no-audit && node -e "require('typescript')" && python -m pip install --require-hashes --only-binary=:all: -r requirements-linux.lock && python -m pip check` |
 | Start | The [Blueprint](../render.yaml) binds one Uvicorn worker to `0.0.0.0` and `PORT`. It disables proxy header interpretation and access logs, caps concurrency at 32, and allows up to 20 seconds for graceful request shutdown. |
 | Health | `/health` reports liveness. `/ready` requires the service to read precisely one Alembic revision at `0002`. Production reuses each result for five seconds and allows one database probe at a time. Startup checks the schema revision before recovering queued work. |
 | Settings | `APP_ENV=production`, pooled `DATABASE_URL`, generated `JWT_SECRET_KEY`, `PAGES_PROXY_SECRET`, exact Pages `ALLOWED_ORIGINS`, `REGISTRATION_MODE=disabled`, `ENABLE_DEMO_MODE=true`, `MAX_DEMO_ACCOUNTS=24`, `ENABLE_AI=false` |
@@ -76,7 +78,7 @@ Free Render can suspend or restart the worker. PostgreSQL stores source, immutab
 
 | Setting | Candidate |
 | --- | --- |
-| Repository | Existing private repository, `main`. Disable automatic production deployments. |
+| Repository | Existing private repository, same CI-approved commit as the backend. Disable automatic production deployments. |
 | Build | Root `frontend`, Node 22.24.0, `npm ci && npm run build`, output `dist`. Use `frontend/.node-version` or set `NODE_VERSION`. |
 | Public build settings | `VITE_REGISTRATION_MODE=disabled`. Leave `VITE_API_BASE_URL` unset for same-origin API calls. |
 | Functions production bindings | `API_UPSTREAM` is the exact HTTPS `onrender.com` origin. `API_PUBLIC_ORIGIN` is the exact HTTPS `pages.dev` production origin. |
@@ -95,7 +97,7 @@ Approve closed public signup, existing authorized logins and the limited public 
 On an approved empty target, an operator can add a developer through `python -m scripts.provision_developer` from `backend`. In an interactive terminal, set `APP_ENV=development`, use a disposable value for `DATABASE_URL`, and load the separately verified pooled runtime URL into `IMPACTTRACE_BOOTSTRAP_DATABASE_URL` from the secret store. The CLI checks TLS configuration and revision `0002`, prompts for a password without echo, and creates one developer with an audit entry. It leaves existing accounts and hosted signup policy intact. Close the terminal session after provisioning.
 
 - Production allows 24 live demo accounts with eight-hour expiry, ten authentication operations per client address per minute, one demo creation at a time, and two simultaneous heavy analysis/export operations. The demo uses the checked-in fixture and makes no GitHub calls.
-- Limits include 25 MiB compressed ZIP uploads, a 100 MiB expanded cap, 300 Python files, 5 MiB selected source and 10 MiB log uploads. One job worker processes at most five pending jobs globally and two per user. Existing caps apply to repository and snapshot retention and retained analysis data.
+- Limits include 25 MiB compressed ZIP uploads, a 100 MiB expanded cap, 300 supported source files, 5 MiB selected source and 10 MiB log uploads. One job worker processes at most five pending jobs globally and two per user. Existing caps apply to repository and snapshot retention and retained analysis data.
 - GitHub’s anonymous quota is shared by hosted egress. Authorized GitHub access can use a narrowly scoped request-specific token. Gemini remains disabled and the Engineering Assistant uses Local evidence.
 - Rate and concurrency limits live in one process and reset on restart. Aggregate storage and audit growth, real cold-start recovery and hosted quota behavior require measurement. Use the hosted checklist before sharing the portfolio link.
 

@@ -1,5 +1,7 @@
 # ImpactTrace AI Phase 7 performance
 
+The figures below describe an earlier checkpoint. See the [14 December local review](spatial-review.md) for the current benchmark comparison, verification and connected checks still required.
+
 Measured on 11 December 2026 on a Windows host with an Intel Core i5-1335U, Node 26.14.0, Vite 8.4.2, Chromium 159.0.8154.6 and Python 3.13.2. The backend benchmark used FastAPI, HTTPX 0.28.1, SQLite and NetworkX. Frontend and backend measurements use the checked-out Phase 6 baseline and the Phase 7 implementation. The browser comparison used both production bundles against the same Phase 7 API on fresh local SQLite previews to isolate the frontend changes.
 
 ## Frontend
