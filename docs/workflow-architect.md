@@ -1,5 +1,31 @@
 # Intelligent Workflow Architect
 
+## Graph and semantic refinement
+
+The Workflow Architect uses its own responsive React Flow presentation. Variable-width typed cards expose icons, certainty-styled and directional edges, labels on focused relationships, and static condition diamonds. System Architecture groups the module view by presentation role. Its inspector can expand an individual module into canonical components. The graph filters and cited evidence are collapsible. Desktop users can resize the inspector with the width control. The minimap opens on demand, and fitting follows topology changes and canvas resizes. Playback provides step descriptions, speed, reset, and a path highlight. Reduced motion retains manual navigation.
+
+A decision diamond cites recognized source syntax and its owning candidate. The graph does not assign true or false outcomes to relationships. Data lineage, database cardinality and full external-service or deployment topology remain limited to available evidence. Unresolved references are cited in a separate inspector section. Dependency and Change Impact retain their dedicated views. Reports remain the supported export path. Standalone SVG and PNG export were deferred because a durable redaction and snapshot-provenance contract for detached images was not verified.
+
+Gemini now receives anonymous, bounded step records with fixed roles, HTTP operation categories, and typed links. A limited Python evidence pass recognizes explicitly imported framework dependencies, security declarations, validators, HTTP clients and SQL statement constructors. The provider input includes only allowlisted categories and anonymous ordinals. It excludes source strings, names, literal URLs, paths, and conditions themselves. Step descriptions must reference a valid step in the asserted workflow. Valid descriptions attach to the canonical component on the server, and never change graph evidence or metrics. The existing public visibility and consent checks remain mandatory. Saved older interpretations become cache misses under the revised configuration. Alembic remains at `0005`.
+
+A local paired 48-node computation measured 0.057 ms for the previous hierarchy function, 0.076 ms for the workflow placement and 0.087 ms for system grouping. These are layout calculations only, excluding network and browser painting. The local implementation keeps the tested cards separated without another dependency. ELK.js was not installed or benchmarked.
+
+### Refinement verification
+
+Windows regression passed 146 backend tests, 14 frontend unit tests, 57 Chromium scenarios and one restricted-signup smoke. Ruff, TypeScript, ESLint and both production build modes passed. The initial JavaScript measured 256,204 bytes, up 72 bytes from the baseline. A synthetic live request returned three validated step explanations using `gemini-3.1-flash-lite`. The repeat used the saved result without another generation request.
+
+| Public repository | Canonical nodes / relationships | Candidates | Import through analysis | Browser navigation through rendered System graph |
+| --- | ---: | ---: | ---: | ---: |
+| [FastAPI CRUD](https://github.com/testdrivenio/fastapi-crud-async) | 54 / 7 | 6 | 1,567 ms | 1,018 ms |
+| [FastAPI and React](https://github.com/jarrettmeyer/fastapi-react) | 41 / 23 | 8 | 3,465 ms | 996 ms |
+| [Spring REST Service](https://github.com/spring-guides/gs-rest-service) | 22 / 2 | 2 | 3,250 ms | 945 ms |
+| [finsberg/fastapi-react-app](https://github.com/finsberg/fastapi-react-app) | 183 / 103 | 12 | 7,149 ms | 1,262 ms |
+| [marcslopz/monorepo](https://github.com/marcslopz/monorepo) | 1,168 / 734 | 28 | 6,089 ms | 1,084 ms |
+
+These are individual local samples including GitHub transport, API readiness polling and browser component initialization. They do not establish hosted latency or a before-and-after paint comparison. The public acceptance checks used disposable SQLite and left Gemini off. The official FastAPI full-stack template hit the archive safety boundary. The other two mixed-language imports exercised the larger-node path with the boundary intact.
+
+Local captures are under `frontend/test-results/workflow-refinement`. These include public System Architecture, Business Workflow and API Sequence views and controlled Database Relationships, analytics, fullscreen and Platinum Mocha mobile views. The live AI check used anonymous evidence from a synthetic fixture.
+
 Workflow Architect opens from the Workbench navigation or the repository row. The repository and revision controls define the evidence scope. ZIP uploads and GitHub imports build static candidates in the existing analysis job, then persist them inside the immutable snapshot. Cached scans reuse the same snapshot. Legacy snapshots derive workflow summaries on demand and reuse them in a bounded process cache. A workflow-specific failure leaves the canonical architecture available.
 
 ## Diagram capabilities
@@ -23,7 +49,7 @@ Existing language adapters cover Python, JavaScript, TypeScript, JSX, TSX, Java,
 - `POST /api/v1/repositories/github` accepts optional boolean `interpret_workflows`. A newly queued eligible scan can interpret after the static snapshot commits. A cached import reuses its snapshot. The Workbench action can request interpretation for a previously scanned snapshot.
 - Reports use the existing architecture PDF and JSON report pipeline. Exported workflow summaries carry the revision and report generation time. The architecture report uses existing title/source redaction. Standalone SVG and PNG export are unavailable.
 - The workflow engine caps candidates at 40, steps at 24 and relationships at 60 per candidate. The canvas displays up to 48 components at once. Strong and weak components use unique directed graph pairs. Fan-in and fan-out count directed neighbors. Degree centrality divides total degree by `n − 1` where available. Reachability counts distinct descendants for summarized nodes. Betweenness uses at most 16 deterministically sampled source nodes and is omitted above 1,500 nodes. Centrality describes graph position.
-- Gemini receives at most eight anonymous workflow references, static categories and bounded counts. It receives no repository paths, names, free-text instructions, code or logs from this feature. References must validate against the generated allowlist. Extra structured fields, including invented component, path, line or relationship references, are rejected. Prose stays labeled as a hypothesis. The canonical graph and deterministic risk findings are immutable.
+- Gemini receives at most six anonymous workflow references with bounded step and relationship records. It receives no repository paths, names, free-text instructions, code or logs from this feature. References must validate against the generated allowlist. Extra structured fields, including invented component, path, line or relationship references, are rejected. Prose stays labeled as a hypothesis. The canonical graph and deterministic risk findings are immutable.
 - Revision `0005` adds a snapshot-owned interpretation table with one row per snapshot, configuration invalidation and cascading deletion. Automatic attempts are optional and best effort after the static commit. Cached results use zero Gemini requests. A cache miss makes one bounded generation call with the existing permitted fallback rules. The provider slot and request and token limits were not increased.
 
 ## Local acceptance

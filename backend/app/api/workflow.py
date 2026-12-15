@@ -8,12 +8,18 @@ from sqlalchemy import select
 from .common import context, fail, route
 from .health import cached as read_cache, remember
 from .. import config, services
-from ..database import Repository, Snapshot, User, WorkflowInterpretation, iso, utcnow
-from ..engines import workflows
+from ..database import Component, Repository, Snapshot, SourceFile, User, WorkflowInterpretation, iso, utcnow
+from ..engines import workflow_evidence, workflows
 from ..integrations import gemini, github, semantic
 from ..security.inputs import redact
 
 SLOT = Lock()
+
+
+class StepExplanation(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    step: str = Field(max_length=4)
+    explanation: str = Field(min_length=1, max_length=225)
 
 
 class Interpretation(BaseModel):
@@ -22,6 +28,7 @@ class Interpretation(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     summary: str = Field(min_length=1, max_length=400)
     verification: str = Field(min_length=1, max_length=220)
+    steps: list[StepExplanation] = Field(default_factory=list, max_length=6)
 
 
 class WorkflowResponse(BaseModel):
@@ -30,7 +37,7 @@ class WorkflowResponse(BaseModel):
     observations: list[Interpretation] = Field(min_length=1, max_length=8)
 
 
-def validate_interpretation(body, references):
+def validate_interpretation(body, references, steps=None):
     try:
         if not isinstance(body, str) or len(body) > 8500:
             raise ValueError
@@ -41,8 +48,14 @@ def validate_interpretation(body, references):
             if row.workflow not in references or row.workflow in seen:
                 raise ValueError
             seen.add(row.workflow)
+            step_map = (steps or {}).get(row.workflow, {})
+            if (len({item.step for item in row.steps}) != len(row.steps)
+                    or any(item.step not in step_map for item in row.steps)):
+                raise ValueError
             rows.append({"workflow": references[row.workflow], "name": redact(row.name),
-                         "summary": redact(row.summary), "verification": redact(row.verification)})
+                         "summary": redact(row.summary), "verification": redact(row.verification),
+                         "steps": [{"component": step_map[item.step], "explanation": redact(item.explanation)}
+                                   for item in row.steps]})
         return {"purpose": redact(value.purpose), "observations": rows}
     except (ValidationError, ValueError, RecursionError):
         raise gemini.GeminiError("invalid_evidence", "Gemini returned invalid workflow references.") from None
@@ -70,7 +83,7 @@ def enabled_for(user, repo):
 
 
 def current_configuration():
-    return workflows.identify(workflows.VERSION, config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL)
+    return workflows.identify(workflows.VERSION, "structured-roles-v2", config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL)
 
 
 def interpret_import(db, snapshot_id):
@@ -121,19 +134,22 @@ def interpret(db, user, snap, repo, static, configuration):
         if cached and cached.configuration == configuration:
             return cached.result
         github.metadata(github.slug(repo.url), None)
-        candidates = static["workflows"][:8]
+        candidates = static["workflows"][:6]
         references = {f"W{index}": row["id"] for index, row in enumerate(candidates, 1)}
-        shaped = [{"workflow": key, "kind": row["kind"], "steps": len(row["steps"]),
-                   "http_calls": sum(edge["kind"] == "request" for edge in row["relationships"]),
-                   "branch_syntax": sum(item["kind"] in {"if", "ifexp", "match"} for step in row["steps"]
-                                        for item in step["signals"])}
-                  for key, row in zip(references, candidates)]
+        component_ids = {step["component"] for item in candidates for step in item["steps"][:workflow_evidence.LIMIT]}
+        nodes = {node["id"]: node for node in db.scalars(
+            select(Component.evidence).where(Component.snapshot_id == snap.id, Component.qualified_name.in_(component_ids)))}
+        paths = {node["path"] for node in nodes.values() if node["path"].lower().endswith(".py")}
+        sources = dict(db.execute(select(SourceFile.path, SourceFile.source).where(
+            SourceFile.snapshot_id == snap.id, SourceFile.path.in_(sorted(paths)[:24]))).all()) if paths else {}
+        shaped, refs = workflow_evidence.summarize(candidates, nodes, sources)
         try:
             result = semantic.generate(
-                json.dumps(shaped), user.id, WorkflowResponse, lambda body: validate_interpretation(body, references),
+                json.dumps(shaped), user.id, WorkflowResponse, lambda body: validate_interpretation(body, references, refs),
                 max_tokens=1200, instructions=(
                     "Summarize these anonymous static workflow candidates. Reference only the supplied workflow IDs. "
-                    "Give cautious names and verification suggestions. Do not assert a business purpose when evidence "
+                    "Give operation-level names, supported step explanations using their local step reference, and verification suggestions. "
+                    "Relationships are static and the listed order is not a runtime trace. Do not assert a business purpose when evidence "
                     "is insufficient. Do not cite paths, source locations, symbols, external services or runtime events."
                 ),
             )

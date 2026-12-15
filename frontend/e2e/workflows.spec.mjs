@@ -23,6 +23,7 @@ test("workflow canvas switches diagrams, steps through source and keeps snapshot
   }
   await page.getByLabel("Diagram").selectOption("system")
   await expect(canvas.getByRole("group", { name: "Interactive dependency graph" })).toBeVisible()
+  await canvas.getByRole("button", { name: "Graph filters" }).click()
   await page.getByLabel("Direction").selectOption("vertical")
   await page.getByLabel("Search graph").fill("nonexistent-component")
   await expect(canvas.getByText(/No supported evidence/)).toBeVisible()

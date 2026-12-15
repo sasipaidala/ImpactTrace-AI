@@ -1,5 +1,9 @@
 # ImpactTrace AI implementation report
 
+## Workflow Architect visual and semantic refinement
+
+The graph canvas now presents typed cards, compact graph controls, cited decisions and uncertainty, grouped system modules, a resizable inspector and improved static playback. Analytics use recorded component kinds, file coverage and dependency concentration. Gemini's versioned evidence contract includes bounded semantic categories and validates step references without transmitting source or literals. Alembic remains at `0005`. Local verification passed 146 backend, 14 frontend unit and 57 Chromium tests plus the restricted-signup smoke. Five public repositories imported successfully. The live synthetic interpretation returned three grounded step explanations and required one generation request. See the [Workflow Architect guide](docs/workflow-architect.md).
+
 ## Intelligent Workflow Architect
 
 Static workflow candidates are produced by repository scans and stored with the immutable snapshot. The Workbench includes diagram projections, playback, source inspection, graph metrics and report links. Eligible GitHub scans can request Gemini with explicit consent. Migration `0005` stores validated interpretations. Disposable SQLite and PostgreSQL upgrades passed. The confirmed-Free live request returned a validated interpretation and the repeat request used its persisted cache. See the [workflow capability and verification guide](docs/workflow-architect.md) for partial capabilities and acceptance commands.

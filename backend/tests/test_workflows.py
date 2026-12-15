@@ -110,7 +110,8 @@ def test_consent_quota_fallback_and_semantic_cache(client, monkeypatch):  # noqa
 
     def generate(contents, _, _schema, validate, **options):
         assert "private-looking.py" not in contents and "/items" not in contents
-        assert set(json.loads(contents)[0]) == {"workflow", "kind", "steps", "http_calls", "branch_syntax"}
+        assert set(json.loads(contents)[0]) == {"workflow", "entry", "steps", "relationships"}
+        assert json.loads(contents)[0]["steps"][0]["operation"] == "retrieve"
         return {"status": "complete", "serving_model": "fixture",
                 "result": validate(json.dumps({"purpose": "Cannot determine", "observations": [row]}))}
 
@@ -160,3 +161,33 @@ def test_public_import_can_opt_in_to_automatic_interpretation(client, monkeypatc
     provider.assert_called_once()
     assert client.request("POST", route("repositories/github"), {"url": url, "interpret_workflows": True})[0] == 200
     provider.assert_called_once()
+
+
+def test_step_projection_uses_only_fixed_lexicon_and_validates_step_scope():
+    from app.engines import workflow_evidence
+
+    source = """from fastapi import Security, HTTPException
+from requests import get
+def secret_name():
+    Security(secret_dependency)
+    get("https://internal.invalid")
+    raise HTTPException(401, "identifier")
+"""
+    node = {"id": "secret_name", "path": "sensitive.py", "line": 3, "end": 6, "kind": "api", "method": "POST"}
+    candidates = [{"entry": node["id"], "steps": [{"component": node["id"], "signals": [{"kind": "raise"}]}],
+                   "relationships": []}]
+    payload, refs = workflow_evidence.summarize(candidates, {node["id"]: node}, {node["path"]: source})
+    assert payload[0]["steps"] == [{"step": "S1", "role": "endpoint", "operation": "submit",
+                                   "signals": ["HTTP client operation", "HTTP error", "raises exception",
+                                               "security dependency"]}]
+    wire = json.dumps(payload)
+    assert not any(value in wire for value in ("secret_name", "sensitive.py", "internal.invalid", "identifier"))
+    row = {"workflow": "W1", "name": "Submission", "summary": "Possible submission",
+           "verification": "Check authorization", "steps": [{"step": "S1", "explanation": "Calls a dependency"}]}
+    parsed = workflow.validate_interpretation(json.dumps({"purpose": "Unknown", "observations": [row]}),
+                                              {"W1": "workflow-id"}, refs)
+    assert parsed["observations"][0]["steps"][0]["component"] == node["id"]
+    row["steps"][0]["step"] = "S2"
+    with pytest.raises(gemini.GeminiError, match="invalid workflow"):
+        workflow.validate_interpretation(json.dumps({"purpose": "Unknown", "observations": [row]}),
+                                         {"W1": "workflow-id"}, refs)

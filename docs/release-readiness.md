@@ -1,5 +1,9 @@
 # ImpactTrace AI release readiness
 
+## Workflow Architect refinement
+
+The refined presentation is limited to the Workflow Architect surface and its semantic overlay. Repository visibility, consent and quota controls remain in effect. The strengthened evidence contract rejects cross-workflow and fabricated step references. The schema remains at `0005`. Windows passed the updated 218 automated checks, five public repository imports and a live synthetic Gemini acceptance. **Not ready for hosted release.** Native Linux CI and hosted acceptance remain open. [Workflow Architect verification and limits](workflow-architect.md)
+
 ## Intelligent Workflow Architect checkpoint
 
 The workflow feature adds a new schema and application surface. **Not ready for hosted release.** Local testing passed the disposable SQLite and PostgreSQL migrations, protected snapshot access and mocked Gemini with automatic consent, quota fallback and cache verification. The operator confirmed current Free eligibility and a live synthetic workflow interpretation succeeded with a single generation request. Native Linux CI and hosted acceptance remain open. See the [workflow capability matrix and acceptance guide](workflow-architect.md) for the latest local evidence and [architecture](architecture.md) for analysis boundaries.

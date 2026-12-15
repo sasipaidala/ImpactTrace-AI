@@ -21,6 +21,7 @@ export function Playback({label,index,last,seek}:{label:string;index:number;last
     <input style={{width:"min(135px, 100%)"}} type="range" aria-label={label+" position"} min={0} max={last} value={index} onChange={e=>move(Number(e.target.value))}/>
     <Button aria-label={"Next "+label} disabled={index>=last} onClick={()=>move(index+1)}>Step</Button>
     <Button disabled={index===last} onClick={()=>move(last)}>Show all</Button>
+    {label === "workflow" && <Button onClick={()=>move(0)}>Reset playback</Button>}
     {label === "workflow" && <label>Speed<select value={speed} onChange={event=>setSpeed(Number(event.target.value))}>
       <option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option>
     </select></label>}

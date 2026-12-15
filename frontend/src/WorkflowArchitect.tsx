@@ -1,8 +1,6 @@
 import { useMemo, useRef, useState } from "react"
 import { api, payload } from "./api"
-import { ChartCard } from "./ChartCard"
-import { valueRows } from "./analytics"
-import { GraphView } from "./GraphView"
+import WorkflowDiagram from "./WorkflowDiagram"
 import { moduleGraph, type Layout } from "./graph-model"
 import { useAction, useRemote } from "./hooks"
 import { Playback } from "./Playback"
@@ -22,7 +20,7 @@ type Entity = {
 }
 type Interpretation = {
   status: string; notice?: string; serving_model?: string
-  result?: { purpose: string; observations: { workflow: string; name: string; summary: string; verification: string }[] }
+  result?: { purpose: string; observations: { workflow: string; name: string; summary: string; verification: string; steps?: {component: string; explanation: string}[] }[] }
 }
 type WorkspaceData = {
   status: string; workflows: Candidate[]; candidate_count: number; entities: Entity[]
@@ -73,8 +71,9 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
   const [layout, setLayout] = useState<Layout>("hierarchy")
   const [direction, setDirection] = useState<"horizontal" | "vertical">("horizontal")
   const [spacing, setSpacing] = useState(1)
-  const [minimapCollapsed, setMinimapCollapsed] = useState(() => matchMedia("(max-width: 700px)").matches)
-  const [minimapEnlarged, setMinimapEnlarged] = useState(false)
+  const [inspectorWidth, setInspectorWidth] = useState(252)
+  const [expandedGroup, setExpandedGroup] = useState("")
+  const [filters, showFilters] = useState(false)
   const [componentType, setComponentType] = useState("")
   const [page, setPage] = useState(0)
   const [interpretation, setInterpretation] = useState<Interpretation | null>(null)
@@ -82,7 +81,7 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
   const data = remote.data
   const lookup = useMemo(() => new Map(graph.nodes.map(node => [node.id, node])), [graph.nodes])
   const architecture = useMemo(() => moduleGraph(graph.nodes, graph.edges), [graph.nodes, graph.edges])
-  const calls = useMemo(() => graph.edges.filter(edge => edge.kind === "calls"), [graph.edges])
+  const calls = useMemo(() => graph.edges.filter(edge => edge.kind === "calls" || edge.kind === "service"), [graph.edges])
   const callGraph = useMemo(() => {
     const ids = new Set(calls.flatMap(edge => [edge.source, edge.target]))
     return { nodes: graph.nodes.filter(node => ids.has(node.id)), edges: calls }
@@ -94,13 +93,22 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
   const workflow = candidates.find(row => row.id === choice) ?? candidates[0]
   const flow = view === "workflow" || view === "sequence" || view === "data"
   const playbackStep = flow ? workflow?.steps[step] : undefined
+  const decisions = view === "workflow" ? (workflow?.steps ?? []).flatMap(row => row.signals
+    .filter(item => ["if", "ifexp", "match"].includes(item.kind)).slice(0, 1)
+    .map(item => ({ item, parent: row.component, id: "decision/" + item.id }))).slice(0, 12) : []
   const local = flow ? {
-    nodes: workflow?.steps.flatMap(row => {
+    nodes: [...(workflow?.steps.flatMap(row => {
       const node = lookup.get(row.component)
       return node ? [node] : []
-    }) ?? [],
-    edges: workflow?.relationships ?? [],
-  } : view === "database" ? databaseGraph(data.entities) : view === "calls" ? callGraph : architecture
+    }) ?? []), ...decisions.map(({id, item, parent}) => ({
+      id, label: signals[item.kind], kind: "decision", path: item.path, line: item.line,
+      end: item.line, module: parent, language: lookup.get(parent)?.language,
+    }))],
+    edges: [...(workflow?.relationships ?? []), ...decisions.map(({id, item, parent}) => ({
+      source: parent, target: id, kind: "condition", certainty: "static", path: item.path, line: item.line,
+    }))],
+  } : view === "database" ? databaseGraph(data.entities) : view === "calls" ? callGraph : expandedGroup ?
+    { nodes: graph.nodes.filter(item => item.module === expandedGroup), edges: graph.edges } : architecture
   const languages = [...new Set(local.nodes.flatMap(node => node.language ? [node.language] : []))].sort()
   const relationships = [...new Set(local.edges.map(edge => edge.kind))].sort()
   const componentTypes = [...new Set(local.nodes.map(node => node.kind))].sort()
@@ -110,20 +118,24 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
   const selected = visible.find(node => node.id === (picked || playbackStep?.component)) ?? visible[0]
   const entity = data.entities.find(item => item.id === selected?.id)
   const selectedEvidence = workflow?.steps.find(row => row.component === selected?.id)
-  const edges = local.edges.filter(edge => !relationship || edge.kind === relationship)
+  const visibleIds = new Set(local.nodes.map(node => node.id))
+  const edges = local.edges.filter(edge => visibleIds.has(edge.source) && visibleIds.has(edge.target)
+    && (!relationship || edge.kind === relationship))
   const incident = edges.filter(edge => edge.source === selected?.id || edge.target === selected?.id)
+  const unresolved = graph.unresolved.filter(edge => edge.source === selected?.id)
+  const activeComponent = playbackStep && lookup.get(playbackStep.component)
   const highlighted = new Set(flow ? workflow?.steps.slice(0, step + 1).map(row => row.component) ?? [] : [])
   const semantic = interpretation ?? data.interpretation
   const semanticWorkflow = semantic?.result?.observations.find(row => row.workflow === workflow?.id)
   const peak = data.analytics.hotspots.find(row => row.component === selected?.id)
 
   function changeView(next: View) {
-    setView(next); setStep(0); setPicked(""); setLanguage(""); setRelationship(""); setComponentType(""); setQuery(""); setPage(0)
+    setView(next); setStep(0); setPicked(""); setExpandedGroup(""); setLanguage(""); setRelationship(""); setComponentType(""); setQuery(""); setPage(0)
   }
   function seek(index: number) { setPicked(""); setStep(index) }
   return <div className="page-stack">
     <Heading title="Intelligent Workflow Architect">Static architecture and workflow candidates · <code>{graph.snapshot.revision.slice(0, 12)}</code></Heading>
-    <div className="workflow-shell">
+    <div className="workflow-shell" style={{"--inspector-width": inspectorWidth + "px"} as React.CSSProperties}>
       <aside className="workflow-rail" aria-label="Workflow explorer">
         <label>Diagram<select value={view} onChange={event => changeView(event.target.value as View)}>
           {views.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -140,7 +152,15 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
         <NavLink className="text-link" to={"/app/reports?kind=architecture&snapshot=" + snapshot}>Architecture reports</NavLink>
       </aside>
       <section className="workflow-canvas" aria-label="Workflow canvas" ref={canvas}>
-        <div className="workflow-toolbar">
+        <div className="workflow-canvas-actions">
+          <Button aria-expanded={filters} aria-controls="workflow-filters" onClick={() => showFilters(value => !value)}>Graph filters</Button>
+          {expandedGroup && <Button onClick={() => changeView("system")}>All modules</Button>}
+          {document.fullscreenEnabled && <Button onClick={() => void fullscreenAction.run(async () => {
+            if (document.fullscreenElement) await document.exitFullscreen()
+            else await canvas.current?.requestFullscreen()
+          })}>Toggle fullscreen</Button>}
+        </div>
+        <div className="workflow-toolbar" id="workflow-filters" hidden={!filters}>
           <label>Search graph<input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(0) }}/></label>
           <label>Language<select value={language} onChange={event => { setLanguage(event.target.value); setPage(0) }}>
             <option value="">All</option>{languages.map(item => <option key={item}>{item}</option>)}</select></label>
@@ -154,21 +174,17 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
             <option value={1}>Standard</option><option value={1.3}>Roomy</option><option value={1.6}>Wide</option></select></label>
           <label>Layout<select value={layout} onChange={event => setLayout(event.target.value as Layout)}>
             <option value="hierarchy">Hierarchy</option><option value="grid">Grid</option></select></label>
-          {document.fullscreenEnabled && <Button onClick={() => void fullscreenAction.run(async () => {
-            if (document.fullscreenElement) await document.exitFullscreen()
-            else await canvas.current?.requestFullscreen()
-          })}>Toggle fullscreen</Button>}
         </div>
         {fullscreenAction.error && <ErrorBox message={fullscreenAction.error}/>}
         {view === "data" && <p>Partial flow · observed request targets and handler references. Payload lineage requires verification.</p>}
         {data.status === "partial" && <p>Partial source analysis. Some parser evidence or relationships were unavailable.</p>}
-        {visible.length ? <GraphView nodes={visible} edges={edges} layout={layout} direction={direction} spacing={spacing}
-          minimap={{collapsed: minimapCollapsed, enlarged: minimapEnlarged,
-            toggleVisibility: () => setMinimapCollapsed(value => !value), toggleSize: () => setMinimapEnlarged(value => !value)}}
-          selected={selected?.id} highlighted={highlighted} onSelect={node => setPicked(node.id)}/> :
+        {visible.length ? <WorkflowDiagram nodes={visible} edges={edges} view={view} layout={layout}
+          direction={direction} spacing={spacing} selected={selected?.id} highlighted={highlighted}
+          onSelect={node => setPicked(node.id)}/> :
           <p className="workflow-empty">{matched.length ? "Choose a different page." : "No supported evidence in this view or filter."}</p>}
         <div className="workflow-toolbar">
           <span>{visible.length} of {matched.length} components</span>
+          <small className="workflow-legend"><i/> Confirmed <i/> Inferred</small>
           {matched.length > 48 && <>
             <Button disabled={page === 0} onClick={() => setPage(page - 1)}>Previous group</Button>
             <Button disabled={(page + 1) * 48 >= matched.length} onClick={() => setPage(page + 1)}>Next group</Button>
@@ -177,20 +193,31 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
         {flow && workflow && <>
           <p>Static playback · traversal order is an interpretation of source relationships.</p>
           <Playback key={workflow.id} label="workflow" index={step} last={workflow.steps.length - 1} seek={seek}/>
-          {playbackStep && <p aria-live="polite">Step {step + 1} · <code>{playbackStep.component}</code></p>}
+          {playbackStep && <div className="workflow-step" aria-live="polite">
+            <strong>Step {step + 1} of {workflow.steps.length} · {activeComponent?.label ?? playbackStep.component}</strong>
+            <span>{semanticWorkflow?.steps?.find(item => item.component === playbackStep.component)?.explanation ??
+              (workflow.relationships.find(edge => edge.target === playbackStep.component)?.kind.replaceAll("-", " ") ??
+                "Candidate entry point identified from static evidence")}</span>
+          </div>}
         </>}
       </section>
       <aside className="workflow-rail" aria-label="Component intelligence">
         <h2>Component intelligence</h2>
+        <label className="workflow-inspector-size">Inspector width<input type="range" min={205} max={360} step={5}
+          value={inspectorWidth} onChange={event => setInspectorWidth(Number(event.target.value))}/></label>
         {selected ? <>
           <strong>{selected.label}</strong>
           <small>{selected.kind}{selected.language ? " · " + selected.language : ""}</small>
           <CodeLink path={selected.path} line={selected.line} snapshot={snapshot}/>
           {peak && <small>{peak.fan_in} incoming · {peak.fan_out} outgoing graph neighbors · {peak.reachable} reachable</small>}
-          {!entity && <NavLink className="text-link" to={"/app/impact?" + new URLSearchParams({
+          {view === "system" && !expandedGroup && selected.kind === "module" &&
+            <Button onClick={() => { setExpandedGroup(selected.id); setPage(0); setQuery(""); setComponentType(""); setLanguage("") }}>
+              Expand module
+            </Button>}
+          {!entity && selected.kind !== "decision" && <NavLink className="text-link" to={"/app/impact?" + new URLSearchParams({
             snapshot, component: selected.id,
           })}>Analyze component impact</NavLink>}
-          <details open><summary>Source evidence</summary>
+          <details><summary>Source evidence · {incident.length + (selectedEvidence?.signals.length ?? 0) + (entity?.columns.length ?? 0)}</summary>
             {selectedEvidence?.signals.map(item => <div key={item.id}>
               {signals[item.kind] ?? item.kind} · <CodeLink path={item.path} line={item.line} snapshot={snapshot}/>
             </div>)}
@@ -204,6 +231,10 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
             </div>)}
             {!incident.length && !entity && !selectedEvidence?.signals.length && <p>No additional cited links in this view.</p>}
           </details>
+          {unresolved.length > 0 && <details><summary>Unresolved references · {unresolved.length}</summary>
+            {unresolved.slice(0, 12).map((item, index) => <div key={index}>{item.kind} · {item.name} ·
+              <CodeLink path={item.path} line={item.line} snapshot={snapshot}/></div>)}
+          </details>}
         </> : <p>Select a component to inspect its evidence.</p>}
         <details><summary>Graph analytics</summary>
           <p>{data.analytics.nodes} nodes · {data.analytics.relationships} relationships</p>
@@ -216,7 +247,22 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
           {data.frameworks.map(item => <div key={item.name}>{item.name} import · <CodeLink
             path={item.evidence.path} line={item.evidence.line} snapshot={snapshot}/></div>)}
         </details>
-        <ChartCard title="Component types" rows={valueRows(data.analytics.kinds)} view="donut"/>
+        <details><summary>Component and language distribution</summary>
+          <div className="workflow-distribution">
+            {Object.entries(data.analytics.kinds).map(([kind, count]) => <button type="button" className="button small"
+              key={kind} disabled={!componentTypes.includes(kind)} aria-pressed={componentType === kind}
+              onClick={() => { setComponentType(componentType === kind ? "" : kind); setPage(0) }}>{kind} <b>{count}</b></button>)}
+          </div>
+          {Object.entries(graph.coverage?.languages ?? {}).map(([name, count]) =>
+            <div key={name}>{name} · {count} files</div>)}
+        </details>
+        <details><summary>Dependency concentration</summary>
+          <ol>{data.analytics.hotspots.slice(0, 8).map(item => <li key={item.component}>
+            <button type="button" className="button small" disabled={!visible.some(node => node.id === item.component)}
+              onClick={() => setPicked(item.component)}>{lookup.get(item.component)?.label ?? item.component}</button>
+            <small> {item.fan_in} incoming · {item.fan_out} outgoing · {item.reachable} reachable</small>
+          </li>)}</ol>
+        </details>
         {data.semantic_available && !data.interpretation && <Button disabled={remote.loading} onClick={remote.refresh}>Refresh interpretation</Button>}
         {data.semantic_available && <Button disabled={action.busy || !data.workflows.length}
           onClick={() => void action.run(async () => setInterpretation(await api<Interpretation>(endpoint, payload({ external: true }))))}>
