@@ -16,11 +16,37 @@ def parse_diff(diff):
     changes = {}
     old_path = ""
     path = ""
+    old_line = new_line = old_left = new_left = 0
+    edit = None
     for line in diff.splitlines():
+        marker = line[:1]
+        if old_left or new_left:
+            if marker == "\\":
+                continue  # Unified diff's no-newline annotation consumes neither side.
+            old_step = int(marker in {"-", " "})
+            new_step = int(marker in {"+", " "})
+            if (old_step or new_step) and old_step <= old_left and new_step <= new_left:
+                if marker == " ":
+                    edit = None
+                else:
+                    if edit is None:
+                        # A zero-length range in a hunk names the preceding line.
+                        edit = [old_line, 0, new_line, 0]
+                        changes[path]["ranges"].append(edit)
+                    edit[1] += old_step
+                    edit[3] += new_step
+                old_line += old_step
+                new_line += new_step
+                old_left -= old_step
+                new_left -= new_step
+                continue
+            old_left = new_left = 0
+
         if line.startswith("diff --git "):
             old_path, path = "", ""
         elif line.startswith("--- "):
             old_path = line[4:].split("\t")[0].removeprefix("a/")
+            path = ""
         elif line.startswith("+++ "):
             new_path = line[4:].split("\t")[0].removeprefix("b/")
             path = old_path if new_path == "/dev/null" else new_path
@@ -28,7 +54,9 @@ def parse_diff(diff):
                 changes.setdefault(path, {"old_path": old_path, "ranges": []})
         elif path in changes and (match := HUNK.match(line)):
             left, count, right, new_count = match.groups()
-            changes[path]["ranges"].append([int(left), int(count or 1), int(right), int(new_count or 1)])
+            old_line, new_line = int(left), int(right)
+            old_left, new_left = int(count or 1), int(new_count or 1)
+            edit = None
     return changes
 
 
@@ -67,13 +95,18 @@ def compute(graph, changes=None, selection=None, next_graph=None, test_coverage=
     for path, record in (changes or {}).items():
         old_path = record["old_path"]
         changed_paths.add(path)
-        for lookup, file, idx in ((old_nodes, old_path, 0), (new_nodes, path, 2)):
+        sides = [(old_nodes, old_path, 0)]
+        if next_graph is not graph:
+            sides.append((new_nodes, path, 2))
+        for lookup, file, idx in sides:
             candidates = [(node, location) for node in lookup.values()
                           for location in (node, *node.get("locations", [])) if location["path"] == file]
             for node, location in candidates:
                 for limit in record["ranges"]:
                     start, count = limit[idx:idx + 2]
-                    if (not count and idx == 2) or (not count and next_graph is not graph):
+                    if not count:
+                        if next_graph is graph and node["kind"] == "module":
+                            changed.add(node["id"])
                         continue
                     start = max(start, 1)
                     end = start + max(count - 1, 0)

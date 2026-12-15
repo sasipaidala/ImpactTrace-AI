@@ -12,9 +12,8 @@ from starlette.responses import JSONResponse
 
 from .common import fail, origin, route, string
 from .. import config, services
-from ..database import OtpDelivery, OtpLock, PendingRegistration, User, uid, utcnow
+from ..database import OtpDelivery, OtpLock, PasswordRecovery, PendingRegistration, User, uid, utcnow
 from ..integrations import email_delivery
-from ..security import auth
 
 FLOW_SECONDS = 900
 DAY = 86400
@@ -39,8 +38,9 @@ def lock(db):
 
 
 def expire_records(db, timestamp):
-    db.execute(delete(PendingRegistration).where(PendingRegistration.id.in_(
-        select(PendingRegistration.id).where(PendingRegistration.flow_expires <= timestamp).limit(500))))
+    for model in (PendingRegistration, PasswordRecovery):
+        db.execute(delete(model).where(model.id.in_(
+            select(model.id).where(model.flow_expires <= timestamp).limit(500))))
     db.execute(delete(OtpDelivery).where(OtpDelivery.id.in_(
         select(OtpDelivery.id).where(OtpDelivery.created <= timestamp - DAY).limit(500))))
 
@@ -58,14 +58,14 @@ def retry(seconds, message="Too many verification requests. Try again later."):
                         headers={"Retry-After": str(max(1, seconds))})
 
 
-def reserve(db, request, entry, timestamp):
+def reserve_delivery(db, request, email_key, timestamp, *, notification=False):
     address = request.scope.get("state", {}).get("impacttrace_client", "unknown")
-    email_key = digest("email", entry.email)
     ip_key = digest("ip", address)
-    windows = ((DAY, config.OTP_DAILY_BUDGET, None), (60, 10, None),
-               (FLOW_SECONDS, 4, OtpDelivery.email_key == email_key),
-               (DAY, 8, OtpDelivery.email_key == email_key),
-               (FLOW_SECONDS, 12, OtpDelivery.ip_key == ip_key))
+    windows = [(DAY, config.OTP_DAILY_BUDGET, None), (60, 10, None)]
+    if not notification:
+        windows.extend(((FLOW_SECONDS, 4, OtpDelivery.email_key == email_key),
+                        (DAY, 8, OtpDelivery.email_key == email_key),
+                        (FLOW_SECONDS, 12, OtpDelivery.ip_key == ip_key)))
     for seconds, limit, scope in windows:
         query = select(func.count(), func.min(OtpDelivery.created)).where(OtpDelivery.created > timestamp - seconds)
         if scope is not None:
@@ -74,6 +74,12 @@ def reserve(db, request, entry, timestamp):
         if count >= limit:
             return retry(earliest + seconds - timestamp)
     db.add(OtpDelivery(email_key=email_key, ip_key=ip_key, created=timestamp))
+    return None
+
+
+def reserve(db, request, entry, timestamp):
+    if limited := reserve_delivery(db, request, digest("email", entry.email), timestamp):
+        return limited
     entry.last_delivery = timestamp
     entry.generation = uid()
     return None
@@ -116,11 +122,7 @@ def schedule(db, entry):
 def start(db, request, email, name, password_hash):
     if not config.otp_configured():
         fail(503, "Verification email is temporarily unavailable.")
-    local, _, domain = email.partition("@")
-    labels = domain.split(".")
-    if (len(local) > 64 or not LOCAL_PART.fullmatch(local) or len(labels) < 2
-            or not all(DOMAIN_LABEL.fullmatch(label) for label in labels)):
-        fail(422, "Enter a valid email address.")
+    validate_email(email)
     lock(db)
     stamp = now()
     expire_records(db, stamp)
@@ -132,6 +134,14 @@ def start(db, request, email, name, password_hash):
         return limited
     db.add(pending)
     return schedule(db, pending)
+
+
+def validate_email(email):
+    local, _, domain = email.partition("@")
+    labels = domain.split(".")
+    if (len(local) > 64 or not LOCAL_PART.fullmatch(local) or len(labels) < 2
+            or not all(DOMAIN_LABEL.fullmatch(label) for label in labels)):
+        fail(422, "Enter a valid email address.")
 
 
 def available(request, data):

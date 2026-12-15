@@ -1,0 +1,69 @@
+# ImpactTrace AI release readiness
+
+**Not ready for hosted release.** The local Windows checkpoint verifies recovery and the critical workspace journeys on disposable databases. Exact-commit native Linux CI, hosted proxy and cold-start acceptance, and a hosted Gemini rollout decision remain release gates. The supplied final brief, recovered handoff and repository documentation formed the requirements baseline. An independently versioned original master specification was unavailable.
+
+## Requirement and evidence matrix
+
+| Requirement | Status | Implementation and verification |
+| --- | --- | --- |
+| Restricted enrollment, persistent accounts, login, refresh and logout | Implemented and verified locally | `api/accounts.py`, `api/registration.py`, `security/auth.py`. API authorization and session tests, mocked registration OTP, browser handoff and restricted smoke. The user previously confirmed a genuine registration email. |
+| Password recovery and session revocation | Implemented and verified locally and with live Brevo | `api/recovery.py`, `RecoverPassword.tsx`, recovery API and Chromium tests. Live Brevo accepted the new recovery message. The code from the inbox completed reset, and the tester confirmed the separate change notice. The API rejected the prior access and refresh credentials and old password, and accepted the new password for the original account ID. The test used disposable SQLite. |
+| Immutable repository snapshots, ZIP and GitHub import, ownership | Implemented and verified with local fixtures | `api/repositories.py`, `security/inputs.py`, API ownership tests and mixed ZIP browser tests. A missing pinned revision now blocks scoped views. Historical live GitHub evidence applies to the previously tested revisions. |
+| Architecture and source evidence | Implemented and verified locally | `repomind.py`, `polyglot.py`, `native_ast.py`, `Architecture.tsx` and `Files.tsx`. Python, JavaScript, TypeScript, JSX, TSX, Java, C and C++ fixtures passed. Windows parser ABI, graph, source and Monaco navigation ran locally. Compiler and runtime semantics remain outside the parser scope. |
+| Impact, What-if and pull request comparison | Implemented and verified with local fixtures | `impacttrace.py` and `api/analysis.py`. Exact edit mapping, traversal, cycle and structural change tests. Chromium checks simulation and propagation navigation. Pull request GitHub evidence is covered by synthetic local comparisons and the earlier connected Java PR run. |
+| Incident investigation, redacted logs, reports, history, settings, help and administration | Implemented and verified locally within test coverage | `incidentbrain.py`, `api/analysis.py`, `api/intelligence.py`, workspace routes and account controls. Local log and error fixtures, reports and PDF download, settings refresh, help, and server-enforced administrator access. Incident hypotheses require independent causal verification. |
+| Registry and advisory evidence | Implemented, verified locally with mocked services | `api/health.py`, `registries.py`, `freshness.py`. Prior connected PyPI, npm, Maven Central, OSV and GitHub results are documented separately. Local native manifest inventories do not resolve installed transitive versions. |
+| Gemini semantic and source review | Implemented, verified with mocked provider on this checkpoint | `semantic.py`, `gemini.py`, `api/health.py`, `api/code_review.py`. Structured citation checks, owner/snapshot reuse and typed data egress are tested. Earlier connected architecture, dependency update, impact and source review checks used `gemini-3.1-flash-lite`. No live Gemini request ran during this audit. Project Free quota and regional eligibility require confirmation before activation. |
+| SQLite and native PostgreSQL migration and reset concurrency | Verified locally | Fresh SQLite, SQLite `0003` upgrade, PostgreSQL 17.12 over local TLS for fresh and `0003` upgrade, no Alembic drift, preserved legacy account state. One winner across concurrent resets and rejection of old access and refresh credentials passed on both database engines. Final Alembic head is `0004`. |
+| Themes, optics and responsive interaction | Implemented and verified on sampled Chromium routes | Same Neon Obsidian, Platinum Mocha and Liquid Optics. Both themes reviewed across 390, 768, 1024, 1440 and 1920 px in the workspace. Recovery also checked at 360 px. Fixture coverage includes keyboard, focus, contrast, reduced motion and mobile navigation. Physical devices, cross-browser and assistive-technology reviews remain pending. |
+| Free deployment and security | Partially verified | Readiness and proxy rules, no-store responses, session and account ownership, parser boundaries and archive restrictions were reviewed locally. Native Linux, exact-commit CI, hosted ingress and cold-start behavior remain open. Production signup and Gemini flags remain disabled. |
+| Dependency advisories | Verified for declared app pins and npm locks. Failed for the existing Windows installer environment | Backend npm, full frontend npm and production-only frontend npm audited successfully. The 35 locked Linux Python package versions returned no known advisory. The shared Windows environment includes `pip 24.3.1`, which returned 12 advisory records for one package, with duplicate notices across feeds. This checkout does not own that runtime. The Windows tooling environment and the Linux install gate remain separate. |
+
+## Confirmed findings
+
+| Finding | Severity and impact | Correction and evidence |
+| --- | --- | --- |
+| AUTH-01 Password recovery was incomplete | High, verified users could not recover access | Added first-party recovery, atomic reset and revocation, and verified expiry, attempt controls, purpose separation, one-winner concurrency and live email. |
+| AUTH-02 SQLite login could attest against a previously read password | Medium, reset and session creation needed a shared serialization point | Login now rechecks the verified hash under the SQLite writer lock before inserting a session. Recovery API regression verifies old credential rejection and retained ownership. |
+| UX-01 Stale snapshot links substituted the default revision outside Architecture | Medium, a report or analysis could open the wrong revision | All scoped views render unavailable and leave revision selection empty. Browser regression checks overview, code, impact, health, reports and assistant and explicitly selects a usable revision. |
+| ANALYSIS-01 Diff context and header-like hunk contents became change evidence | Medium, inaccurate roots and blast-radius results | Read edited blocks within bounded hunks and map to the relevant graph side. Two deterministic fixtures verify changed lines and header-like payload handling. |
+| AI-01 Generic quota message and incomplete evidence cache identity | Low, hard to time retries and cached citations could outlast changed provenance | Return an approximate wait for the applicable budget window and key semantic cache on complete evidence. Tests cover retry reasons, cache reuse and evidence identity. |
+| UI-01 Recovery success title lost heading semantics | Low, navigation by headings missed confirmation | Preserved the heading and announced completion through a separate status element. Chromium exercises both the confirmation display and sign-in return. |
+| TOOL-01 Shared Windows virtual environment has outdated pip | Medium for package installation and audit workflows | Advisory scan flagged the existing installer only. Production package pins have an independent clean advisory result. Updating that separate environment was outside the candidate edit scope. |
+
+## Verification and handoff
+
+The local browser transcript is `backups/release-browser-verification.log`. Its first line identifies the tested Git revision. Screenshots are in the ignored `frontend/test-results` directory. Current local screenshots show the sign-in baseline and candidate, light and dark recovery, the invalid and complete states, the graph and evidence panel, and workspace views in both themes. [Visual review](theme-review.md) · [Performance](performance.md)
+
+The first full browser attempt after the edits surfaced the missing completion heading role. A later run exposed a simulator test that started its graph assertion before the analysis response finished. The test now requires a successful simulation API response before applying the same graph assertions. These failures are part of the audit history. Use the final full run for the release decision.
+
+No provider or cloud resources were created. The PostgreSQL cluster used loopback and TLS with test-only credentials. The live Brevo harness and test data are disposable. Native Linux execution, a complete per-control accessibility assessment, actual hosted behavior and the authorized publication run remain pending. Resume with those checks and the flagged installer issue. [Deployment](deployment.md) · [Release checklist](release-checklist.md)
+
+From Windows PowerShell, start the local API on a new disposable database.
+
+```powershell
+Set-Location 'D:\workspace\ImpactTrace-candidate-e5a29473\backend'
+$impactPython = 'D:\ImpactTrace-AI\backend\.venv-clean\Scripts\python.exe'
+$tempDatabase = (Join-Path ([IO.Path]::GetTempPath()) ('impacttrace-' + [guid]::NewGuid() + '.db')).Replace('\','/')
+$env:APP_ENV = 'development'
+$env:DATABASE_URL = 'sqlite:///' + $tempDatabase
+$env:DIRECT_DATABASE_URL = ''
+$env:REGISTRATION_MODE = 'disabled'
+$env:ENABLE_AI = 'false'
+& $impactPython -m alembic upgrade head
+& $impactPython -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, start the frontend.
+
+```powershell
+Set-Location 'D:\workspace\ImpactTrace-candidate-e5a29473\frontend'
+$env:VITE_REGISTRATION_MODE = 'disabled'
+npm.cmd run dev
+```
+
+See the exact [live recovery command](authentication.md#live-recovery-acceptance) and [Gemini-enabled verification commands](intelligence-verification.md#connected-verification-from-powershell). Publication remains an operator action after authorization.
+
+```powershell
+git push --set-upstream origin HEAD:refs/heads/enhancement/intelligence-closure
+```

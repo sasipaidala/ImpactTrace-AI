@@ -19,3 +19,6 @@ A unique method and literal root-relative path can link supported TypeScript or 
 Project-local edges drive Architecture Intelligence and What-if analysis. Source locations include additional declaration locations where matched. Monaco uses Java or C/C++ syntax highlighting for native source. It does not run a language server or compiler. Reports and Repository Health retain available language coverage and source evidence.
 
 Graph results and their analyzed revision are immutable. Old snapshots retain the findings from their original scan. GitHub import can reuse an existing snapshot for the same ref and SHA. Use a fresh repository connection, a different ref, or a new source revision when you need newly added analyzers to run.
+
+
+The release report tracks synthetic pure and mixed language coverage, Windows parser ABI results and the separate Linux verification gate. [Release-readiness report](release-readiness.md)

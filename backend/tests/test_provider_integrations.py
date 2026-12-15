@@ -32,11 +32,11 @@ def test_explanation_budget_isolates_actor_bursts_and_honors_cooldown():
     budget = gemini.GenerationBudget(clock=lambda: now[0])
     budget.claim("alice")
     budget.claim("alice")
-    with pytest.raises(gemini.GeminiError, match="request budget"):
+    with pytest.raises(gemini.GeminiError, match="per-minute account limit.*60 sec"):
         budget.claim("alice")
     budget.claim("bob")
     budget.cool_down()
-    with pytest.raises(gemini.GeminiError, match="request budget"):
+    with pytest.raises(gemini.GeminiError, match="provider cooldown.*60 sec"):
         budget.claim("charlie")
     now[0] = 61
     budget.claim("charlie")

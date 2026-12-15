@@ -51,7 +51,7 @@ ROLLBACK;
 ### Operator migrations and rollback
 
 1. Verify the exact target using the approved direct connection. Before modifying data, confirm restore coverage, take an encrypted logical backup with `pg_dump` via the direct connection and rehearse restoring into an isolated database. Keep the backup and credentials outside Git.
-2. In a secured session from `backend`, use the verified runtime and load the direct PostgreSQL URL into `DIRECT_DATABASE_URL`. Set `APP_ENV=development` for the CLI and `DATABASE_URL=sqlite:///:memory:` to remove any other live target from that shell. Run `python -m alembic current` and `python -m alembic heads`. The previous release was verified at `0002`. This candidate requires `0003`, which adds email verification records and leaves existing accounts in legacy status.
+2. In a secured session from `backend`, use the verified runtime and load the direct PostgreSQL URL into `DIRECT_DATABASE_URL`. Set `APP_ENV=development` for the CLI and `DATABASE_URL=sqlite:///:memory:` to remove any other live target from that shell. Run `python -m alembic current` and `python -m alembic heads`. This candidate upgrades the registration schema to `0004` and preserves existing account status.
 3. For an approved empty database or reviewed upgrade, inspect offline SQL for the intended revision range, then apply `python -m alembic upgrade head` once. Run `python -m alembic current` and `python -m alembic check` and verify the three supporting indexes listed in the [Phase 8 verification](live-provider-verification.md#neon-postgresql).
 4. During a release, close API ingress through a Pages deployment with the API binding disabled and allow in-flight jobs to drain. Roll back to an already verified pair of frontend and backend versions if both are compatible with the current database. Restore the database to an isolated branch first if schema or data recovery is needed. A production restore, overwrite or downgrade requires separate approval.
 
@@ -68,7 +68,7 @@ The current candidate requires Node on PATH during build **and** runtime for the
 | Plan, region, root and Python | Free, Singapore, `backend`, Python 3.13.18, Node 22.24.0 for the parser |
 | Build | `npm ci --ignore-scripts --no-audit && node -e "require('typescript')" && python -m pip install --require-hashes --only-binary=:all: -r requirements-linux.lock && python -m pip check && python -m scripts.check_native_runtime` |
 | Start | The [Blueprint](../render.yaml) binds one Uvicorn worker to `0.0.0.0` and `PORT`. It disables proxy header interpretation and access logs, caps concurrency at 32, and allows up to 20 seconds for graceful request shutdown. |
-| Health | `/health` reports liveness. `/ready` requires the service to read precisely one Alembic revision at `0003`. Production reuses each result for five seconds and allows one database probe at a time. Startup checks the schema revision before recovering queued work. |
+| Health | `/health` reports liveness. `/ready` requires the service to read precisely one Alembic revision at `0004`. Production reuses each result for five seconds and allows one database probe at a time. Startup checks the schema revision before recovering queued work. |
 | Settings | `APP_ENV=production`, pooled `DATABASE_URL`, generated `JWT_SECRET_KEY`, `PAGES_PROXY_SECRET`, exact Pages `ALLOWED_ORIGINS`, `REGISTRATION_MODE=disabled`, `ENABLE_DEMO_MODE=true`, `MAX_DEMO_ACCOUNTS=24`, `ENABLE_AI=false` |
 | Deploy | Auto-deploy off. Use the separate migration procedure. Free Render has no dedicated pre-deploy command. |
 
@@ -98,7 +98,7 @@ The Function uses the configured destination, refuses redirects, preserves API s
 
 Approve closed public signup, existing authorized logins and the limited public demo before deployment. With signup closed, the API returns the same HTTP 403 before reading JSON or looking up an address. The legacy open mode still exposes the Phase 9 Medium finding. The public demo works independently.
 
-On an approved empty target, an operator can add a developer through `python -m scripts.provision_developer` from `backend`. In an interactive terminal, set `APP_ENV=development`, use a disposable value for `DATABASE_URL`, and load the separately verified pooled runtime URL into `IMPACTTRACE_BOOTSTRAP_DATABASE_URL` from the secret store. The CLI checks TLS configuration and revision `0003`, prompts for a password without echo, and creates one developer with an audit entry. It leaves existing accounts and hosted signup policy intact. Close the terminal session after provisioning.
+On an approved empty target, an operator can add a developer through `python -m scripts.provision_developer` from `backend`. In an interactive terminal, set `APP_ENV=development`, use a disposable value for `DATABASE_URL`, and load the separately verified pooled runtime URL into `IMPACTTRACE_BOOTSTRAP_DATABASE_URL` from the secret store. The CLI checks TLS configuration and revision `0004`, prompts for a password without echo, and creates one developer with an audit entry. It leaves existing accounts and hosted signup policy intact. Close the terminal session after provisioning.
 
 - Production allows 24 live demo accounts with eight-hour expiry, ten authentication operations per client address per minute, one demo creation at a time, and two simultaneous heavy analysis/export operations. The demo uses the checked-in fixture and makes no GitHub calls.
 - Limits include 25 MiB compressed ZIP uploads, a 100 MiB expanded cap, 300 supported source files, 5 MiB selected source and 10 MiB log uploads. One job worker processes at most five pending jobs globally and two per user. Existing caps apply to repository and snapshot retention and retained analysis data.
@@ -109,7 +109,7 @@ On an approved empty target, an operator can add a developer through `python -m 
 
 ## Repository intelligence activation
 
-The current local schema head is `0003`. Manifest metadata uses existing JSON columns. GitHub, registry and OSV verification require outbound HTTPS and are bounded at the application. The backend needs both the locked Python runtime and the locked Node syntax worker. Leave `ENABLE_AI=false` until the connected provider check passes. Enabling semantic generation requires the server-side Gemini SDK, an approved free-quota model, `ENABLE_AI=true`, and `GEMINI_SEMANTIC_VERIFIED=true`. The default hashed runtime installation omits the optional SDK. Produce and verify a hashed Linux runtime for the SDK before activating it on Render. See [connected verification](intelligence-verification.md) and [native parser verification](native-runtime.md).
+The current local schema head is `0004`. Manifest metadata uses existing JSON columns. GitHub, registry and OSV verification require outbound HTTPS and are bounded at the application. The backend needs both the locked Python runtime and the locked Node syntax worker. Leave `ENABLE_AI=false` until the connected provider check passes. Enabling semantic generation requires the server-side Gemini SDK, an approved free-quota model, `ENABLE_AI=true`, and `GEMINI_SEMANTIC_VERIFIED=true`. The default hashed runtime installation omits the optional SDK. Produce and verify a hashed Linux runtime for the SDK before activating it on Render. See [connected verification](intelligence-verification.md) and [native parser verification](native-runtime.md).
 
 ### Final candidate environment handoff
 
@@ -117,8 +117,13 @@ Windows live generation on 14 December 2026 used `gemini-3.1-flash-lite`. Follow
 
 | Location | Required release configuration |
 | --- | --- |
-| Neon | Approved Free project, branch and database. Save pooled TLS URL as `DATABASE_URL` for Render. Supply the direct TLS URL as `DIRECT_DATABASE_URL` only in the operator migration environment. Verify revision `0003` before enabling traffic. |
+| Neon | Approved Free project, branch and database. Save pooled TLS URL as `DATABASE_URL` for Render. Supply the direct TLS URL as `DIRECT_DATABASE_URL` only in the operator migration environment. Verify revision `0004` before enabling traffic. |
 | Render | Use the verified candidate, backend root, exact Python and Node versions in the Blueprint, `APP_ENV=production`, `REGISTRATION_MODE=disabled`, `ENABLE_DEMO_MODE=true`, `MAX_DEMO_ACCOUNTS=24`, `ENABLE_AI=false`, `GEMINI_SEMANTIC_VERIFIED=false`, production `DATABASE_URL`, exact Pages URL in `ALLOWED_ORIGINS`, `JWT_SECRET_KEY` and a separate shared `PAGES_PROXY_SECRET`. Leave operator tokens and Gemini key unset. |
 | Cloudflare Pages | Build from `frontend` with `npm ci && npm run build` and publish `dist`. Set `VITE_REGISTRATION_MODE=disabled` and leave `VITE_API_BASE_URL` unset for the same-origin proxy. Set `API_UPSTREAM` to the exact HTTPS Render origin, `API_PUBLIC_ORIGIN` to the exact HTTPS Pages origin, and the matching secret `PAGES_PROXY_SECRET` in production Functions only. Verify Fail closed and separate preview settings. |
 
 Keep auto-deploy off. The publication and hosting steps require separately authorized execution after local acceptance.
+
+
+## Recovery deployment
+
+Configure Brevo HTTPS and the independent OTP digest secret on Render for authorized recovery while keeping both signup flags disabled. Review migration `0004` on an approved disposable PostgreSQL target before any production change. Render Free can remove local files on restart or sleep. Persistent production state belongs in PostgreSQL. Store the shared proxy secret as an encrypted Pages production binding and keep the production API upstream out of previews. [Render Free](https://render.com/docs/free) · [Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/) · [Neon pooling](https://neon.com/docs/connect/connection-pooling)

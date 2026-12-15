@@ -138,3 +138,12 @@ Exact bundled synthetic pricing source is eligible for component review in an au
 - Confirm a demo session and unapproved or confidential source cannot request source review. Check that a provider failure remains visible while deterministic findings stay accessible. Use a controlled local failure or fixture and avoid exhausting provider quota.
 
 The connected CLI scenarios passed. Record this interactive acceptance separately after running it.
+
+
+## Application quota and reuse
+
+The limits remain six attempts per rolling minute globally, two per rolling minute per account and 20 per rolling 24 hours per process. Fallback attempts consume another slot. Provider congestion and transport errors cause a 60-second cooldown. The notice identifies the applicable window and gives an approximate retry time. Semantic generation and source review share one slot. The older local diagnostic ranking route shares the request budget and runs outside that slot.
+
+Semantic, ranking and source-review output limits are 1,600, 500 and 3,200 tokens, respectively. Semantic input is bounded to 12 typed evidence rows. Approved source excerpts are bounded to 80 lines and 3,000 bytes. The app has no independent tokens-per-minute meter. Semantic reuse is owner- and snapshot-scoped and accounts for topic, model, selection and full evidence provenance. Passive health reads use local or cached evidence. Confirm project quota in AI Studio before hosted activation. [Google rate limits](https://aistudio.google.com/docs/rate-limits)
+
+The published terms impose age, purpose and geographic restrictions, including paid-service requirements for API clients made available in the EEA, Switzerland or the United Kingdom. Production Gemini remains disabled pending an eligible rollout. [Google Gemini terms](https://aistudio.google.com/docs/terms)

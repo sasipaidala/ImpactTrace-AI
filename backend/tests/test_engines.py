@@ -90,6 +90,32 @@ def test_impact_paths_diff_and_heuristic_are_deterministic():
         impacttrace.simulate(files, graph, "pricing.py", "def total(")
 
 
+def test_diff_maps_edits_without_counting_context_or_new_lines_as_base_evidence():
+    files = {"calc.py": "def first():\n    return 1\n\ndef nearby():\n    return 2\n"}
+    graph = repomind.analyze(files)
+    diff = (
+        "--- a/calc.py\n+++ b/calc.py\n@@ -1,5 +1,7 @@\n"
+        " def first():\n-    return 1\n+    value = 1\n+    total = value + 1\n+    return total\n"
+        " \n def nearby():\n     return 2\n"
+    )
+    changes = impacttrace.parse_diff(diff)
+    assert changes["calc.py"]["ranges"] == [[2, 1, 2, 3]]
+    result = impacttrace.compute(graph, changes)
+    assert {root["id"] for root in result["roots"]} == {"calc", "calc.first"}
+
+
+def test_hunk_payload_that_looks_like_headers_keeps_the_actual_file():
+    diff = (
+        "--- a/alpha.py\n+++ b/alpha.py\n@@ -3,2 +3,2 @@\n"
+        "--- sample.py\n+++ sample.py\n same context\n"
+        "--- a/beta.py\n+++ b/beta.py\n@@ -1 +1 @@\n-before\n+after\n"
+    )
+    assert impacttrace.parse_diff(diff) == {
+        "alpha.py": {"old_path": "alpha.py", "ranges": [[3, 1, 3, 1]]},
+        "beta.py": {"old_path": "beta.py", "ranges": [[1, 1, 1, 1]]},
+    }
+
+
 def test_log_formats_timestamps_and_fingerprints():
     text = (
         "2026-12-10T12:00:00+05:30 ERROR Processing request 56\n"

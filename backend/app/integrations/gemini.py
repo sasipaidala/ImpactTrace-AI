@@ -4,6 +4,7 @@ import json
 import re
 from collections import deque
 from dataclasses import dataclass
+from math import ceil
 from threading import Lock
 from time import monotonic
 
@@ -59,9 +60,23 @@ class GenerationBudget:
         with self.lock:
             while self.calls and self.calls[0][0] <= now - 86400:
                 self.calls.popleft()
-            recent = [key for when, key in self.calls if when > now - 60]
-            if now < self.blocked_until or len(self.calls) >= 20 or len(recent) >= 6 or recent.count(actor) >= 2:
-                raise GeminiError("rate_limit", "The Gemini request budget is busy or exhausted. Showing local evidence.")
+            recent = [(when, key) for when, key in self.calls if when > now - 60]
+            actor_calls = [when for when, key in recent if key == actor]
+            delays = []
+            if now < self.blocked_until:
+                delays.append((self.blocked_until, "provider cooldown"))
+            if len(self.calls) >= 20:
+                delays.append((self.calls[0][0] + 86400, "daily application limit"))
+            if len(recent) >= 6:
+                delays.append((recent[0][0] + 60, "per-minute application limit"))
+            if len(actor_calls) >= 2:
+                delays.append((actor_calls[0] + 60, "per-minute account limit"))
+            if delays:
+                until, reason = max(delays)
+                seconds = max(1, ceil(until - now))
+                wait = f"{ceil(seconds / 60)} min" if seconds > 60 else f"{seconds} sec"
+                raise GeminiError("rate_limit", f"The Gemini request budget reached its {reason}. "
+                                  f"Try again in about {wait}. Showing local evidence.")
             self.calls.append((now, actor))
 
     def cool_down(self):
@@ -121,7 +136,7 @@ def provider_error(error):
     if status == 403:
         return failure("authorization", "Gemini denied this project's access.")
     if status == 429:
-        return failure("rate_limit", "Gemini reported a quota or rate limit.")
+        return failure("rate_limit", "Gemini reported a quota or rate limit. Retry after the 60-second cooldown.")
     if status == 400:
         return failure("request", "Gemini rejected the explanation request.")
     if status == 503 and any(phrase in str(getattr(error, "message", "")).lower() for phrase in ("high demand", "overloaded")):

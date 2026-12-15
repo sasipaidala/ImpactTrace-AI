@@ -21,3 +21,17 @@ Open registration normally returns HTTP 202 with a pending challenge and no sess
 Multipart uploads use the field `file`. Log uploads also accept a JSON text field `deployments` containing an array of timestamp and label objects. A GET on a report returns PDF by default. Use `?format=json` to preview its evidence sections. Log filters accept `q`, `severity`, `exception`, `from`, `to`, and `offset`. Use `format=csv` to export the filtered records.
 
 Most errors have a JSON `detail` string and a meaningful HTTP status. Client code can retry interrupted jobs or temporarily unavailable services without changing the selected revision.
+
+
+## Password recovery
+
+The JSON POST routes below live under `/api/v1/auth/recovery`, require the configured origin and return `Cache-Control: no-store`.
+
+| Route | Body | Success |
+| --- | --- | --- |
+| `/start` | `email` | HTTP 202, generic message, challenge ID and expiry and resend metadata |
+| `/resend` | `challenge_id` | HTTP 202 with refreshed challenge metadata |
+| `/verify` | `challenge_id`, `code` | HTTP 200 with `verified` and an opaque `reset_token` |
+| `/reset` | `challenge_id`, `reset_token`, `new_password`, `confirm_password` | HTTP 200 with `reset` and `notification_requested` |
+
+Send the reset token only in the JSON body. Expired or consumed authorizations return HTTP 410. [Recovery behavior](authentication.md)

@@ -42,8 +42,8 @@ Review the [release verification report](release-verification.md) before advanci
 - [x] Record 14 December Windows Gemini synthetic generation, GitHub metadata, Java PR #190, C workspace, registry and OSV results.
 - [x] Record the connected dependency audits and Ruff results, and rerun the corrected local Python suite and disposable Alembic checks.
 - [x] Verify email registration with mocked delivery and SQLite migration `0003`, including the upgrade from `0002`.
-- [ ] Verify migration `0003` on an approved disposable PostgreSQL target before hosting.
-- [ ] Verify real Brevo inbox delivery locally with an approved verified sender before considering activation. Keep Render and Pages signup disabled until separately authorized.
+- [x] Verify migration `0004`, concurrent recovery and session revocation on an approved disposable PostgreSQL target before hosting.
+- [x] Record separate live inbox receipts for the Brevo recovery OTP and password-change notice. Keep Render and Pages signup disabled.
 - [ ] Run Gemini-enabled interactive acceptance on disposable SQLite with approved source.
 - [ ] After publication is authorized, push only the candidate branch with the command below and capture both job results on the exact final SHA.
 - [ ] Review Linux ABI checks, pinned binary install, Ruff, backend and frontend suites, Chromium, restricted-registration smoke, production builds, npm and Python advisory audits, and credential scan.

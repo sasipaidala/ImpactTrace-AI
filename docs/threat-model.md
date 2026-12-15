@@ -56,3 +56,8 @@ Each signed-in account column applies to the target resource. Administrator priv
 | Audit metadata | Denied | Denied | Denied for developer role | Denied for developer role | Allowed |
 
 The local test uses two isolated developer accounts, an isolated demo, an anonymous client and a developer elevated in the disposable database. It also checks that explicitly selected incident and change-analysis IDs must belong to the exact requested report snapshot. Hosted access logs, edge client attribution, database least privilege and behavior under realistic concurrency carry forward to the deployment review. See the [security audit](security-audit.md).
+
+
+## Recovery abuse and replay
+
+Recovery may be targeted for address discovery, email budget exhaustion or reset races. Real and shadow requests consume the same persistent budget. Provider delivery is outside the HTTP response path. Code and grant digests use independent purposes. A reset grant is single-use and bound to the prior credential. Password updates revoke existing sessions atomically. Hosted delivery and timing need separate verification. [Recovery design](authentication.md)

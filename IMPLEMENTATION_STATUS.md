@@ -1,5 +1,14 @@
 # ImpactTrace AI implementation report
 
+## Password recovery and release audit
+
+Recovered the standalone Windows candidate on `enhancement/intelligence-closure` at `08859855ba8dec48918ea831cdab9a312e6e7f75`. Verified `backups/pre-password-recovery.bundle` and copied the four interrupted recovery files byte-for-byte to the ignored `backups/password-recovery-interrupted` checkpoint. The historical `checkpoint/pre-email-otp` branch still exists.
+
+The login and recovery routes now use the same authentication layout and six-tile OTP input. Revision `0004` adds recovery records. Recovery supports verified, active, non-demo developer accounts while public signup is closed. Legacy, disabled, administrative and demo accounts use the same public challenge without sending recovery mail. Reset completion changes the hash and revokes sessions in one transaction. Live Brevo accepted the recovery email. Inbox code verification, new-password sign-in, old-session rejection and separate change-notice receipt passed on disposable SQLite. PostgreSQL 17.12 over local TLS passed fresh migration, upgrade from 0003, legacy preservation and concurrent recovery.
+
+Review has covered recovery, registration, login, refresh, the session and account models, and the production schema gate. See the [release-readiness report](docs/release-readiness.md) for covered routes, unresolved findings and the native Linux and hosted checks still pending. The Windows runtime is `D:/ImpactTrace-AI/backend/.venv-clean/Scripts/python.exe`.
+
+
 ## Email OTP registration
 
 Release base `e547beaf908657be68c81b2619fe12ef647ad5ed` is preserved at `checkpoint/pre-email-otp`. New signups use six-digit email proof, persistent delivery limits and an atomic account insert. Verification leaves the account ready for sign-in. Existing users retain access in legacy status with no verification timestamp. Public production signup remains disabled. The OTP screen uses an accessible native numeric field and independently implemented 2D optical tiles. Only a successful verification response triggers fusion.

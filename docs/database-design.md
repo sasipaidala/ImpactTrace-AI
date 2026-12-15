@@ -27,3 +27,6 @@ The tool groups roles, preferences, impacted-component paths and incident-correl
 ## Email verification migration
 
 Alembic revision `0003` adds `users.account_status` and nullable `users.email_verified_at`, plus the `pending_registrations`, `otp_deliveries` and `otp_locks` tables. An upgrade from `0002` preserves user IDs, roles, ownership and sessions. Existing rows receive `legacy` status and a null verification timestamp. There is no automatic mailbox verification. The existing unique `users.email` constraint protects normalized account inserts and pending records do not reserve an address. A verified registration atomically inserts one `active` user and consumes the challenge. The persistence and retention policies are documented in [authentication](authentication.md). Apply the reviewed migration before starting the new runtime.
+
+
+Revision `0004` adds `password_recoveries` with indexed expiry and a nullable user reference. The migration preserves existing account state and ownership. It stores derived code, credential and grant digests. Reset changes the password and revokes sessions atomically. [Recovery data lifecycle](authentication.md)

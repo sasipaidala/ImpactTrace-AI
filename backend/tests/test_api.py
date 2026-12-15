@@ -457,7 +457,7 @@ def test_session_validation_and_password_revokes_other_browser(client, monkeypat
 def test_auth_cors_cookie_and_rate_limit(client, monkeypatch):
     with main.engine.begin() as connection:
         connection.execute(text("CREATE TABLE alembic_version (version_num varchar(32) NOT NULL)"))
-        connection.execute(text("INSERT INTO alembic_version VALUES ('0003')"))
+        connection.execute(text("INSERT INTO alembic_version VALUES ('0004')"))
     with monkeypatch.context() as production:
         production.setattr(main.config, "PRODUCTION", True)
         production.setattr(main.config, "PAGES_PROXY_SECRET", "a" * 43)
@@ -550,7 +550,7 @@ def test_production_readiness_checks_schema_revision(client, monkeypatch):
         connection.execute(text("INSERT INTO alembic_version VALUES ('0001')"))
     assert client.request("GET", "/ready") == (503, {"status": "unavailable"})
     with main.engine.begin() as connection:
-        connection.execute(text("UPDATE alembic_version SET version_num = '0003'"))
+        connection.execute(text("UPDATE alembic_version SET version_num = '0004'"))
     assert client.request("GET", "/ready") == (200, {"status": "ready"})
     monkeypatch.setattr(main, "READY_TTL_SECONDS", 5)
     with main.engine.begin() as connection:
@@ -562,7 +562,7 @@ def test_operator_provisions_one_developer_with_closed_signup(client, monkeypatc
     monkeypatch.setattr(main.config, "REGISTRATION_MODE", "disabled")
     with main.engine.begin() as connection:
         connection.execute(text("CREATE TABLE alembic_version (version_num varchar(32) NOT NULL)"))
-        connection.execute(text("INSERT INTO alembic_version VALUES ('0003')"))
+        connection.execute(text("INSERT INTO alembic_version VALUES ('0004')"))
     email = "provisioned@example.test"
     with main.DB.begin() as session:
         provision(session, "Provisioned developer", email, PASSWORD)

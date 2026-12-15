@@ -14,12 +14,12 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from . import config, services
-from .api import accounts, analysis, intelligence, registration, repositories
+from .api import accounts, analysis, intelligence, recovery, registration, repositories
 from .api.health import repository_health
 from .database import Base, DB, engine
 
 LOGGER = logging.getLogger("uvicorn.error.impacttrace")
-SCHEMA_REVISION = "0003"
+SCHEMA_REVISION = "0004"
 READY_LOCK = threading.Lock()
 READY_TTL_SECONDS = 5
 ready_result = None
@@ -92,7 +92,9 @@ class RequestPolicy:
 
     def limit(self, scope, address):
         path = scope["path"]
-        if path.startswith("/api/v1/auth/") and path.endswith(("/login", "/register", "/register/resend", "/register/verify", "/demo", "/password")):
+        if path.startswith("/api/v1/auth/recovery/"):
+            category, limit = "recovery", 10
+        elif path.startswith("/api/v1/auth/") and path.endswith(("/login", "/register", "/register/resend", "/register/verify", "/demo", "/password")):
             category, limit = "auth", 10
         elif path.endswith(("/repositories/github", "/branches")) or path.startswith("/api/v1/pull-requests/"):
             category, limit = "github", 12
@@ -271,6 +273,8 @@ add("/ready", ready, ["GET"])
 routes = [
     ("/auth/register", accounts.register, ["POST"]), ("/auth/login", accounts.login, ["POST"]),
     ("/auth/register/resend", registration.resend, ["POST"]), ("/auth/register/verify", registration.verify, ["POST"]),
+    ("/auth/recovery/start", recovery.start, ["POST"]), ("/auth/recovery/resend", recovery.resend, ["POST"]),
+    ("/auth/recovery/verify", recovery.verify, ["POST"]), ("/auth/recovery/reset", recovery.reset, ["POST"]),
     ("/auth/refresh", accounts.refresh, ["POST"]), ("/auth/logout", accounts.logout, ["POST"]),
     ("/auth/demo", accounts.enter_demo, ["POST"]), ("/auth/password", accounts.password, ["POST"]),
     ("/users/me", accounts.me, ["GET"]), ("/settings", accounts.settings, ["PATCH"]),

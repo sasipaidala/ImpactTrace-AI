@@ -54,6 +54,23 @@ class PendingRegistration(Base):
     consumed: Mapped[int | None] = mapped_column(Integer)
 
 
+class PasswordRecovery(Base):
+    __tablename__ = "password_recoveries"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    email_key: Mapped[str | None] = mapped_column(String(64))
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    credential_digest: Mapped[str | None] = mapped_column(String(64))
+    otp_digest: Mapped[str | None] = mapped_column(String(64))
+    code_expires: Mapped[int] = mapped_column(Integer)
+    flow_expires: Mapped[int] = mapped_column(Integer, index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    resends: Mapped[int] = mapped_column(Integer, default=0)
+    last_delivery: Mapped[int] = mapped_column(Integer)
+    grant_digest: Mapped[str | None] = mapped_column(String(64))
+    grant_expires: Mapped[int | None] = mapped_column(Integer)
+    consumed: Mapped[int | None] = mapped_column(Integer)
+
+
 class OtpDelivery(Base):
     __tablename__ = "otp_deliveries"
     __table_args__ = (Index("ix_otp_deliveries_email_created", "email_key", "created"),

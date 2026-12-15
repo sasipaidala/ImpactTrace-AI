@@ -236,6 +236,6 @@ def test_migrate_legacy_users_without_claiming_mailbox_proof(tmp_path):
         migrate("check")
         with engine.connect() as conn:
             assert conn.execute(text("SELECT account_status,email_verified_at FROM users")).one() == ("legacy", None)
-            assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+            assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
     finally:
         engine.dispose()

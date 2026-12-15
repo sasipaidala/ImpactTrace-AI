@@ -64,6 +64,7 @@ const allPages = sections.flatMap(section => section.items)
 type Page = typeof allPages[number]
 const href = (item: Page) => item.address || "/app/" + item.id
 const graphPages = new Set(["overview", "architecture", "code", "impact", "simulator", "incidents", "logs"])
+const snapshotPages = new Set([...graphPages, "assistant", "health", "history", "pull-requests", "reports"])
 
 function CommandPalette({ graph, close, nav }: { nav: Page[]; graph: Graph | null; close: () => void }) {
   const [search, setSearch] = useState("")
@@ -126,15 +127,16 @@ export default function Workspace({ user, update, location, theme, dark, setThem
   const [graphMemory] = useState<GraphMemory>(() => new Map())
   const nav = allPages.filter(item => item.id !== "admin" || user.role === "administrator")
   const section = nav.find(item => item.id === page)
-  const repo = repos.find(item => item.snapshots.some(snap => snap.id === url.searchParams.get("snapshot")))
-    ?? repos.find(item => item.id === selection.repo) ?? repos[0]
-  const snapshot = repo?.snapshots.find(item => item.id === (url.searchParams.get("snapshot") || selection.snapshot)) ?? repo?.snapshots[0]
-  const pinned = url.searchParams.get("snapshot")
+  const pinned = snapshotPages.has(page) ? url.searchParams.get("snapshot") : null
+  const pinnedRepo = pinned ? repos.find(item => item.snapshots.some(snap => snap.id === pinned)) : undefined
+  const repo = pinnedRepo ?? repos.find(item => item.id === selection.repo) ?? repos[0]
+  const snapshot = pinned ? pinnedRepo?.snapshots.find(item => item.id === pinned) :
+    repo?.snapshots.find(item => item.id === selection.snapshot) ?? repo?.snapshots[0]
   useEffect(() => {
     if (pinned && snapshot?.id === pinned && repo) setSelection({ repo: repo.id, snapshot: pinned })
   }, [pinned, repo?.id, snapshot?.id])
   const needsGraph = graphPages.has(page)
-  const wrongRevision = page === "architecture" && pinned && pinned !== snapshot?.id
+  const wrongRevision = Boolean(pinned && !snapshot)
   const graphData = useRemote<Graph>(snapshot && !wrongRevision && (command || needsGraph) ? "/architecture/" + snapshot.id : null)
   const graph = graphData.data
   const busy = repos.some(item => ["queued", "running"].includes(item.job?.status || ""))
@@ -188,6 +190,12 @@ export default function Workspace({ user, update, location, theme, dark, setThem
 
   let content
   if (!section) content = <Panel><Empty title="Page unavailable" action={<NavLink className="button" to="/app">Return to overview</NavLink>}/></Panel>
+  else if (pinned && repoData.loading) content = <Loading label="Loading repository snapshot"/>
+  else if (wrongRevision && !repoData.error) content = <Panel><Empty title="Snapshot unavailable"
+    action={<NavLink className="button" to="/app/repositories">Choose a repository</NavLink>}>
+    Choose an accessible revision to continue.
+  </Empty></Panel>
+  else if (wrongRevision) content = null
   else if (page === "overview") content = <OverviewScreen repo={repo} snapshot={snapshot} graph={graph} demo={user.demo}
     graphLoading={graphData.loading} graphError={graphData.error} retryGraph={graphData.refresh} scopeLoading={repoData.loading}/>
   else if (page === "repositories") content = <Repositories repos={repos} demo={user.demo} onChange={repoData.refresh} select={item => choose(item.id)} notify={setToast}/>
@@ -195,10 +203,6 @@ export default function Workspace({ user, update, location, theme, dark, setThem
   else if (page === "admin" && user.role === "administrator") content = <Administration/>
   else if (page === "help") content = <Help/>
   else if (repoData.loading || (needsGraph && graphData.loading)) content = <Loading label="Loading repository snapshot"/>
-  else if (wrongRevision) content = <Panel><Empty title="Snapshot unavailable"
-    action={<NavLink className="button" to="/app/repositories">Choose a repository</NavLink>}>
-    Choose an accessible revision to inspect its graph.
-  </Empty></Panel>
   else if (needsGraph && graphData.error) content = <ErrorBox message={graphData.error} retry={graphData.refresh}/>
   else if (!repo || !snapshot) content = <><Heading title={section.name}/><Panel><Empty title={busy ? "Analysis in progress" : "No snapshot selected"}
     action={<NavLink to="/app/repositories" className="button primary">Open repositories <ArrowRight size={16}/></NavLink>}>
@@ -250,7 +254,8 @@ export default function Workspace({ user, update, location, theme, dark, setThem
               {!repos.length && <option value="">No repository</option>}{repos.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></label>
             <select aria-label="Select snapshot revision" value={snapshot?.id ?? ""} onChange={event => { if (repo) choose(repo.id, event.target.value) }}>
-              {!repo?.snapshots.length && <option value="">No revision</option>}{repo?.snapshots.map(item => <option key={item.id} value={item.id}>{item.branch} · {item.revision.slice(0, 8)}</option>)}
+              {!snapshot && <option value="" disabled>{wrongRevision ? "Revision unavailable" : "No revision"}</option>}
+              {repo?.snapshots.map(item => <option key={item.id} value={item.id}>{item.branch} · {item.revision.slice(0, 8)}</option>)}
             </select>
         </div>
         <div className="workspace-controls row">

@@ -69,3 +69,31 @@ Brevo offers transactional email over HTTPS. Its published Free allowance was 30
 | `EMAIL_PROVIDER_API_KEY`, `EMAIL_SENDER_ADDRESS`, `EMAIL_SENDER_NAME` | Server-side API key, verified sender, and display name. |
 | `OTP_DIGEST_SECRET` | Independent URL-safe random secret from 32 or more random bytes. Accepted syntax is 43 to 128 URL-safe characters. |
 | `OTP_TTL_SECONDS`, `OTP_MAX_ATTEMPTS`, `OTP_RESEND_SECONDS`, `OTP_MAX_RESENDS`, `OTP_DAILY_BUDGET` | Safe ranges are 60–300 seconds, 1–5 attempts, 60–300 seconds, 0–3 resends and 1–250 sends per day. Defaults are 300, 5, 60, 3 and 150. |
+
+
+## Password recovery
+
+The sign-in page links to recovery for active, mailbox-verified developers. Signup can remain closed. Legacy accounts retain password sign-in and require operator assistance for recovery. Disabled, demo and administrative accounts are ineligible for self-service recovery.
+
+Recovery uses the existing six-tile OTP, five-minute default code expiry, 15-minute flow, and shared persistent delivery budget. Real and shadow challenges have the same public response and retry behavior. The API schedules provider delivery after sending the response. The five-minute reset grant stays in the browser's in-memory component state. The server stores its purpose-separated digest. A completed reset consumes the grant, replaces the password hash and deletes the account's sessions in one transaction. Notification delivery is best effort and uses the same application-wide budget.
+
+### Live recovery acceptance
+
+Run from an interactive PowerShell window. The harness uses an isolated, disposable SQLite database with signup disabled and the authorized mailbox. It checks revoked access, revoked refresh, rejection of the old password and sign-in with the new one. It prompts for the recovery code and confirmation of the separate password-change notification.
+
+```powershell
+Set-Location 'D:\workspace\ImpactTrace-candidate-e5a29473\backend'
+$recoveryPython = 'D:\ImpactTrace-AI\backend\.venv-clean\Scripts\python.exe'
+$recipient = Read-Host 'Authorized test mailbox'
+$env:EMAIL_PROVIDER = 'brevo'
+$env:EMAIL_SENDER_ADDRESS = Read-Host 'Verified Brevo sender'
+$env:EMAIL_PROVIDER_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Brevo API key' -AsSecureString)).Password
+$env:OTP_DIGEST_SECRET = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).TrimEnd('=').Replace('+','-').Replace('/','_')
+try {
+    & $recoveryPython -m scripts.verify_recovery_delivery --email $recipient
+} finally {
+    Remove-Item Env:EMAIL_PROVIDER_API_KEY,Env:OTP_DIGEST_SECRET -ErrorAction SilentlyContinue
+}
+```
+
+[OWASP Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)

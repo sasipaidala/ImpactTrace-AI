@@ -5,7 +5,7 @@ const routes = [
   ["/app", "Engineering overview"], ["/app/repositories", "Repositories"], ["/app/history", "Analysis history"],
   ["/app/architecture", "Architecture Intelligence"], ["/app/dependencies", "Architecture Intelligence"],
   ["/app/code", "Code explorer"], ["/app/impact", "Impact analysis"], ["/app/simulator", "What-if simulator"],
-  ["/app/pull-requests", "Pull request analyzer"], ["/app/incidents", "Incident investigation"],
+  ["/app/health", "Repository Health"], ["/app/pull-requests", "Pull request analyzer"], ["/app/incidents", "Incident investigation"],
   ["/app/logs", "Log explorer"], ["/app/assistant", "Engineering assistant"],
   ["/app/reports", "Engineering reports"], ["/app/settings", "Settings"], ["/app/help", "Help and documentation"],
 ]
@@ -57,6 +57,7 @@ test("the public preview shows demo evidence and keeps navigation available acro
     await expect(page.locator(".preview-top")).toContainText(/Demo data/i)
     await fits(page, width)
   }
+  if (process.env.IMPACTTRACE_CAPTURE) await page.screenshot({path: "test-results/visual-review/landing-dark.png"})
   await page.getByRole("button", { name: "Incident", exact: true }).click()
   await expect(page.locator(".preview-finding")).toContainText("store/pricing.py:8")
   await page.getByRole("button", { name: "Change impact", exact: true }).click()
@@ -94,6 +95,11 @@ test("workspace routes fit the requested widths with local assets and API data",
         await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible()
         await fits(page, width)
         if (url === "/app/architecture") await expect(page.locator(".trace-minimap")).toHaveCSS("width", width <= 768 ? "232px" : "320px")
+        if (process.env.IMPACTTRACE_CAPTURE && ((colorScheme === "dark" && width === 1440) ||
+            (colorScheme === "light" && width === 390))) {
+          const name = url.split("/").pop()
+          await page.screenshot({path: "test-results/visual-review/" + name + "-" + colorScheme + ".png"})
+        }
       })
     }
   }
@@ -176,7 +182,10 @@ test("simulation graph evidence keeps the analyzed revision and the assistant la
   const nav = page.getByRole("navigation", { name: "Workspace navigation" })
   await nav.getByRole("link", { name: "What-if simulator" }).click()
   await page.getByRole("button", { name: "Try sample fix" }).click()
+  const analysis = page.waitForResponse(response =>
+    response.request().method() === "POST" && new URL(response.url()).pathname.startsWith("/api/v1/simulations/"))
   await page.getByRole("button", { name: "Analyze proposed change" }).click()
+  expect((await analysis).ok()).toBe(true)
   const propagation = page.getByRole("group", { name: "Interactive dependency graph" })
   await expect(propagation).toBeVisible()
   await expect(propagation.locator(".trace-minimap")).toHaveCount(0)

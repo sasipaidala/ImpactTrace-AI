@@ -173,3 +173,16 @@ def test_application_semantic_result_is_separate_cached_and_cited(client, monkey
     assert client.request("POST", endpoint, body)[1]["semantic"] == first["semantic"]
     model.assert_called_once()
     assert client.request("GET", route("architecture/" + snapshot.id))[1]["edges"] == graph["edges"]
+
+    from app.api import health
+
+    build_evidence = health.build_evidence
+
+    def refreshed_evidence(*args):
+        rows = build_evidence(*args)
+        return [{**rows[0], "verified_at": "2026-12-15T00:00:00Z"}, *rows[1:]]
+
+    monkeypatch.setattr(health, "build_evidence", refreshed_evidence)
+    code, second = client.request("POST", endpoint, body)
+    assert code == 200 and second["semantic"]["evidence"]["E1"]["verified_at"] == "2026-12-15T00:00:00Z"
+    assert model.call_count == 2

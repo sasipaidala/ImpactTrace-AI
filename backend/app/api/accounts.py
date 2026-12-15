@@ -85,6 +85,13 @@ def login(db, _, request, data):
     if not auth.can_sign_in(user) or not valid:
         services.LOGGER.info("Authentication failed")
         fail(401, "Email or password is incorrect.")
+    if db.get_bind().dialect.name == "sqlite":
+        # SQLite ignores FOR UPDATE. Guard the session insert with a write lock
+        # and recheck credentials verified before the lock was acquired.
+        matched = db.execute(update(User).where(User.id == user.id, User.password == user.password)
+                             .values(password=User.password))
+        if matched.rowcount != 1:
+            fail(401, "Email or password is incorrect.")
     auth.revoke(db, request.cookies.get(auth.COOKIE), request.headers.get("authorization", ""))
     services.audit(db, user, "login")
     return login_response(user, *auth.make_session(db, user))

@@ -11,6 +11,7 @@ import "./optics.css"
 
 const Account = lazy(() => import("./Account").then(module => ({ default: module.Account })))
 const Landing = lazy(() => import("./Landing").then(module => ({ default: module.Landing })))
+const RecoverPassword = lazy(() => import("./RecoverPassword"))
 const Workspace = lazy(() => import("./Workspace"))
 
 function initialTheme(): Theme {
@@ -97,6 +98,7 @@ function App() {
     return <Workspace key={session.user.id + ":" + workspaceEpoch} user={session.user} update={user => setSession({ ...session, user })} location={location}
       theme={theme} dark={dark} setTheme={chooseTheme} logout={async () => { await api("/auth/logout", payload({})); setToken(""); setSession(null); go("/") }}/>
   }
+  if (pathname === "/forgot-password") return <RecoverPassword dark={dark} setTheme={chooseTheme}/>
   if (pathname === "/login" || pathname === "/register") return <Account dark={dark} setTheme={chooseTheme} key={pathname}
     register={pathname === "/register" && import.meta.env.VITE_REGISTRATION_MODE !== "disabled"}
     accept={accept} enter={enter} demoBusy={demo.busy} demoError={demo.error}/>

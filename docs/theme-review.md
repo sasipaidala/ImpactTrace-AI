@@ -89,3 +89,10 @@ Same Windows checkout, production registration-disabled builds, 1440 × 1000 hea
 One demo-entry measurement took 7,024 ms. Five follow-up timings with chart color checks were 1,550, 959, 983, 957 and 936 ms. The median was 959 ms. The outlier did not recur and its cause is undetermined. The benchmark recorded the same API read counts in both builds. These short local samples do not establish hosted speed or long-term memory stability.
 
 Phase 10B.2B, 3D-specific tests, publication and deployment require later decisions. No manual approval has been assumed.
+
+
+## Recovery and revision visual review
+
+The authentication flow reuses the existing neutral sign-in panel and six-tile input. The cyan focus ring follows the actual native input. The light mobile invalid state pairs an explicit error and disabled resend countdown with the red outline. Server acceptance drives the verified capsule, and successful reset drives the distinct completion heading. Both palettes and reduced motion were exercised in Chromium.
+
+The workspace keeps the repository and revision selectors beside command search. Architecture uses the graph alongside named evidence, source references and next actions. Impact and simulation preserve that revision when moving into architecture, and an unavailable snapshot leaves the selector empty until the user chooses. Incident, health and reporting captures expose their actual evidence and status. The before-and-after login captures, representative current workspace captures and compact screenshots are local test artifacts under `frontend/test-results/visual-review`. Recovery and expanded graph captures are in `frontend/test-results`. Review represents sampled Chromium views and does not establish cross-browser or accessibility certification.

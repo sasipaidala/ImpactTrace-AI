@@ -36,3 +36,10 @@ A SHA-256 digest identifies ZIP snapshots. GitHub snapshots use Git commit ident
 ## Repository intelligence
 
 Repository Health reads immutable source evidence and snapshot findings. Manifest inventory is extracted during import and stored in existing snapshot JSON. On-demand GitHub, registry and OSV results enter a separate owner-and-snapshot cache and retain their retrieval times. The Gemini engine receives an allowlist of anonymous typed evidence. Its structured observations remain separate from deterministic relationships and risk scores. Combined PDF reports capture the intelligence available when generated.
+
+
+## Revision and recovery boundaries
+
+A workspace link pinned to an unavailable revision shows an explicit unavailable state across source, analysis and reports. Choose an accessible revision to resume. The command bar leaves the active revision empty while a pinned snapshot is unavailable.
+
+Recovery shares the authentication layout, Optical Glass input and delivery budget with email registration. Completion follows the committed password update and session revocation. [Recovery flow](authentication.md)

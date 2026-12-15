@@ -221,7 +221,7 @@ def semantic_request(db, user, snap, repo, data):
     if selected and not any(item.get("label") == selected for item in evidence):
         fail(404, "Component is absent from the selected snapshot.")
     cache_key = key_for(user, snap, "semantic", (topic, selected, config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL,
-                                               repr([row["facts"] for row in evidence])))
+                                               repr(evidence)))
     if (saved := cached(cache_key)) is not None:
         return saved
     try:

@@ -154,3 +154,8 @@ If the freeze needs regenerating, use a separate standard venv with only `requir
 4. Confirm least-privilege runtime database access, the separate direct migration connection, retention and backup policy.
 5. Review staged names and file content before any approved publication. Keep the root environment, local databases, archive backups, diagnostic logs, private screenshots, HARs, test output and private keys outside the publication set.
 6. Verify hosted GitHub egress and quotas and an authorized live PR when provider verification is in scope. Gemini activation remains separate.
+
+
+## Recovery verification
+
+Local regression coverage checks opaque challenges, uniform eligibility responses, prohibited account classes, origin enforcement, purpose separation, expiry, concurrent SQLite resets and old-session rejection. Native PostgreSQL concurrency and hosted timing distributions remain release gates. [Release-readiness report](release-readiness.md)

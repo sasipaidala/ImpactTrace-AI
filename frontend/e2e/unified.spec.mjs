@@ -59,6 +59,20 @@ test("legacy dependency links preserve revision, mode, selected node and history
   await expect(page.locator(".evidence-summary")).toHaveCount(0)
 })
 
+test("revision-pinned workspaces never substitute a different snapshot", async ({ page }) => {
+  const {snapshot} = await demo(page)
+  for (const route of ["/app", "/app/code", "/app/impact", "/app/health", "/app/reports", "/app/assistant"]) {
+    await page.goto(route + "?snapshot=unavailable")
+    await expect(page.getByText("Snapshot unavailable")).toBeVisible()
+    await expect(page.getByLabel("Select snapshot revision")).toHaveValue("")
+  }
+
+  await page.getByLabel("Select snapshot revision").selectOption(snapshot.id)
+  await expect(page.getByRole("heading", {name: "Engineering assistant"})).toBeVisible()
+  await expect(page.getByLabel("Select snapshot revision")).toHaveValue(snapshot.id)
+  expect(new URL(page.url()).searchParams.has("snapshot")).toBe(false)
+})
+
 test("all three graph modes and both layouts retain real miniature cards and links", async ({ page }) => {
   const data = await demo(page)
   await link(page,title).click()

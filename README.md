@@ -147,3 +147,8 @@ The intended deployment uses Cloudflare Pages with a same-origin API proxy, a Fr
 - [Phase 8 live verification and remaining provider limitations](docs/live-provider-verification.md)
 
 See [environment settings](.env.example) for configuration names. Keep credentials in environment settings or an ignored root `.env`.
+
+
+## Password recovery
+
+Verified developers can recover their password from sign-in while production registration is closed. A completed reset revokes existing sessions. See [authentication and live acceptance commands](docs/authentication.md), [deployment prerequisites](docs/deployment.md) and [release readiness](docs/release-readiness.md).

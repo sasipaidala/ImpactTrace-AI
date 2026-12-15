@@ -45,3 +45,6 @@ flowchart TD
 ```
 
 Event fingerprints use normalized message text, exception type, service, route and stable traceback locations. The parser labels timestamps without an offset as assumed UTC. A matching traceback location ranks above an exact HTTP route match. A deployment event within 48 hours is temporal context. A commit is linked where touched files overlap source evidence. Reproduction and runtime validation remain the engineer's responsibility.
+
+
+Unified diff analysis uses edited blocks inside each hunk. Context and lines that resemble file headers inside a hunk are excluded from change roots. A manual diff maps removed and replaced lines to the base snapshot. Pure insertions contribute file-level evidence unless a proposed graph is available. Simulation and comparison map each side to its own graph.

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useState, type FormEvent, type ReactNode } from "react"
 import { ArrowRight, Eye, EyeOff, LogOut, Monitor, Moon, ShieldCheck, Sun } from "lucide-react"
 import { api, payload, setToken } from "./api"
 import { go, useAction } from "./hooks"
@@ -6,6 +6,17 @@ import type { Session, Theme, User } from "./types"
 import { Brand, Button, ErrorBox, FieldError, Heading, Hint, IconButton, Loading, NavLink, Panel, ThemeToggle, type ThemeControls } from "./ui"
 import { LiquidTabs } from "./LiquidTabs"
 import { VerifyRegistration, type RegistrationChallenge } from "./VerifyRegistration"
+
+export function AuthFrame({ dark, setTheme, children }: ThemeControls & { children: ReactNode }) {
+  return <div className="auth-page">
+    <header><Brand/><div className="row"><ThemeToggle dark={dark} setTheme={setTheme}/>
+      <NavLink to="/" className="text-link">Back to home</NavLink></div></header>
+    <main className="auth-panel panel">
+      <div className="feature-icon cyan"><ShieldCheck size={23}/></div>
+      {children}
+    </main>
+  </div>
+}
 
 export function Account({ register, accept, enter, demoBusy, demoError, dark, setTheme }: ThemeControls & {
   register: boolean; accept: (session: Session) => void; enter: () => void; demoBusy: boolean; demoError: string;
@@ -50,11 +61,7 @@ export function Account({ register, accept, enter, demoBusy, demoError, dark, se
     "aria-invalid": invalid?.name === name || undefined,
     "aria-describedby": invalid?.name === name ? name + "-error" : hint,
   })
-  return <div className="auth-page">
-    <header><Brand/><div className="row"><ThemeToggle dark={dark} setTheme={setTheme}/>
-      <NavLink to="/" className="text-link">Back to home</NavLink></div></header>
-    <main className="auth-panel panel">
-      <div className="feature-icon cyan"><ShieldCheck size={23}/></div>
+  return <AuthFrame dark={dark} setTheme={setTheme}>
       {register && challenge ? <VerifyRegistration initial={challenge} restart={() => setChallenge(null)}/> : <>
       <h1>{register ? "Create your account" : "Sign in to ImpactTrace"}</h1>
       <p>{register ? "Connect your first repository." : "Open your engineering workspace."}</p>
@@ -75,6 +82,7 @@ export function Account({ register, accept, enter, demoBusy, demoError, dark, se
         {action.error && <ErrorBox message={action.error}/>}
         <Button variant="primary" disabled={action.busy}>{action.busy ? "Please wait…" : register ? "Create account" : "Sign in"}<ArrowRight size={17}/></Button>
       </form>
+      {!register && <p><NavLink to="/forgot-password" className="text-link">Forgot password?</NavLink></p>}
       {action.busy && <Loading label={register ? "Creating your workspace" : "Signing in"}/>}
       <div className="auth-divider"><span>or</span></div>
       <Button onClick={enter} disabled={demoBusy}>Explore demo workspace</Button>
@@ -82,8 +90,7 @@ export function Account({ register, accept, enter, demoBusy, demoError, dark, se
       </>}
       {(register || import.meta.env.VITE_REGISTRATION_MODE !== "disabled") &&
         <p>{register ? "Already have an account?" : "New to ImpactTrace?"} <NavLink to={register ? "/login" : "/register"} className="text-link">{register ? "Sign in" : "Create an account"}</NavLink></p>}
-    </main>
-  </div>
+  </AuthFrame>
 }
 
 export function Settings({ user, setUser, theme, setTheme, notify, logout }: {

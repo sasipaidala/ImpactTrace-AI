@@ -139,3 +139,10 @@ node tests/benchmark-browser.mjs http://127.0.0.1:8797
 | Backend and migration | `backend/app/` — `database.py`, `services.py`, `api/analysis.py`, `api/repositories.py`, `engines/impacttrace.py`, `engines/incidentbrain.py`, `engines/repomind.py`, `security/inputs.py`. Migration `backend/alembic/versions/0002_performance_indexes.py`. |
 | Benchmarks and tests | `backend/scripts/benchmark_performance.py`, `frontend/tests/benchmark-browser.mjs`, `frontend/tests/api-cache.test.mjs`, `frontend/e2e/analytics.spec.mjs`, `frontend/e2e/dependency-minimap.spec.mjs`, `frontend/e2e/monaco.spec.mjs`, `frontend/e2e/phase6-ui.spec.mjs`, `frontend/e2e/react-flow.spec.mjs` |
 | Documentation | `IMPLEMENTATION_STATUS.md`, `docs/limitations.md`, `docs/performance.md` |
+
+
+## Recovery and revision checkpoint
+
+The locked-out and stale-revision corrections add 192 initial external JavaScript bytes. An isolated build of `0885985` measured 255,940 bytes and the candidate measured 256,132 bytes using the same HTML entry and preload accounting. The entry stays below 350 kB.
+
+One same-origin Windows Chromium 159 sample on disposable SQLite measured 985 ms for landing graph readiness, 1,363 ms for overview, 200 ms for dependencies, 870 ms for source and 1,203 ms for the diff. Initial landing transfers decoded to 589,661 JavaScript bytes with its graph renderer. One minimap zoom trace gave a p95 frame interval of 16.7 ms. The measured JavaScript heap was 19.93 MiB with the diff displayed and 20.65 MiB after the measured route cycles. The sampled workflow made one repository, overview and architecture GET and three source GETs. These single-run timings do not establish a performance trend or hosted latency.
