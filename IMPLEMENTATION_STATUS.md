@@ -6,7 +6,7 @@ Recovered the standalone Windows candidate on `enhancement/intelligence-closure`
 
 The login and recovery routes now use the same authentication layout and six-tile OTP input. Revision `0004` adds recovery records. Recovery supports verified, active, non-demo developer accounts while public signup is closed. Legacy, disabled, administrative and demo accounts use the same public challenge without sending recovery mail. Reset completion changes the hash and revokes sessions in one transaction. Live Brevo accepted the recovery email. Inbox code verification, new-password sign-in, old-session rejection and separate change-notice receipt passed on disposable SQLite. PostgreSQL 17.12 over local TLS passed fresh migration, upgrade from 0003, legacy preservation and concurrent recovery.
 
-Review has covered recovery, registration, login, refresh, the session and account models, and the production schema gate. See the [release-readiness report](docs/release-readiness.md) for covered routes, unresolved findings and the native Linux and hosted checks still pending. The Windows runtime is `D:/ImpactTrace-AI/backend/.venv-clean/Scripts/python.exe`.
+Review has covered recovery, registration, login, refresh, the session and account models, and the production schema gate. The connected public GitHub import, PR comparison, registry and advisory smoke passed on the audited backend. See the [release-readiness report](docs/release-readiness.md) for covered routes, unresolved findings and the native Linux and hosted checks still pending. The Windows runtime is `D:/ImpactTrace-AI/backend/.venv-clean/Scripts/python.exe`.
 
 
 ## Email OTP registration
