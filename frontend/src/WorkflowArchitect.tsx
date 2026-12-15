@@ -114,7 +114,8 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
   const componentTypes = [...new Set(local.nodes.map(node => node.kind))].sort()
   const matched = local.nodes.filter(node => (!componentType || node.kind === componentType) && (!language || node.language === language) &&
     (node.id + " " + node.label).toLowerCase().includes(query.trim().toLowerCase()))
-  const visible = matched.slice(page * 48, page * 48 + 48)
+  const pageSize = view === "system" ? 16 : 48
+  const visible = matched.slice(page * pageSize, (page + 1) * pageSize)
   const selected = visible.find(node => node.id === (picked || playbackStep?.component)) ?? visible[0]
   const entity = data.entities.find(item => item.id === selected?.id)
   const selectedEvidence = workflow?.steps.find(row => row.component === selected?.id)
@@ -185,9 +186,9 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
         <div className="workflow-toolbar">
           <span>{visible.length} of {matched.length} components</span>
           <small className="workflow-legend"><i/> Confirmed <i/> Inferred</small>
-          {matched.length > 48 && <>
+          {matched.length > pageSize && <>
             <Button disabled={page === 0} onClick={() => setPage(page - 1)}>Previous group</Button>
-            <Button disabled={(page + 1) * 48 >= matched.length} onClick={() => setPage(page + 1)}>Next group</Button>
+            <Button disabled={(page + 1) * pageSize >= matched.length} onClick={() => setPage(page + 1)}>Next group</Button>
           </>}
         </div>
         {flow && workflow && <>
