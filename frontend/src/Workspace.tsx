@@ -16,6 +16,7 @@ const OverviewScreen = lazy(() => import("./Overview").then(module => ({ default
 const Repositories = lazy(() => import("./Repositories").then(module => ({ default: module.Repositories })))
 const Settings = lazy(() => import("./Account").then(module => ({ default: module.Settings })))
 const Architecture = lazy(() => import("./Architecture").then(module => ({ default: module.Architecture })))
+const WorkflowArchitect = lazy(() => import("./WorkflowArchitect"))
 const Files = lazy(() => import("./Files").then(module => ({ default: module.Files })))
 const Changes = lazy(() => import("./Changes").then(module => ({ default: module.Changes })))
 const Simulator = lazy(() => import("./Simulator").then(module => ({ default: module.Simulator })))
@@ -39,6 +40,7 @@ const sections = [
   { label: "UNDERSTAND", items: [
     { id: "health", name: "Repository Health", icon: ShieldCheck },
     { id: "architecture", name: "Architecture Intelligence", icon: Network },
+    { id: "workflows", name: "Workflow Architect", icon: GitBranch },
     { id: "code", name: "Code explorer", icon: FileCode2 },
   ] },
   { label: "CHANGE", items: [
@@ -63,7 +65,7 @@ const sections = [
 const allPages = sections.flatMap(section => section.items)
 type Page = typeof allPages[number]
 const href = (item: Page) => item.address || "/app/" + item.id
-const graphPages = new Set(["overview", "architecture", "code", "impact", "simulator", "incidents", "logs"])
+const graphPages = new Set(["overview", "architecture", "workflows", "code", "impact", "simulator", "incidents", "logs"])
 const snapshotPages = new Set([...graphPages, "assistant", "health", "history", "pull-requests", "reports"])
 
 function CommandPalette({ graph, close, nav }: { nav: Page[]; graph: Graph | null; close: () => void }) {
@@ -218,6 +220,7 @@ export default function Workspace({ user, update, location, theme, dark, setThem
     else if (page === "history") content = <History key={key} snapshot={snapshot} choose={id => choose(repo.id, id)}/>
     else if (graph) switch (page) {
       case "architecture": content = <Architecture key={key} graph={graph} memory={graphMemory} query={query}/>; break
+      case "workflows": content = <WorkflowArchitect key={key} graph={graph}/>; break
       case "code": content = <Files key={key} graph={graph} query={query} notify={setToast} demo={user.demo}/>; break
       case "impact": content = <Changes key={key} snapshot={snapshot} graph={graph} query={query}/>; break
       case "simulator": content = <Simulator key={key} snapshot={snapshot} graph={graph} query={query} demo={user.demo} notify={setToast}/>; break

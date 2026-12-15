@@ -1,5 +1,9 @@
 # ImpactTrace AI release readiness
 
+## Intelligent Workflow Architect checkpoint
+
+The workflow feature adds a new schema and application surface. **Not ready for hosted release.** Local testing passed the disposable SQLite and PostgreSQL migrations, protected snapshot access and mocked Gemini with automatic consent, quota fallback and cache verification. The operator confirmed current Free eligibility and a live synthetic workflow interpretation succeeded with a single generation request. Native Linux CI and hosted acceptance remain open. See the [workflow capability matrix and acceptance guide](workflow-architect.md) for the latest local evidence and [architecture](architecture.md) for analysis boundaries.
+
 **Not ready for hosted release.** The local Windows checkpoint verifies recovery and the critical workspace journeys on disposable databases. Exact-commit native Linux CI, hosted proxy and cold-start acceptance, and a hosted Gemini rollout decision remain release gates. The supplied final brief, recovered handoff and repository documentation formed the requirements baseline. An independently versioned original master specification was unavailable.
 
 ## Requirement and evidence matrix

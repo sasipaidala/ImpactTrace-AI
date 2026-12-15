@@ -147,3 +147,8 @@ The limits remain six attempts per rolling minute globally, two per rolling minu
 Semantic, ranking and source-review output limits are 1,600, 500 and 3,200 tokens, respectively. Semantic input is bounded to 12 typed evidence rows. Approved source excerpts are bounded to 80 lines and 3,000 bytes. The app has no independent tokens-per-minute meter. Semantic reuse is owner- and snapshot-scoped and accounts for topic, model, selection and full evidence provenance. Passive health reads use local or cached evidence. Confirm project quota in AI Studio before hosted activation. [Google rate limits](https://aistudio.google.com/docs/rate-limits)
 
 The published terms impose age, purpose and geographic restrictions, including paid-service requirements for API clients made available in the EEA, Switzerland or the United Kingdom. Production Gemini remains disabled pending an eligible rollout. [Google Gemini terms](https://aistudio.google.com/docs/terms)
+
+
+## Workflow Architect
+
+Workflow interpretation uses the same quota and provider slot as semantic generation. It sends anonymous workflow references and typed counts from eligible public GitHub snapshots after explicit consent. [Workflow evidence contract and verification](workflow-architect.md)

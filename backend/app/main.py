@@ -14,12 +14,12 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from . import config, services
-from .api import accounts, analysis, intelligence, recovery, registration, repositories
+from .api import accounts, analysis, intelligence, recovery, registration, repositories, workflow
 from .api.health import repository_health
 from .database import Base, DB, engine
 
 LOGGER = logging.getLogger("uvicorn.error.impacttrace")
-SCHEMA_REVISION = "0004"
+SCHEMA_REVISION = "0005"
 READY_LOCK = threading.Lock()
 READY_TTL_SECONDS = 5
 ready_result = None
@@ -103,7 +103,7 @@ class RequestPolicy:
         elif path.startswith(("/api/v1/report/", "/api/v1/reports/")) or (
             scope["method"] == "POST" and path.startswith((
                 "/api/v1/impacts/", "/api/v1/simulations/", "/api/v1/assistant/", "/api/v1/logs/", "/api/v1/repository-health/",
-                "/api/v1/jobs/", "/api/v1/repositories/upload",
+                "/api/v1/jobs/", "/api/v1/repositories/upload", "/api/v1/workflows/",
             ))
         ) or (path.startswith("/api/v1/logs/") and scope["query_string"]):
             category, limit = "workspace-write-or-export", 60
@@ -284,6 +284,7 @@ routes = [
     ("/repositories/{repo_id}/branches", repositories.branches, ["GET"]),
     ("/repositories/{repo_id}", repositories.remove, ["DELETE"]),
     ("/jobs/{job_id}", repositories.job, ["GET", "POST"]),
+    ("/workflows/{snapshot_id}", workflow.workspace, ["GET", "POST"]),
     ("/architecture/{snapshot_id}", repositories.architecture, ["GET"]),
     ("/dependencies/{snapshot_id}", repositories.architecture, ["GET"]),
     ("/sources/{snapshot_id}", repositories.sources, ["GET"]),

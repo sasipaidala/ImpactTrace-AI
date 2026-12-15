@@ -77,7 +77,7 @@ export function Repositories({ repos, demo, onChange, select, notify }: {
             if (mode === "github") formData.set("url", editing?.url ?? input.value.trim())
             void action.runTransfer(async progress => {
               const connected = await api<Repo>(mode === "github" ? "/repositories/github" : "/repositories/upload",
-                mode === "github" ? payload(Object.fromEntries(formData)) : { method: "POST", body: formData, onUpload: progress })
+                mode === "github" ? payload({ ...Object.fromEntries(formData), interpret_workflows: formData.has("interpret_workflows") }) : { method: "POST", body: formData, onUpload: progress })
               select(connected)
               onChange()
               form.reset()
@@ -96,6 +96,8 @@ export function Repositories({ repos, demo, onChange, select, notify }: {
                 <label>Private repository token<input type="password" name="token" autoComplete="off" required={Boolean(editing?.private)} placeholder="Optional for public repositories"/>
                   <small>Use repository-scoped read access. The token is used for this request.</small></label>
               </div>
+              {!editing?.private && <label className="row checkbox"><input type="checkbox" name="interpret_workflows"/>
+                Let Gemini interpret anonymous workflow counts after this public repository scan when Gemini is enabled.</label>}
               {branches.error && <small className="muted">Branch lookup unavailable. Enter a reference manually.</small>}
             </> : <FileWell label="Source project ZIP" title="Drop a source project ZIP here" hint="ZIP · up to 25 MB"
               file={file} accept=".zip" disabled={action.busy} errorId={fieldError ? "repo-field-error" : undefined} onFile={chooseFile}/>}
@@ -119,6 +121,9 @@ export function Repositories({ repos, demo, onChange, select, notify }: {
           {repo.job.stage} · {repo.job.progress}%</span><progress max={100} value={repo.job.progress} aria-label="Analysis progress"/></div>}
         <div className="row wrap repo-actions">
           {repo.snapshots.length > 0 && <Button onClick={() => { select(repo); go("/app/architecture") }}><Network size={15}/> Open latest snapshot</Button>}
+          {repo.snapshots.length > 0 && <Button onClick={() => {
+            select(repo); go("/app/workflows?snapshot=" + encodeURIComponent(repo.snapshots[0].id))
+          }}><GitBranch size={15}/> Open workflows</Button>}
           {!demo && <Button disabled={action.busy} onClick={() => scan(repo)}>Rescan</Button>}
           {!demo && <Button onClick={() => setRemove(repo)} variant="danger">Delete</Button>}
           {repo.job && ["interrupted", "failed"].includes(repo.job.status) && <Button onClick={() => void retry.run(async () => {

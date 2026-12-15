@@ -43,3 +43,8 @@ Repository Health reads immutable source evidence and snapshot findings. Manifes
 A workspace link pinned to an unavailable revision shows an explicit unavailable state across source, analysis and reports. Choose an accessible revision to resume. The command bar leaves the active revision empty while a pinned snapshot is unavailable.
 
 Recovery shares the authentication layout, Optical Glass input and delivery budget with email registration. Completion follows the committed password update and session revocation. [Recovery flow](authentication.md)
+
+
+## Workflow projection
+
+The scan job stores static workflow candidates and graph metrics with the snapshot. A separate interpretation row holds structured Gemini results. The Workbench reads both through the owner-scoped workflow API. [Workflow capability matrix](workflow-architect.md)

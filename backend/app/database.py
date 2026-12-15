@@ -118,6 +118,13 @@ class Snapshot(Base):
     findings: Mapped[dict] = mapped_column(JSON)
 
 
+class WorkflowInterpretation(Base):
+    __tablename__ = "workflow_interpretations"
+    snapshot_id: Mapped[str] = mapped_column(ForeignKey("repository_snapshots.id", ondelete="CASCADE"), primary_key=True)
+    configuration: Mapped[str] = mapped_column(String(64))
+    result: Mapped[dict] = mapped_column(JSON)
+
+
 class SourceFile(Base):
     __tablename__ = "source_files"
     __table_args__ = (UniqueConstraint("snapshot_id", "path"),)

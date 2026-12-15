@@ -39,6 +39,8 @@ type GraphProps = {
   onSelect: (node: Node) => void
   layout?: Layout
   compact?: boolean
+  direction?: "horizontal" | "vertical"
+  spacing?: number
   highlighted?: Set<string>
   initialViewport?: Viewport
   rememberViewport?: (value: Viewport) => void
@@ -282,6 +284,8 @@ export const GraphView = memo(function GraphView(props: GraphProps) {
     edges,
     layout = "hierarchy",
     compact = false,
+    direction = "horizontal",
+    spacing = 1,
   } = props
   const narrow = useSyncExternalStore(subscribeNarrowPreview, isNarrowPreview)
   const [showAll, setShowAll] = useState(false)
@@ -294,11 +298,15 @@ export const GraphView = memo(function GraphView(props: GraphProps) {
   }, [nodes, compact, showAll, previewLimit, props.selected])
 
   const positioned = useMemo(() => {
-    const arranged = place(visible, edges, layout)
+    const arranged = place(visible, edges, layout).map(node => ({
+      ...node,
+      x: (direction === "vertical" ? node.y * 2 : node.x) * spacing,
+      y: (direction === "vertical" ? node.x / 2 : node.y) * spacing,
+    }))
     return compact && narrow ? arranged.map((node, index) => ({
       ...node, x: 24 + index % 2 * 204, y: 24 + Math.floor(index / 2) * 82,
     })) : arranged
-  }, [visible, edges, layout, compact, narrow])
+  }, [visible, edges, layout, compact, narrow, direction, spacing])
 
   const layoutKey = useMemo(() => JSON.stringify([
     layout,

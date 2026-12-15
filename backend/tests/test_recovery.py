@@ -189,7 +189,7 @@ def test_registration_is_separate_and_notifications_respect_shared_budget(recove
         assert db.scalar(select(func.count()).select_from(OtpDelivery)) == 2
 
 
-@pytest.mark.parametrize("starting_revision", [None, "0003"])
+@pytest.mark.parametrize("starting_revision", [None, "0003", "0004"])
 def test_fresh_recovery_schema_and_0003_preservation(tmp_path, starting_revision):
     url = "sqlite:///" + (tmp_path / "recovery.db").as_posix()
     env = dict(os.environ, APP_ENV="development", DATABASE_URL=url, DIRECT_DATABASE_URL="", ENABLE_AI="false")
@@ -210,7 +210,7 @@ def test_fresh_recovery_schema_and_0003_preservation(tmp_path, starting_revision
         alembic("upgrade", "head")
         alembic("check")
         with engine.connect() as db:
-            assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
+            assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0005"
             assert db.scalar(text("SELECT count(*) FROM password_recoveries")) == 0
             assert db.scalar(text("SELECT email FROM users")) == (EMAIL if starting_revision else None)
     finally:

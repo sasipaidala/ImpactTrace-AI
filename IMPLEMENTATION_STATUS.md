@@ -1,5 +1,9 @@
 # ImpactTrace AI implementation report
 
+## Intelligent Workflow Architect
+
+Static workflow candidates are produced by repository scans and stored with the immutable snapshot. The Workbench includes diagram projections, playback, source inspection, graph metrics and report links. Eligible GitHub scans can request Gemini with explicit consent. Migration `0005` stores validated interpretations. Disposable SQLite and PostgreSQL upgrades passed. The confirmed-Free live request returned a validated interpretation and the repeat request used its persisted cache. See the [workflow capability and verification guide](docs/workflow-architect.md) for partial capabilities and acceptance commands.
+
 ## Password recovery and release audit
 
 Recovered the standalone Windows candidate on `enhancement/intelligence-closure` at `08859855ba8dec48918ea831cdab9a312e6e7f75`. Verified `backups/pre-password-recovery.bundle` and copied the four interrupted recovery files byte-for-byte to the ignored `backups/password-recovery-interrupted` checkpoint. The historical `checkpoint/pre-email-otp` branch still exists.

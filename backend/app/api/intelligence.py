@@ -4,6 +4,7 @@ from collections import Counter
 from sqlalchemy import select
 from starlette.responses import Response
 
+from .workflow import static_result
 from .common import context, fail, route, string
 from .health import cached, key_for, scoped_results, semantic_request
 from .. import config, services
@@ -145,6 +146,17 @@ def reports(db, user, request, data):
             *["Cycle: " + " → ".join(cycle) for cycle in metrics["cycles"][:12]],
             *[f"{edge['source']} → {edge['target']} ({edge['kind']}) • {edge['path']}:{edge['line']}"
               for edge in graph["edges"][:38]],
+        ]))
+    if kind in {"architecture", "combined"} and (workflow := static_result(db, snap, graph)) is not None:
+        stats = workflow["analytics"]
+        sections.append(("Workflow candidates and graph analytics", [
+            f'{workflow["candidate_count"]} candidate entry points. {stats["weak_components"]} weak components.',
+            f'{stats["cycles"]} cyclic groups. {stats["isolated"]} isolated components.',
+            "Workflow order is a bounded traversal of static references. Runtime order and branch outcomes require verification.",
+            *[redact(f'{row["name"]}: {len(row["steps"])} sampled steps ({row["kind"]})')
+              for row in workflow["workflows"][:12]],
+            *[redact(f'{entity["name"]}: {len(entity["columns"])} declared columns')
+              for entity in workflow["entities"][:12]],
         ]))
     if kind in {"impact", "pull-request", "combined"}:
         impact_id = string(data, "analysis_id", 32) if data.get("analysis_id") is not None else None

@@ -14,7 +14,7 @@ from .database import (
     DB, Audit, Commit, Component, Dependency, Impact, Incident, Job, LogRecord, LogUpload,
     Repository, Session, Snapshot, SourceFile, User, iso, uid, utcnow,
 )
-from .engines import impacttrace, incidentbrain, repomind
+from .engines import impacttrace, incidentbrain, repomind, workflows
 from .security.inputs import redact
 
 WORK = ThreadPoolExecutor(max_workers=1, thread_name_prefix="impacttrace-analysis")
@@ -38,7 +38,7 @@ def graph(db, snapshot):
     nodes = db.scalars(select(Component.evidence).where(Component.snapshot_id == snapshot.id).order_by(Component.qualified_name))
     edges = db.scalars(select(Dependency.evidence).where(Dependency.snapshot_id == snapshot.id)
                        .order_by(Dependency.source, Dependency.target))
-    return {"nodes": list(nodes), "edges": list(edges), **snapshot.findings}
+    return {"nodes": list(nodes), "edges": list(edges), **{key: value for key, value in snapshot.findings.items() if key != "workflows"}}
 
 
 def source_files(db, snapshot):
@@ -100,6 +100,14 @@ def repository_list(db, user):
     return [repository_summary(repo, snapshots[repo.id], jobs.get(repo.id)) for repo in repos]
 
 
+def discover_workflows(analysis, files):
+    try:
+        return workflows.discover(analysis, files)
+    except Exception as error:
+        LOGGER.error("Workflow discovery unavailable (%s)", type(error).__name__)
+        return None
+
+
 def store_snapshot(db, repo_id, files, branch, revision, analysis):
     repo = db.scalar(select(Repository).where(Repository.id == repo_id).with_for_update())
     if repo is None:
@@ -110,6 +118,7 @@ def store_snapshot(db, repo_id, files, branch, revision, analysis):
     ensure_capacity(db, repo)
     findings = {key: val for key, val in analysis.items() if key not in {"nodes", "edges"}}
     findings.update(files=len(files), components=len(analysis["nodes"]))
+    findings["workflows"] = analysis["workflows"] if "workflows" in analysis else discover_workflows(analysis, files)
     snapshot = Snapshot(repo_id=repo_id, branch=branch, revision=revision, findings=findings)
     db.add(snapshot)
     db.flush()
@@ -163,7 +172,7 @@ def ensure_job_room(db, repo):
         raise ValueError("This workspace has reached its concurrent scan limit.")
 
 
-def enqueue(db, repo, files, branch, revision):
+def enqueue(db, repo, files, branch, revision, *, interpret_workflows=False):
     active = db.scalar(select(Job).where(Job.repo_id == repo.id, Job.status.in_(["queued", "running"])).limit(1))
     if active:
         return active, False
@@ -181,7 +190,8 @@ def enqueue(db, repo, files, branch, revision):
         raise ValueError("This repository has reached its scan history limit.")
     job = (Job(repo_id=repo.id, snapshot_id=known.id, status="complete", progress=100, stage="Reused cached revision")
            if known else Job(repo_id=repo.id, payload={"files": files, "branch": branch, "revision": revision,
-                                                      "inventory": getattr(files, "inventory", {})}))
+                                                      "inventory": getattr(files, "inventory", {}),
+                                                      "interpret_workflows": interpret_workflows}))
     db.add(job)
     db.flush()
     return job, not known
@@ -202,6 +212,9 @@ def run_job(job_id):
             db.execute(update(Job).where(Job.id == job_id).values(progress=70, stage="Linking dependency evidence"))
         analysis["metrics"] = repomind.graph_metrics(analysis)
         with DB.begin() as db:
+            db.execute(update(Job).where(Job.id == job_id).values(progress=85, stage="Discovering workflow candidates"))
+        analysis["workflows"] = discover_workflows(analysis, payload["files"])
+        with DB.begin() as db:
             job = db.get(Job, job_id)
             if job is None:
                 return
@@ -211,10 +224,30 @@ def run_job(job_id):
             job.progress = 100
             job.status = "complete"
             job.stage = "Snapshot ready"
+            snapshot_id = snapshot.id
+        if payload.get("interpret_workflows"):
+            enrich_workflows(job_id, snapshot_id)
     except Exception as error:
         LOGGER.error("Repository analysis failed (%s)", type(error).__name__)
         with DB.begin() as db:
             db.execute(update(Job).where(Job.id == job_id).values(status="failed", stage="Analysis failed. Retry this job."))
+
+
+def enrich_workflows(job_id, snapshot_id):
+    from .api.workflow import interpret_import
+
+    try:
+        with DB.begin() as db:
+            result = interpret_import(db, snapshot_id)
+        notice = "Workflow interpretation ready" if result == "complete" else "Static workflow ready"
+    except Exception as error:
+        LOGGER.info("Optional workflow interpretation unavailable (%s)", type(error).__name__)
+        notice = "Static workflow ready"
+    try:
+        with DB.begin() as db:
+            db.execute(update(Job).where(Job.id == job_id, Job.status == "complete").values(stage=notice))
+    except Exception as error:
+        LOGGER.info("Could not update optional workflow job status (%s)", type(error).__name__)
 
 
 def recover_jobs():

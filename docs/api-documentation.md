@@ -35,3 +35,8 @@ The JSON POST routes below live under `/api/v1/auth/recovery`, require the confi
 | `/reset` | `challenge_id`, `reset_token`, `new_password`, `confirm_password` | HTTP 200 with `reset` and `notification_requested` |
 
 Send the reset token only in the JSON body. Expired or consumed authorizations return HTTP 410. [Recovery behavior](authentication.md)
+
+
+## Workflow Architect
+
+See the [Workflow Architect API and privacy contract](workflow-architect.md#api-and-privacy) for the snapshot-scoped GET, opt-in POST and import consent flag.
