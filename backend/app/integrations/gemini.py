@@ -9,6 +9,7 @@ from threading import Lock
 from time import monotonic
 
 from httpx import TransportError
+from sqlalchemy.exc import SQLAlchemyError
 
 from .. import config
 from .transport import failure_kind
@@ -188,6 +189,25 @@ def evidence_payload(label, entry):
     return {"id": label, "kind": kind if kind in EVIDENCE_KINDS else "other", "facts": selected}
 
 
+def send_generation(client, actor, *, model, contents, options):
+    from ..security.gemini_access import MODEL, Permit
+
+    if not isinstance(actor, Permit):
+        raise GeminiError("restricted", "Gemini requires an authorized application request.")
+    if model != MODEL:
+        raise GeminiError("model_unavailable", "Only the approved Gemini Free model is available.")
+    if len(contents.encode("utf-8")) > 10000:
+        raise GeminiError("evidence_limit", "The evidence exceeds the Gemini request limit.")
+    try:
+        with actor.attempt():
+            try:
+                return client.models.generate_content(model=model, contents=contents, config=options)
+            except Exception as error:
+                raise provider_error(error) from None
+    except SQLAlchemyError:
+        raise GeminiError("unavailable", "Gemini admission is unavailable. Showing local evidence.") from None
+
+
 def explain(evidence, actor, *, focus="architecture", diagnostic_model=None):
     preferred = diagnostic_model or config.GEMINI_MODEL
     candidates = model_candidates(preferred, "" if diagnostic_model else config.GEMINI_FALLBACK_MODEL)
@@ -219,16 +239,12 @@ def explain(evidence, actor, *, focus="architecture", diagnostic_model=None):
             }} if references else None,
         )
         for model in candidates:
-            BUDGET.claim(actor)
             try:
-                response = client.models.generate_content(model=model, contents=contents, config=generation)
-            except Exception as error:
-                failure = provider_error(error)
+                response = send_generation(client, actor, model=model, contents=contents, options=generation)
+            except GeminiError as failure:
                 if failure.code == "model_unavailable" and model != candidates[-1]:
                     continue
-                if failure.code in TRANSPORT_MESSAGES or failure.code in {"rate_limit", "capacity", "unavailable"}:
-                    BUDGET.cool_down()
-                raise failure from None
+                raise
             try:
                 response_text = response.text
             except (AttributeError, TypeError, ValueError):

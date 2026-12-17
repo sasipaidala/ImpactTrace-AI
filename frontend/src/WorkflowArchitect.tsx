@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react"
 import { api, payload } from "./api"
+import { GeminiAccessHint, type AiAccess } from "./GeminiAccess"
 import WorkflowDiagram from "./WorkflowDiagram"
 import { moduleGraph, type Layout } from "./graph-model"
 import { useAction, useRemote } from "./hooks"
@@ -19,7 +20,7 @@ type Entity = {
   columns: { name: string; primary: boolean; unique: boolean | null; nullable: boolean | null; references: string[]; evidence: Ref }[]
 }
 type Interpretation = {
-  status: string; notice?: string; serving_model?: string
+  status: string; notice?: string; serving_model?: string; cached?: boolean
   result?: { purpose: string; observations: { workflow: string; name: string; summary: string; verification: string; steps?: {component: string; explanation: string}[] }[] }
 }
 type WorkspaceData = {
@@ -27,7 +28,7 @@ type WorkspaceData = {
   frameworks: { name: string; evidence: Ref }[]
   analytics: { nodes: number; relationships: number; weak_components: number; strong_components: number; cycles: number;
     isolated: number; unresolved_sample: number; kinds: Record<string, number>; betweenness_sample: number; hotspots: { component: string; fan_in: number; fan_out: number; degree_centrality: number; betweenness: number | null; reachable: number }[] }
-  semantic_available: boolean; interpretation: Interpretation | null
+  ai_access?: AiAccess; semantic_available: boolean; interpretation: Interpretation | null
 }
 const views = [
   ["workflow", "Business Workflow"], ["system", "System Architecture"], ["sequence", "API Sequence"],
@@ -264,14 +265,14 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
             <small> {item.fan_in} incoming · {item.fan_out} outgoing · {item.reachable} reachable</small>
           </li>)}</ol>
         </details>
-        {data.semantic_available && !data.interpretation && <Button disabled={remote.loading} onClick={remote.refresh}>Refresh interpretation</Button>}
+        {!data.semantic_available && <GeminiAccessHint access={data.ai_access}/>}
         {data.semantic_available && <Button disabled={action.busy || !data.workflows.length}
           onClick={() => void action.run(async () => setInterpretation(await api<Interpretation>(endpoint, payload({ external: true }))))}>
           {action.busy ? "Interpreting…" : semantic?.status === "incomplete" ? "Retry Gemini interpretation" : "Interpret with Gemini"}
         </Button>}
         {action.error && <ErrorBox message={action.error}/>}
         {semantic?.notice && <p role="status">{semantic.notice}</p>}
-        {semantic?.result && <details open><summary>Gemini hypothesis {semantic.serving_model ?? ""}</summary>
+        {semantic?.result && <details open><summary>{semantic.cached ? "Cached Gemini hypothesis" : "Gemini hypothesis"} {semantic.serving_model ?? ""}</summary>
           <p>{semantic.result.purpose}</p>
           {semanticWorkflow && <><strong>{semanticWorkflow.name}</strong><p>{semanticWorkflow.summary}</p>
             <p>{semanticWorkflow.verification}</p></>}

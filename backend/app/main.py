@@ -14,12 +14,12 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from . import config, services
-from .api import accounts, analysis, intelligence, recovery, registration, repositories, workflow
+from .api import accounts, ai_access, analysis, intelligence, recovery, registration, repositories, workflow
 from .api.health import repository_health
 from .database import Base, DB, engine
 
 LOGGER = logging.getLogger("uvicorn.error.impacttrace")
-SCHEMA_REVISION = "0005"
+SCHEMA_REVISION = "0006"
 READY_LOCK = threading.Lock()
 READY_TTL_SECONDS = 5
 ready_result = None
@@ -162,6 +162,9 @@ class RequestPolicy:
                     raise ValueError
                 client_ip = ip_address(client_headers[0].decode("ascii"))
                 address = str(getattr(client_ip, "ipv4_mapped", None) or client_ip)
+                countries = [value for name, value in scope["headers"] if name == b"x-impacttrace-country"]
+                if len(countries) == 1 and len(countries[0]) == 2 and countries[0].isalpha() and countries[0].isupper():
+                    scope.setdefault("state", {})["impacttrace_country"] = countries[0].decode("ascii")
             except ValueError:
                 return await JSONResponse({"detail": "Use the approved application API endpoint."}, status_code=403)(
                     scope, receive, secure_send)
@@ -284,6 +287,7 @@ routes = [
     ("/repositories/{repo_id}/branches", repositories.branches, ["GET"]),
     ("/repositories/{repo_id}", repositories.remove, ["DELETE"]),
     ("/jobs/{job_id}", repositories.job, ["GET", "POST"]),
+    ("/ai-access", ai_access.access, ["GET", "POST", "DELETE"]),
     ("/workflows/{snapshot_id}", workflow.workspace, ["GET", "POST"]),
     ("/architecture/{snapshot_id}", repositories.architecture, ["GET"]),
     ("/dependencies/{snapshot_id}", repositories.architecture, ["GET"]),

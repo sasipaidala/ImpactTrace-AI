@@ -172,7 +172,7 @@ def ensure_job_room(db, repo):
         raise ValueError("This workspace has reached its concurrent scan limit.")
 
 
-def enqueue(db, repo, files, branch, revision, *, interpret_workflows=False):
+def enqueue(db, repo, files, branch, revision):
     active = db.scalar(select(Job).where(Job.repo_id == repo.id, Job.status.in_(["queued", "running"])).limit(1))
     if active:
         return active, False
@@ -190,8 +190,7 @@ def enqueue(db, repo, files, branch, revision, *, interpret_workflows=False):
         raise ValueError("This repository has reached its scan history limit.")
     job = (Job(repo_id=repo.id, snapshot_id=known.id, status="complete", progress=100, stage="Reused cached revision")
            if known else Job(repo_id=repo.id, payload={"files": files, "branch": branch, "revision": revision,
-                                                      "inventory": getattr(files, "inventory", {}),
-                                                      "interpret_workflows": interpret_workflows}))
+                                                      "inventory": getattr(files, "inventory", {})}))
     db.add(job)
     db.flush()
     return job, not known
@@ -224,30 +223,10 @@ def run_job(job_id):
             job.progress = 100
             job.status = "complete"
             job.stage = "Snapshot ready"
-            snapshot_id = snapshot.id
-        if payload.get("interpret_workflows"):
-            enrich_workflows(job_id, snapshot_id)
     except Exception as error:
         LOGGER.error("Repository analysis failed (%s)", type(error).__name__)
         with DB.begin() as db:
             db.execute(update(Job).where(Job.id == job_id).values(status="failed", stage="Analysis failed. Retry this job."))
-
-
-def enrich_workflows(job_id, snapshot_id):
-    from .api.workflow import interpret_import
-
-    try:
-        with DB.begin() as db:
-            result = interpret_import(db, snapshot_id)
-        notice = "Workflow interpretation ready" if result == "complete" else "Static workflow ready"
-    except Exception as error:
-        LOGGER.info("Optional workflow interpretation unavailable (%s)", type(error).__name__)
-        notice = "Static workflow ready"
-    try:
-        with DB.begin() as db:
-            db.execute(update(Job).where(Job.id == job_id, Job.status == "complete").values(stage=notice))
-    except Exception as error:
-        LOGGER.info("Could not update optional workflow job status (%s)", type(error).__name__)
 
 
 def recover_jobs():

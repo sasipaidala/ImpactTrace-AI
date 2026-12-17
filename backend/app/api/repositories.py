@@ -20,8 +20,8 @@ def room(db, user):
         fail(409, "This workspace has reached its limit of 20 repositories.")
 
 
-def queued(db, user, repo, files, branch, revision, *, interpret_workflows=False):
-    job, schedule = services.enqueue(db, repo, files, branch, revision, interpret_workflows=interpret_workflows)
+def queued(db, user, repo, files, branch, revision):
+    job, schedule = services.enqueue(db, repo, files, branch, revision)
     if schedule:
         services.audit(db, user, "scan-submitted")
     result = services.repository_data(db, repo)
@@ -75,8 +75,7 @@ def connect(db, user, request, data):
     for commit in history:
         commit["message"] = redact(commit["message"])
     services.upsert_commits(db, repo, history)
-    result, callback = queued(db, user, repo, files, details["branch"], details["revision"],
-                              interpret_workflows=data.get("interpret_workflows") is True and not repo.private)
+    result, callback = queued(db, user, repo, files, details["branch"], details["revision"])
     result["branches"] = details["branches"]
     return result, callback
 

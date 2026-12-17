@@ -1,5 +1,14 @@
 # ImpactTrace AI threat model
 
+## Phase 13.3 Gemini threats
+
+| Threat | Control and remaining exposure |
+| --- | --- |
+| Browser spoofing or direct Render access | The Pages Function copies only Cloudflare country metadata. The backend requires the shared proxy credential and a single well-formed country value. A compromised trusted proxy or leaked shared secret defeats this trust boundary. |
+| Ineligible customers | Email-verified developer role, explicit operator approval, deny-by-default country allowlist, current consent and per-request permission. A VPN or proxy can obscure actual geography. Age and professional purpose are self-attested. |
+| Data exfiltration and malicious repository text | Schema-shaped anonymous facts, independent source hash approval, public visibility recheck and sensitive-pattern screening. Arbitrary confidential content requires manual review. Provider text has no tool access or write path to the graph or source. |
+| Budget bypass and interrupted generation | Atomic rolling counters and lease survive restarts. Cache reads still require the policy. A crash reserves the lease until it expires. An already dispatched request may finish at Google after consent is withdrawn. |
+
 ## Release trust boundary
 
 The public Pages origin serves the application and routes API calls to one configured HTTPS Render origin. The edge replaces proxy headers with authenticated values and a platform-supplied client address. Render requires the proxy secret and validates the attributed address before applying API limits. Browser-origin checks protect cookie mutations, while workspace authorization still requires the session and resource ownership. Render liveness and readiness remain directly readable and return status only. Test hosted attribution, direct API rejection, outage handling and cookie scope during release.

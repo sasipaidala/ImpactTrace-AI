@@ -1,22 +1,29 @@
 """Owner-scoped review. No submitted or unapproved source can leave the API."""
 import hashlib
+import re
 
 from sqlalchemy import select
 
 from .common import fail, string
-from .. import config, demo
+from .. import config
+from ..security import gemini_access as policy
 from ..database import Component, SourceFile
 from ..integrations import code_review, gemini, github, registries
 from ..security.inputs import redact
 
 LANGUAGES = {"Python", "JavaScript", "TypeScript", "JSX", "TSX", "Java", "C", "C++", "C/C++ header"}
+SENSITIVE_SOURCE = re.compile(
+    r"(?i)-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:getenv|environ|dotenv|process\.env|System\.getenv)\b"
+    r"|\b(?:https?|file)://|(?:[A-Za-z]:\\Users\\|/(?:home|Users)/)"
+)
 
 
-def review_request(db, user, snap, repo, data):
-    if not config.AI or not config.GEMINI_SEMANTIC_VERIFIED or not config.GEMINI_API_KEY:
-        return {"status": "disabled", "notice": "Source review requires a verified Gemini configuration."}
-    if user.demo or data.get("external") is not True:
-        fail(403, "Source review requires a developer account and explicit consent.")
+def review_request(db, user, snap, repo, request, data):
+    access = policy.permit(db, user, request, data)
+    if isinstance(access, dict):
+        return access
+    if not policy.public_repository(repo):
+        return policy.state("local_only")
     topic = string(data, "topic", 30)
     if topic not in code_review.TOPICS:
         fail(422, "Select a supported review goal.")
@@ -28,25 +35,22 @@ def review_request(db, user, snap, repo, data):
     original = db.scalar(select(SourceFile.source).where(SourceFile.snapshot_id == snap.id, SourceFile.path == node["path"]))
     if original is None:
         fail(404, "The original source is unavailable.")
-    # An authenticated reviewer can use the exact bundled synthetic source even
-    # when it came from a local upload. No other private input qualifies.
-    synthetic = node["path"] == "store/pricing.py" and original == demo.sources().get(node["path"])
-    digest = hashlib.sha256(original.encode()).hexdigest()
-    approved_public = repo.origin == "github" and not repo.private and repo.url and digest in config.GEMINI_APPROVED_FILE_HASHES
-    if not synthetic and not approved_public:
+    if hashlib.sha256(original.encode()).hexdigest() not in config.GEMINI_APPROVED_FILE_HASHES:
         return {"status": "local_only", "notice": "This source has no approved external review. Use local evidence and What-if analysis."}
-    if approved_public and not synthetic:
-        github.metadata(github.slug(repo.url), None)
     start, end = node["line"], node["end"]
     lines = original.splitlines(keepends=True)
     if not (1 <= start <= end <= len(lines) and end - start < 80):
         return {"status": "local_only", "notice": "Select a component with a complete source span of at most 80 lines."}
     excerpt = "".join(lines[start - 1:end])
     language = node.get("language", "Python")
-    if language not in LANGUAGES or len(excerpt.encode()) > 3000 or redact(excerpt) != excerpt:
+    if language not in LANGUAGES or len(excerpt.encode()) > 3000 or redact(excerpt) != excerpt or SENSITIVE_SOURCE.search(excerpt):
         return {"status": "local_only", "notice": "This component exceeds the review bounds or contains sensitive patterns."}
     try:
-        result = code_review.review(topic, language, excerpt, user.id)
+        github.metadata(github.slug(repo.url), None)
+    except github.GitHubError:
+        return {"status": "local_only", "notice": "Current public visibility could not be verified."}
+    try:
+        result = code_review.review(topic, language, excerpt, access)
     except gemini.GeminiError as error:
         return {"status": "incomplete", "reason": error.code, "notice": str(error)}
     review = result.pop("result")

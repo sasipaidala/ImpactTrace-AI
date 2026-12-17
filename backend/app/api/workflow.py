@@ -8,10 +8,11 @@ from sqlalchemy import select
 from .common import context, fail, route
 from .health import cached as read_cache, remember
 from .. import config, services
-from ..database import Component, Repository, Snapshot, SourceFile, User, WorkflowInterpretation, iso, utcnow
+from ..database import Component, Snapshot, SourceFile, WorkflowInterpretation, iso, utcnow
 from ..engines import workflow_evidence, workflows
 from ..integrations import gemini, github, semantic
 from ..security.inputs import redact
+from ..security import gemini_access as policy
 
 SLOT = Lock()
 
@@ -74,56 +75,38 @@ def static_result(db, snap, graph=None):
     return result
 
 
-def eligibility(user, repo):
-    return bool(user and not user.demo and not repo.private and repo.origin == "github" and repo.url)
-
-
-def enabled_for(user, repo):
-    return eligibility(user, repo) and config.AI and config.GEMINI_SEMANTIC_VERIFIED and bool(config.GEMINI_API_KEY)
-
-
 def current_configuration():
-    return workflows.identify(workflows.VERSION, "structured-roles-v2", config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL)
-
-
-def interpret_import(db, snapshot_id):
-    row = db.execute(select(Snapshot, Repository, User).join(Repository, Snapshot.repo_id == Repository.id)
-                     .join(User, Repository.user_id == User.id).where(Snapshot.id == snapshot_id)).first()
-    if not row:
-        return "unavailable"
-    snap, repo, user = row
-    if not enabled_for(user, repo):
-        return "disabled"
-    static = static_result(db, snap)
-    if not static or not static["workflows"]:
-        return "unavailable"
-    return interpret(db, user, snap, repo, static, current_configuration())["status"]
+    return workflows.identify(workflows.VERSION, "structured-roles-v2", policy.CONSENT_VERSION,
+                              config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL)
 
 
 @route
 def workspace(db, user, request, data):
     snap, repo = context(db, user, request.path_params["snapshot_id"])
-    eligible = eligibility(user, repo)
-    enabled = enabled_for(user, repo)
+    ai_state = policy.status(db, user, request)
+    eligible = policy.public_repository(repo)
+    enabled = eligible and ai_state == "ready"
     configuration = current_configuration()
     static = static_result(db, snap)
     if static is None:
         fail(503, "Workflow discovery is unavailable for this snapshot. Architecture evidence is still available.")
     if request.method == "GET":
         cached = db.get(WorkflowInterpretation, snap.id) if enabled else None
-        interpretation = cached.result if cached and cached.configuration == configuration else None
+        interpretation = {**cached.result, "cached": True} if cached and cached.configuration == configuration else None
         return {**static, "snapshot": services.snapshot_data(snap), "semantic_available": enabled,
-                "interpretation": interpretation}
-    if not eligible or data.get("external") is not True:
-        fail(403, "External interpretation requires consent and an eligible public repository.")
-    if not enabled:
-        return {"status": "disabled", "notice": "Gemini workflow interpretation is disabled."}
+                "interpretation": interpretation,
+                "ai_access": policy.state("local_only" if ai_state == "ready" and not eligible else ai_state)}
+    if not eligible:
+        return policy.state("local_only")
+    access = policy.permit(db, user, request, data)
+    if isinstance(access, dict):
+        return access
     if not static["workflows"]:
         return {"status": "unavailable", "notice": "There are no static workflow candidates to interpret."}
-    return interpret(db, user, snap, repo, static, configuration)
+    return interpret(db, access, snap, repo, static, configuration)
 
 
-def interpret(db, user, snap, repo, static, configuration):
+def interpret(db, access, snap, repo, static, configuration):
     if not SLOT.acquire(blocking=False):
         return {"status": "incomplete", "notice": "A workflow interpretation is already running. Retry shortly."}
     try:
@@ -132,7 +115,7 @@ def interpret(db, user, snap, repo, static, configuration):
         db.execute(select(Snapshot.id).where(Snapshot.id == snap.id).with_for_update()).scalar_one()
         cached = db.get(WorkflowInterpretation, snap.id)
         if cached and cached.configuration == configuration:
-            return cached.result
+            return {**cached.result, "cached": True}
         github.metadata(github.slug(repo.url), None)
         candidates = static["workflows"][:6]
         references = {f"W{index}": row["id"] for index, row in enumerate(candidates, 1)}
@@ -145,7 +128,7 @@ def interpret(db, user, snap, repo, static, configuration):
         shaped, refs = workflow_evidence.summarize(candidates, nodes, sources)
         try:
             result = semantic.generate(
-                json.dumps(shaped), user.id, WorkflowResponse, lambda body: validate_interpretation(body, references, refs),
+                json.dumps(shaped), access, WorkflowResponse, lambda body: validate_interpretation(body, references, refs),
                 max_tokens=1200, instructions=(
                     "Summarize these anonymous static workflow candidates. Reference only the supplied workflow IDs. "
                     "Give operation-level names, supported step explanations using their local step reference, and verification suggestions. "
@@ -154,7 +137,7 @@ def interpret(db, user, snap, repo, static, configuration):
                 ),
             )
         except gemini.GeminiError as error:
-            return {"status": "incomplete", "notice": str(error)}
+            return {"status": "incomplete", "reason": error.code, "notice": str(error)}
         result = {**result, "generated": iso(utcnow()), "classification": "gemini-hypothesis"}
         if cached is None:
             db.add(WorkflowInterpretation(snapshot_id=snap.id, configuration=configuration, result=result))

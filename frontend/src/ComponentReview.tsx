@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react"
 import { api, payload } from "./api"
-import { go, useAction } from "./hooks"
+import { GeminiAccessHint, type AiAccess } from "./GeminiAccess"
+import { go, useAction, useRemote } from "./hooks"
 import { storeReviewDraft } from "./reviewDraft"
 import { Button, ErrorBox, Hint, Loading, Panel } from "./ui"
 import type { Node, Source } from "./types"
@@ -23,19 +24,21 @@ type Review = {
 
 export function ComponentReview({ snapshot, source, component }: { snapshot: string; source: Source; component: Node }) {
   const action = useAction()
+  const ai = useRemote<AiAccess>("/ai-access")
   const [topic, setTopic] = useState(GOALS[0])
   const [consent, setConsent] = useState(false)
   const [result, setResult] = useState<Review>()
   const notes = result?.review
   return <Panel title="Gemini component review" caption={component.label}>
     <div className="panel-body form">
+      {ai.data?.status !== "ready" && <GeminiAccessHint access={ai.data ?? undefined}/>}
       <label>Review goal<select value={topic} onChange={event => setTopic(event.target.value)}>
         {GOALS.map(goal => <option key={goal}>{goal}</option>)}
       </select></label>
       <label className="row"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/>
         Send the selected component to Gemini if its source is approved for external review.</label>
       <Hint>The server blocks confidential and unapproved source. Suggestions stay separate from the repository.</Hint>
-      <Button disabled={!consent || action.busy} onClick={() => void action.run(async () => {
+      <Button disabled={!consent || action.busy || ai.data?.status !== "ready"} onClick={() => void action.run(async () => {
         setResult(undefined)
         setResult(await api<Review>("/repository-health/" + snapshot, payload({
           stage: "review", external: true, topic, component: component.id,

@@ -38,6 +38,19 @@ class User(Base):
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class GeminiConsent(Base):
+    __tablename__ = "gemini_consents"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    version: Mapped[str] = mapped_column(String(48))
+    accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class GeminiQuota(Base):
+    __tablename__ = "gemini_quota"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ledger: Mapped[dict] = mapped_column(JSON)
+
+
 class PendingRegistration(Base):
     __tablename__ = "pending_registrations"
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)

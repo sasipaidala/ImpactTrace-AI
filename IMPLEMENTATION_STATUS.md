@@ -1,5 +1,9 @@
 # ImpactTrace AI implementation report
 
+## Phase 13.3 restricted Gemini eligibility
+
+The provider boundary now requires an authenticated, verified, operator-approved developer, trusted eligible geography, current adult and professional consent and explicit request permission. Deferred imports remain static. The application retains deterministic evidence on denial and failure. Migration `0006` adds consent and durable quota accounting. Production Gemini remains disabled. [Phase 13.3 runbook and limitations](docs/gemini-runtime.md)
+
 ## Phase 13.2 Gemini runtime
 
 The separate local review branch adds an optional hash-locked Linux Gemini runtime and secretless native CI. The base lock, hosted Blueprint, auth and Alembic `0005` are preserved. Windows verified the 47 target wheel digests and dependency closure and passed the application smoke on disposable PostgreSQL over TLS. Native Linux CI and audience eligibility remain activation gates. Production Gemini is disabled. [Phase 13.2 install, activation safeguards and verification](docs/gemini-runtime.md)

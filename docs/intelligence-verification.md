@@ -1,5 +1,9 @@
 # Repository intelligence and provider verification
 
+## Phase 13.3 generation policy
+
+The connected Gemini commands below describe historical checks. Phase 13.3 requires operator approval, trusted country, current consent and an explicit application request for all generation. Legacy CLI probes cannot generate directly. Public-provider diagnostics and deterministic evidence are still available. [Phase 13.3 verification and future acceptance gates](gemini-runtime.md)
+
 ## Current verification status
 
 The user completed the connected verification from normal Windows PowerShell on 14 December 2026. [ImpactTrace_Verification_Report.txt](https://chatgpt.com/library?file_id=libfile_746201ef8eb481918efd51ff01279e4c&account_id=personal) records the results. Earlier sandbox DNS failures and provider 503/504 results describe prior attempts.

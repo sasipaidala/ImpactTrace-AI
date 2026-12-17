@@ -6,6 +6,7 @@ from time import monotonic
 from sqlalchemy import func, select
 
 from .code_review import review_request
+from ..security import gemini_access as policy
 from .common import context, fail, route, string
 from .. import config
 from ..database import Component, Dependency, Impact, Incident
@@ -86,24 +87,26 @@ def consent(data):
 def repository_health(db, user, request, data):
     snap, repo = context(db, user, request.path_params["snapshot_id"])
     if request.method == "GET":
+        access = policy.status(db, user, request)
+        allowed = access == "ready" and policy.public_repository(repo)
         return {"static": static_health(db, snap), "remote": cached(key_for(user, snap, "github")),
                 "packages": package_rows(snap), "verified_packages": scoped_results(user, snap, "package"),
-                "semantic": scoped_results(user, snap, "semantic"), "semantic_topics": semantic.TOPICS,
+                "semantic": [{**item, "cached": True} for item in scoped_results(user, snap, "semantic")] if allowed else [], "semantic_topics": semantic.TOPICS,
                 "review_components": [redact(item) for item in db.scalars(
                     select(Component.qualified_name).where(Component.snapshot_id == snap.id)
                     .order_by(Component.qualified_name).limit(80)) if redact(item) == item and len(item) <= 500],
                 "manifest_inventory_available": "packages" in snap.findings,
                 "github_available": not user.demo and repo.origin == "github",
                 "registry_available": not user.demo and repo.origin == "github" and not repo.private,
-                "semantic_available": not user.demo and repo.origin == "github" and not repo.private
-                and config.AI and config.GEMINI_SEMANTIC_VERIFIED and bool(config.GEMINI_API_KEY)}
+                "semantic_available": allowed, "ai_access": policy.state(
+                    "local_only" if access == "ready" and not allowed else access)}
     if user.demo:
         fail(403, "External intelligence requires a developer account.")
     stage = string(data, "stage", 25)
     if stage == "review":
-        return review_request(db, user, snap, repo, data)
+        return review_request(db, user, snap, repo, request, data)
     if stage == "semantic":
-        return semantic_request(db, user, snap, repo, data)
+        return semantic_request(db, user, snap, repo, request, data)
     if repo.origin != "github" or not repo.url:
         fail(422, "External repository verification requires a connected GitHub repository.")
     consent(data)
@@ -207,25 +210,25 @@ def build_evidence(db, user, snap, topic, selected=None):
     return evidence
 
 
-def semantic_request(db, user, snap, repo, data):
-    if repo.private or repo.origin != "github":
+def semantic_request(db, user, snap, repo, request, data):
+    if not policy.public_repository(repo):
         fail(403, "This repository is eligible for local static analysis only.")
-    consent(data)
+    access = policy.permit(db, user, request, data)
+    if isinstance(access, dict):
+        return access
     topic = string(data, "topic", 30)
     if topic not in semantic.TOPICS:
         fail(422, "Choose a supported semantic topic.")
-    if not config.AI or not config.GEMINI_SEMANTIC_VERIFIED or not config.GEMINI_API_KEY:
-        return {"status": "disabled", "notice": "Semantic generation is gated on live verification."}
     selected = string(data, "component", 1000, "", minimum=0)
     evidence = build_evidence(db, user, snap, topic, selected)
     if selected and not any(item.get("label") == selected for item in evidence):
         fail(404, "Component is absent from the selected snapshot.")
-    cache_key = key_for(user, snap, "semantic", (topic, selected, config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL,
+    cache_key = key_for(user, snap, "semantic", (policy.CONSENT_VERSION, topic, selected, config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL,
                                                repr(evidence)))
     if (saved := cached(cache_key)) is not None:
-        return saved
+        return {**saved, "cached": True}
     try:
-        result = semantic.analyze(topic, evidence, user.id)
+        result = semantic.analyze(topic, evidence, access)
     except gemini.GeminiError as error:
         return {"status": "incomplete", "reason": error.code, "notice": str(error)}
     result.update(topic=topic, verified_at=registries.timestamp(),

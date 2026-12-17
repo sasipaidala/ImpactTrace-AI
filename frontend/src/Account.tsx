@@ -4,6 +4,7 @@ import { api, payload, setToken } from "./api"
 import { go, useAction } from "./hooks"
 import type { Session, Theme, User } from "./types"
 import { Brand, Button, ErrorBox, FieldError, Heading, Hint, IconButton, Loading, NavLink, Panel, ThemeToggle, type ThemeControls } from "./ui"
+import { GeminiPrivacy } from "./GeminiAccess"
 import { LiquidTabs } from "./LiquidTabs"
 import { VerifyRegistration, type RegistrationChallenge } from "./VerifyRegistration"
 
@@ -148,5 +149,6 @@ export function Settings({ user, setUser, theme, setTheme, notify, logout }: {
         </div>
       </Panel>
     </div>
+    {!user.demo && <GeminiPrivacy/>}
   </div>
 }

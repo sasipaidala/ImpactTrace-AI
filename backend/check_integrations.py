@@ -77,9 +77,9 @@ def google_check(smoke, adapter=False):
         print("Gemini: GEMINI_API_KEY is missing or empty.")
         return False
 
-    client, types = None, None
+    client = None
     try:
-        client, types = gemini.sdk_client(config.GEMINI_API_KEY)
+        client, _ = gemini.sdk_client(config.GEMINI_API_KEY)
         print("Gemini SDK: official google-genai import and client construction passed.")
     except gemini.GeminiError:
         print("Gemini SDK: unavailable. Using Google's official REST endpoint for the live diagnostic.")
@@ -98,37 +98,10 @@ def google_check(smoke, adapter=False):
             print("Gemini: neither configured model has verified generateContent access from the model list.")
             return False
         print(f"Gemini selected route: {model}; expected serving route: {gemini.MODEL_ROUTES[model]}.")
-        if not smoke:
-            print("Gemini generation probe: skipped. Pass --gemini-smoke to send a minimal text request.")
-            return True
-        prompt = "Reply with only OK."
-        if client is not None:
-            response = client.models.generate_content(
-                model=model, contents=prompt, config=types.GenerateContentConfig(max_output_tokens=120),
-            )
-            answer, model_version = response.text or "", response.model_version
-        else:
-            response = google_request(f"models/{model}:generateContent", {
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"maxOutputTokens": 120},
-            })
-            answer = "".join(part.get("text", "") for candidate in response.get("candidates", [])
-                             for part in candidate.get("content", {}).get("parts", []) if not part.get("thought"))
-            model_version = response.get("modelVersion")
-        serving = model_version if isinstance(model_version, str) and gemini.MODEL_ID.fullmatch(model_version) else "not supplied"
-        passed = answer.strip().strip(".").upper() == "OK"
-        print(f"Gemini generation: {'expected reply received' if passed else 'expected reply absent'}; API-reported model: {serving}.")
-        if passed and adapter:
-            if client is None:
-                print("Gemini adapter: SDK unavailable.")
-                return False
-            result = gemini.explain([{
-                "id": "synthetic.checkout", "kind": "component", "facts": {"incoming_dependencies": 1},
-            }], "phase8-diagnostic", diagnostic_model=model)
-            passed = result.evidence_indices == (0,)
-            print(f"Gemini adapter: {'valid structured response and evidence reference' if passed else 'unexpected reference'}; "
-                  f"API-reported model: {result.model or 'not supplied'}.")
-        return passed
+        if smoke or adapter:
+            print("Gemini generation requires an eligible application session with current consent.")
+            return False
+        return True
     except GoogleProbeError as error:
         print(f"Gemini live check: {error}.")
         return False
@@ -199,8 +172,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--github-repo", help="An existing, authorized https://github.com/owner/repo URL.")
     parser.add_argument("--only", choices=("github", "gemini", "neon"), help="Run checks for one provider.")
-    parser.add_argument("--gemini-smoke", action="store_true", help="Send one harmless request from a confirmed unbilled project.")
-    parser.add_argument("--gemini-adapter", action="store_true", help="Send synthetic evidence only after the smoke test passes.")
+    parser.add_argument("--gemini-smoke", action="store_true", help="Legacy option. Generation requires an eligible application session.")
+    parser.add_argument("--gemini-adapter", action="store_true", help="Legacy option. Generation requires an eligible application session.")
     args = parser.parse_args()
     if (args.gemini_adapter and not args.gemini_smoke) or (args.gemini_smoke and args.only not in {None, "gemini"}):
         parser.error("Use --gemini-adapter with --gemini-smoke and select Gemini.")

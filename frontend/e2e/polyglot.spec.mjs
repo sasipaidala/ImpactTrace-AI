@@ -68,6 +68,7 @@ test("native language filters, symbol navigation, syntax highlighting and langua
 })
 
 test("Gemini proposal is read-only before an explicit What-if handoff", async ({page}) => {
+  await page.route("**/api/v1/ai-access", route => route.fulfill({ json: { status: "ready" } }))
   await mixed(page)
   await button(page,"Symbols").click()
   await page.getByLabel("Language filter").selectOption("Java")

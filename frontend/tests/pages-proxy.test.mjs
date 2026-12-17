@@ -84,3 +84,21 @@ test("Pages preserves application errors, bounds unavailable responses, and canc
   })
   assert.equal((await onRequest({ request, env })).status, 503)
 })
+
+test("Pages forwards only Cloudflare country metadata to the authenticated origin", async context => {
+  const countries = []
+  context.mock.method(globalThis, "fetch", async (_url, init) => {
+    countries.push(init.headers.get("x-impacttrace-country"))
+    assert.equal(init.headers.get("cf-ipcountry"), null)
+    assert.equal(init.headers.get("x-impacttrace-proxy"), env.PAGES_PROXY_SECRET)
+    return Response.json({ ok: true })
+  })
+  for (const country of [undefined, "DE", "US", "US,GB"]) {
+    const request = new Request("https://portfolio.pages.dev/api/v1/ai-access", {
+      headers: { "cf-connecting-ip": "192.0.2.1", "cf-ipcountry": "CA", "x-impacttrace-country": "CA" },
+    })
+    if (country !== undefined) Object.defineProperty(request, "cf", { value: { country } })
+    assert.equal((await onRequest({ request, env })).status, 200)
+  }
+  assert.deepEqual(countries, [null, "DE", "US", null])
+})

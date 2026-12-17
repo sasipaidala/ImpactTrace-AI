@@ -201,7 +201,8 @@ test("simulation graph evidence keeps the analyzed revision and the assistant la
   await expect(page.getByRole("heading", { name: "Source references" })).toBeVisible()
 })
 
-test("assistant distinguishes a Gemini-ranked response and requires fresh opt-in", async ({ page }) => {
+test("assistant distinguishes a Gemini observation and requires fresh opt-in", async ({ page }) => {
+  await page.route("**/api/v1/ai-access", route => route.fulfill({ json: { status: "ready" } }))
   await demo(page)
   const nav = page.getByRole("navigation", { name: "Workspace navigation" })
   await nav.getByRole("link", { name: "AI assistant" }).click()
@@ -214,21 +215,65 @@ test("assistant distinguishes a Gemini-ranked response and requires fresh opt-in
     if (!external) return route.continue()
     const response = await route.fetch()
     const local = await response.json()
-    const evidence = [local.evidence[0]]
-    await route.fulfill({ response, json: {
-      ...local, engine: "Gemini", model: "gemini-3.8-flash", notice: "", evidence, answer: evidence[0].description,
-    } })
+    await route.fulfill({ response, json: { ...local, semantic: {
+      status: "complete", topic: "architecture", requested_model: "gemini-3.1-flash-lite",
+      observations: [{ category: "architecture", priority: "low", status: "hypothesis",
+        finding: "Fixture observation", recommendation: "Verify behavior", validation: "Run a test", evidence_ids: [] }],
+    } } })
   })
 
   const optIn = page.getByRole("checkbox", { name: /Let Gemini analyze/ })
   await expect(optIn).not.toBeChecked()
   await optIn.check()
   await page.getByRole("button", { name: "Ask assistant" }).click()
-  await expect(page.getByText("Gemini-ranked evidence", { exact: true })).toBeVisible()
-  await expect(page.getByText("gemini-3.8-flash", { exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Gemini observations" })).toBeVisible()
+  await expect(page.getByText("Fixture observation")).toBeVisible()
   await expect(page.getByRole("heading", { name: "Source references" })).toBeVisible()
   await expect(optIn).not.toBeChecked()
   await page.getByRole("button", { name: "Ask assistant" }).click()
   await expect(page.getByText("Local evidence", { exact: true })).toBeVisible()
   expect(requests).toEqual([true, false])
+})
+
+test("Gemini privacy requires separate attestations, supports cancellation and revocation", async ({ page }) => {
+  let consented = false
+  let writes = 0
+  const version = "fixture-v1"
+  await page.route("**/api/v1/ai-access", async route => {
+    const method = route.request().method()
+    if (method === "POST") {
+      expect(route.request().postDataJSON()).toEqual({ version, adult: true, professional: true, consent: true })
+      consented = true
+      writes++
+    } else if (method === "DELETE") {
+      consented = false
+      writes++
+    }
+    await route.fulfill({ json: { consented, version, status: consented ? "ready" : "consent",
+      notice: consented ? "Gemini is available" : "Consent required" } })
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/register")
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Consent fixture")
+  await page.getByRole("textbox", { name: "Email", exact: true }).fill("consent-browser@example.test")
+  await page.getByLabel("Password", { exact: true }).fill("Local test passphrase 42")
+  await page.getByRole("button", { name: "Create account", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Engineering overview" })).toBeVisible()
+  await page.goto("/app/settings")
+  await page.getByRole("button", { name: "Review and confirm eligibility" }).click()
+  await expect(page.getByLabel("I am at least 18 years old.")).not.toBeChecked()
+  await page.getByLabel("I am at least 18 years old.").check()
+  await page.getByRole("button", { name: "Cancel", exact: true }).click()
+  expect(writes).toBe(0)
+  await page.getByRole("button", { name: "Review and confirm eligibility" }).click()
+  await expect(page.getByLabel("I am at least 18 years old.")).not.toBeChecked()
+  await page.getByLabel("I am at least 18 years old.").check()
+  await page.getByLabel(/professional or business/).check()
+  await page.getByLabel(/described processing/).check()
+  await page.getByRole("button", { name: "Confirm Gemini consent" }).click()
+  await expect(page.getByText("Gemini is available", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Revoke Gemini consent" }).click()
+  await expect(page.getByText("Consent required", { exact: true })).toBeVisible()
+  expect(writes).toBe(2)
+  await fits(page, 390)
 })

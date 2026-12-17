@@ -1,6 +1,5 @@
 """Gemini observations from anonymous, typed snapshot facts."""
 import json
-import re
 from threading import BoundedSemaphore
 from time import monotonic
 
@@ -18,7 +17,6 @@ SLOT = BoundedSemaphore(1)
 NATIVE_SIGNALS = {"structured_resource_management", "exception_handler", "explicit_throw", "synchronization",
                   "pointer_declaration", "pointer_operation", "explicit_allocation", "explicit_release",
                   "indexed_access", "template_declaration", "concurrency_api", "spring_route"}
-SAFE_VERSION = re.compile(r"[0-9][0-9A-Za-z._+-]{0,49}")
 NATIVE_LANGUAGES = {"Java", "C", "C++", "C/C++ header"}
 NATIVE_KINDS = {"module", "package", "class", "interface", "record", "enum", "struct", "union", "namespace",
                 "method", "constructor", "destructor", "function", "macro", "typedef", "global", "api"}
@@ -79,15 +77,9 @@ def analyze(topic, evidence, actor):
         elif entry["kind"] == "dependency":
             update = entry["facts"].get("update")
             findings = entry["facts"].get("advisory_count")
-            latest = entry["facts"].get("latest")
-            checked = entry["facts"].get("checked_version")
-            fixed = entry["facts"].get("fixed_versions", [])
             shaped.append({"id": label, "kind": "dependency", "facts": {
                 "update": update if update in {"major", "available", "none", "unknown"} else "unknown",
                 "advisory_count": findings if type(findings) is int and 0 <= findings <= 20 else None,
-                "latest": latest if isinstance(latest, str) and SAFE_VERSION.fullmatch(latest) else None,
-                "checked_version": checked if isinstance(checked, str) and SAFE_VERSION.fullmatch(checked) else None,
-                "fixed_versions": sorted({item for item in fixed if isinstance(item, str) and SAFE_VERSION.fullmatch(item)})[:5],
             }})
         elif entry["kind"] == "freshness":
             relation = entry["facts"].get("relation")
@@ -153,17 +145,13 @@ def _generate(contents, actor, schema, parse_output, max_tokens, instructions):
             max_output_tokens=max_tokens,
         )
         for model in candidates:
-            gemini.BUDGET.claim(actor)
             started = monotonic()
             try:
-                response = client.models.generate_content(model=model, contents=contents, config=options)
-            except Exception as error:
-                failure = gemini.provider_error(error)
+                response = gemini.send_generation(client, actor, model=model, contents=contents, options=options)
+            except gemini.GeminiError as failure:
                 if failure.code == "model_unavailable" and model != candidates[-1]:
                     continue
-                if failure.code in {*gemini.TRANSPORT_MESSAGES, "rate_limit", "capacity", "unavailable"}:
-                    gemini.BUDGET.cool_down()
-                raise failure from None
+                raise
             try:
                 body = response.text
             except (AttributeError, TypeError, ValueError):

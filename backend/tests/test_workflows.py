@@ -8,7 +8,7 @@ from app.api import workflow
 from app.database import Repository, Snapshot
 from app.engines import repomind, workflows
 from app.integrations import gemini, github, semantic
-from test_api import Client, PASSWORD, archive, client, route, wait_for_job  # noqa: F401
+from test_api import approve_ai, Client, PASSWORD, archive, client, route, wait_for_job  # noqa: F401
 from test_polyglot import API
 
 FILES = {
@@ -77,7 +77,7 @@ def test_zip_job_persists_owner_scoped_workflows(client):  # noqa: F811
     assert result["semantic_available"] is False
     with main.DB() as db:
         assert db.get(Snapshot, snapshot).findings["workflows"]["workflows"] == result["workflows"]
-    assert client.request("POST", path, {"external": True})[0] == 403
+    assert client.request("POST", path, {"external": True})[1]["status"] == "local_only"
     outsider = Client()
     signup(outsider, "workflow-other@example.test")
     assert outsider.request("GET", path)[0] == 404
@@ -103,8 +103,7 @@ def test_consent_quota_fallback_and_semantic_cache(client, monkeypatch):  # noqa
         graph["metrics"] = repomind.graph_metrics(graph)
         snap = services.store_snapshot(db, repo.id, files, "main", "f" * 40, graph)
     path = route("workflows/" + snap.id)
-    for key, value in {"AI": True, "GEMINI_SEMANTIC_VERIFIED": True, "GEMINI_API_KEY": "fixture"}.items():
-        monkeypatch.setattr(main.config, key, value)
+    approve_ai(client, monkeypatch, owner["id"])
     monkeypatch.setattr(github, "metadata", lambda *args: {"private": False})
     row = {"workflow": "W1", "name": "Entry", "summary": "Possible request flow", "verification": "Test response."}
 
@@ -122,21 +121,19 @@ def test_consent_quota_fallback_and_semantic_cache(client, monkeypatch):  # noqa
 
     provider = Mock(side_effect=attempt)
     monkeypatch.setattr(semantic, "generate", provider)
-    assert client.request("POST", path, {})[0] == 403
+    assert client.request("POST", path, {})[1]["status"] == "request_consent"
     assert client.request("POST", path, {"external": True})[1]["status"] == "incomplete"
     assert client.request("GET", path)[1]["workflows"]
     status, first = client.request("POST", path, {"external": True})
     assert status == 200 and first["status"] == "complete"
-    assert client.request("POST", path, {"external": True})[1] == first
-    assert client.request("GET", path)[1]["interpretation"] == first
+    assert client.request("POST", path, {"external": True})[1] == {**first, "cached": True}
+    assert client.request("GET", path)[1]["interpretation"] == {**first, "cached": True}
     assert provider.call_count == 2
     assert client.request("GET", route("architecture/" + snap.id))[1]["edges"]
 
 
-def test_public_import_can_opt_in_to_automatic_interpretation(client, monkeypatch):  # noqa: F811
-    import time
-
-    signup(client, "workflow-import@example.test")
+def test_public_import_remains_static_even_with_legacy_opt_in(client, monkeypatch):  # noqa: F811
+    owner = signup(client, "workflow-import@example.test")
     url = "https://github.com/example/workflow"
     monkeypatch.setattr(github, "repository", lambda *args, **kwargs: {
         "url": url, "name": "workflow", "branch": "main", "revision": "c" * 40,
@@ -144,23 +141,17 @@ def test_public_import_can_opt_in_to_automatic_interpretation(client, monkeypatc
     })
     monkeypatch.setattr(github, "archive", lambda *args, **kwargs: archive({"fixture/api.py": API}))
     monkeypatch.setattr(github, "metadata", lambda *args: {"private": False})
-    for key, value in {"AI": True, "GEMINI_SEMANTIC_VERIFIED": True, "GEMINI_API_KEY": "fixture"}.items():
-        monkeypatch.setattr(main.config, key, value)
+    approve_ai(client, monkeypatch, owner["id"])
     provider = Mock(return_value={"status": "complete", "result": {"purpose": "Fixture", "observations": []}})
     monkeypatch.setattr(semantic, "generate", provider)
     status, repo = client.request("POST", route("repositories/github"), {"url": url, "interpret_workflows": True})
     assert status == 200
     snapshot = wait_for_job(client, repo["job"]["id"])
     endpoint = route("workflows/" + snapshot)
-    for _ in range(30):
-        result = client.request("GET", endpoint)[1]
-        if result["interpretation"]:
-            break
-        time.sleep(.04)
-    assert result["interpretation"]["status"] == "complete"
-    provider.assert_called_once()
-    assert client.request("POST", route("repositories/github"), {"url": url, "interpret_workflows": True})[0] == 200
-    provider.assert_called_once()
+    result = client.request("GET", endpoint)[1]
+    assert result["workflows"] and result["interpretation"] is None
+    assert result["semantic_available"]
+    provider.assert_not_called()
 
 
 def test_step_projection_uses_only_fixed_lexicon_and_validates_step_scope():

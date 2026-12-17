@@ -210,7 +210,7 @@ def test_fresh_recovery_schema_and_0003_preservation(tmp_path, starting_revision
         alembic("upgrade", "head")
         alembic("check")
         with engine.connect() as db:
-            assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0005"
+            assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0006"
             assert db.scalar(text("SELECT count(*) FROM password_recoveries")) == 0
             assert db.scalar(text("SELECT email FROM users")) == (EMAIL if starting_revision else None)
     finally:

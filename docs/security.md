@@ -1,5 +1,9 @@
 # Security and data handling
 
+## Phase 13.3 Gemini access and confidentiality
+
+The Gemini provider boundary rechecks live authentication and current consent for every admitted attempt. A server-side immutable-account allowlist and Pages attestation restrict access to the eligible pilot. Preview and direct browser country headers cannot grant eligibility. Source review additionally requires an approved full-file digest, public visibility recheck and sensitive-pattern screening. Keep its hash allowlist empty until individual files are reviewed. Revocation gates new API responses and saved-report AI sections. [Detailed provider safeguards and limits](gemini-runtime.md)
+
 | Boundary | Implementation |
 | --- | --- |
 | Uploaded source | Validate an in-memory ZIP without extracting paths. Reject unsafe entries, symlinks, encryption and oversized archives. Parse Python as text. |

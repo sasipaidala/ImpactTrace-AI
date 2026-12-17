@@ -7,9 +7,9 @@ from starlette.responses import Response
 from .workflow import static_result
 from .common import context, fail, route, string
 from .health import cached, key_for, scoped_results, semantic_request
-from .. import config, services
+from .. import services
+from ..security import gemini_access as policy
 from ..database import Impact, Incident, Report, SourceFile, iso, uid, utcnow
-from ..integrations import gemini
 from ..reports import report_bytes
 from ..security.inputs import redact
 
@@ -21,9 +21,7 @@ def assistant(db, user, request, data):
     graph = services.graph(db, snap)
     words = set(re.findall(r"[\w/]{3,}", question.lower())) - {"what", "how", "does", "the", "for", "can", "tell", "this", "are"}
     suggested = []
-    focus = []
     if words.intersection({"incident", "cause", "error", "failure", "traceback"}):
-        focus.append("incident")
         rows = db.scalars(select(Incident).where(Incident.snapshot_id == snap.id)
                           .order_by(Incident.created.desc(), Incident.id).limit(2))
         for row in rows:
@@ -33,7 +31,6 @@ def assistant(db, user, request, data):
                                   "kind": "incident", "facts": {"traceback_location_matches_component": True},
                                   "description": f"{row.details['title']}: event {entry['record']} points to {entry['component']}."})
     if words.intersection({"impact", "risk", "change", "affected", "tests"}):
-        focus.insert(0, "impact")
         rows = db.scalars(select(Impact).where(Impact.snapshot_id == snap.id)
                           .order_by(Impact.created.desc(), Impact.id).limit(2))
         for entry in rows:
@@ -72,11 +69,7 @@ def assistant(db, user, request, data):
     notice = ""
     model = None
     semantic = None
-    if data.get("external") is True and config.PRODUCTION and not config.GEMINI_SEMANTIC_VERIFIED:
-        notice = "Gemini is gated on live verification. Showing local evidence."
-    elif data.get("external") is True and user.demo and (config.PRODUCTION or config.GEMINI_SEMANTIC_VERIFIED):
-        notice = "Demo accounts use local evidence and do not contact Gemini."
-    elif data.get("external") is True and repo.origin == "github" and not repo.private and config.GEMINI_SEMANTIC_VERIFIED:
+    if data.get("external") is True and policy.public_repository(repo):
         choices = (
             ("dependency updates", {"dependency", "dependencies", "version", "upgrade", "vulnerabilities"}),
             ("pull request review", {"pull", "pr", "merge"}),
@@ -95,21 +88,11 @@ def assistant(db, user, request, data):
         topic = next((topic for topic, keywords in choices if words & keywords), "architecture")
         focus_component = next((node["id"] for node in ranked if node["id"].casefold() in question.casefold() and
                                 len(node["id"]) >= 6 and len(node["id"]) <= 1000), "")
-        semantic = semantic_request(db, user, snap, repo, {"external": True, "topic": topic,
-                                                           "component": focus_component})
+        semantic = semantic_request(db, user, snap, repo, request, {"external": True, "topic": topic,
+                                                                    "component": focus_component})
+        notice = semantic.get("notice", "")
     elif data.get("external") is True:
-        if repo.private:
-            notice = "External explanations are disabled for private repositories and ZIP uploads."
-        elif not config.AI or not config.GEMINI_API_KEY:
-            notice = "Gemini is disabled or missing its API key. Showing local evidence."
-        elif evidence:
-            try:
-                result = gemini.explain(evidence, user.id, focus=" and ".join(focus) or "architecture")
-                model, notice = result.model, result.notice
-                evidence = [evidence[index] for index in result.evidence_indices]
-                engine = "Gemini"
-            except gemini.GeminiError as error:
-                notice = str(error)
+        notice = policy.NOTICES["local_only"]
     answer = " ".join(entry["description"] for entry in evidence[:4])
     return {"answer": answer or "This snapshot has no matching analysis evidence.", "engine": engine,
             "model": model, "evidence": evidence, "notice": notice, **({"semantic": semantic} if semantic else {})}
@@ -219,7 +202,8 @@ def reports(db, user, request, data):
                 f"Advisory status: {advisory['status']}. Retrieved: {advisory.get('verified_at', 'unavailable')}",
                 *[f"{item['id']} {item['source']}" for item in advisory.get("observations", [])],
             ]))
-        analyses = scoped_results(user, snap, "semantic")
+        can_read_ai = policy.public_repository(repo) and policy.status(db, user, request) == "ready"
+        analyses = scoped_results(user, snap, "semantic") if can_read_ai else []
         sections.append(("Gemini observations and hypotheses", [
             line for result in analyses for line in [
                 f"{result['topic']} | {result['verified_at']} | requested {result['requested_model']} | "
@@ -247,12 +231,19 @@ def report_item(db, user, request, data):
     report = db.get(Report, request.path_params["report_id"])
     if report is None:
         fail(404, "Report not found.")
-    context(db, user, report.snapshot_id)
+    _, repo = context(db, user, report.snapshot_id)
     if request.method == "DELETE":
         db.delete(report)
         services.audit(db, user, "report-deleted")
         return {"deleted": True}
+    sections = report.sections
+    if not policy.public_repository(repo) or policy.status(db, user, request) != "ready":
+        sections = [
+            [section[0], ["No completed semantic analysis is available in local evidence mode."], {}]
+            if section[0] == "Gemini observations and hypotheses" else section
+            for section in sections
+        ]
     if request.query_params.get("format") == "json":
-        return {**report_data(report), "sections": report.sections}
-    return Response(report_bytes(report.title, report.sections), media_type="application/pdf",
+        return {**report_data(report), "sections": sections}
+    return Response(report_bytes(report.title, sections), media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="impacttrace-{report.kind}-{report.id[:8]}.pdf"'})

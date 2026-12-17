@@ -112,6 +112,11 @@ GEMINI_APPROVED_FILE_HASHES = frozenset(
 )
 GEMINI_SEMANTIC_VERIFIED = os.getenv("GEMINI_SEMANTIC_VERIFIED", "false").lower() == "true"
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.7-flash").strip()
+GEMINI_APPROVED_ACCOUNT_IDS = frozenset(
+    value for value in os.getenv("GEMINI_APPROVED_ACCOUNT_IDS", "").lower().split()
+    if re.fullmatch(r"[0-9a-f]{32}", value)
+)
+GEMINI_ALLOWED_COUNTRIES = frozenset(os.getenv("GEMINI_ALLOWED_COUNTRIES", "").upper().split())
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
 GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite").strip()
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()

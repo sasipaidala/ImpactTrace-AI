@@ -18,7 +18,7 @@ import httpx
 import uvicorn
 
 from app import config
-from app.integrations import gemini, github
+from app.integrations import github
 from scripts.check_postgres import neon_check
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -179,18 +179,12 @@ def verify_gemini(client):
     local = request(client, "POST", f"assistant/{snap}", json=question).json()
     require(local["engine"] == "Deterministic", "Assistant used an external provider without opt-in.")
     ranked = request(client, "POST", f"assistant/{snap}", json={**question, "external": True}).json()
-    require(ranked["engine"] == "Gemini", ranked["notice"] or "Assistant did not return a Gemini evidence ranking.")
-    require(ranked["model"] and gemini.MODEL_ID.fullmatch(ranked["model"]), "Provider did not report the serving model.")
-    evidence = ranked["evidence"]
-    require(0 < len(evidence) <= 4 and all(entry in local["evidence"] for entry in evidence),
-            "Assistant did not return a subset of the selected repository's evidence.")
-    require(ranked["answer"] == " ".join(entry["description"] for entry in evidence),
-            "Assistant included text outside the recorded evidence.")
+    require(ranked["engine"] == "Deterministic" and ranked["evidence"] == local["evidence"],
+            "Demo must keep using local evidence even with an external flag.")
     require(request(client, "GET", f"architecture/{snap}").json() == graph
             and request(client, "GET", f"history/{snap}").json()["impacts"] == history,
-            "Provider ranking changed the deterministic graph or impact history.")
-    print(f"Gemini assistant passed via {ranked['model']}. Verified {len(evidence)} evidence references, explicit opt-in, "
-          "and consistent architecture and risk results.")
+            "The denied request changed the deterministic graph or impact history.")
+    print("Gemini diagnostic passed: demo remains on local evidence.")
 
 
 def run(args, local_db):
@@ -209,8 +203,7 @@ def run(args, local_db):
                        JWT_SECRET_KEY=secrets.token_urlsafe(48))
     settings = {"base_url": url, "headers": {"Origin": url}, "trust_env": False, "timeout": 45}
     if args.gemini:
-        require(config.GEMINI_API_KEY, "The configured Gemini key is required.")
-        environment.update(ENABLE_AI="true", ENABLE_DEMO_MODE="true", GEMINI_FALLBACK_MODEL="")
+        environment.update(ENABLE_DEMO_MODE="true", GEMINI_API_KEY="")
         with api_server(url, port, environment, neon=False), httpx.Client(**settings) as client:
             verify_gemini(client)
         return
@@ -287,7 +280,7 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--neon", action="store_true", help="Write isolated synthetic test records to the configured live Neon database.")
     group.add_argument("--github-repo", help="Read an explicitly authorized repository into disposable SQLite.")
-    group.add_argument("--gemini", action="store_true", help="Use a confirmed free project for one synthetic assistant request.")
+    group.add_argument("--gemini", action="store_true", help="Verify that the synthetic demo cannot request external AI.")
     parser.add_argument("--branch")
     parser.add_argument("--revision", help="Optional immutable commit SHA for the selected branch.")
     parser.add_argument("--pr", type=int, help="Optional authorized PR number with changes in a supported language.")

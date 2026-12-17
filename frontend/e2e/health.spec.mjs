@@ -30,5 +30,5 @@ test("Repository Health exposes real demo static findings and honest provider li
   await expect(page.getByText("Test coverage unavailable.")).toBeVisible()
   await expect(page.getByRole("button", {name: "Verify GitHub revision"})).toHaveCount(0)
   await page.getByRole("button", {name: "Gemini Intelligence", exact: true}).click()
-  await expect(page.getByText(/live-verified provider configuration/)).toBeVisible()
+  await expect(page.getByText(/Local evidence mode\. Gemini is disabled/)).toBeVisible()
 })

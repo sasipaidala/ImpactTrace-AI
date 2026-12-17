@@ -1,5 +1,9 @@
 # ImpactTrace AI release readiness
 
+## Phase 13.3 review checkpoint
+
+This local candidate adds restricted Gemini access and schema `0006`. The hosted service remains on `35dc7623914785554e7ad95710da0f847a23865e`, schema `0005`, with Gemini disabled. All three CI jobs passed for the prior Phase 13.2 commit in run `50055592491`. Phase 13.3 exact-commit CI, approved staging ingress checks and operator review are activation gates. [Phase 13.3 configuration, migration and remaining gates](gemini-runtime.md)
+
 ## Phase 13.2 Gemini runtime readiness
 
 The current hosted release is `35dc7623914785554e7ad95710da0f847a23865e` at Alembic `0005`. The operator passed hosted OTP registration, password recovery and Python and Java ZIP analysis. Anonymous GitHub imports hit upstream rate limits. Phase 13.2 prepares the hash-locked Gemini runtime locally with production AI disabled. Exact-commit native Linux CI, a reviewed connected check and server-side eligibility safeguards remain open before activation. [Phase 13.2 verification and remaining gates](gemini-runtime.md)

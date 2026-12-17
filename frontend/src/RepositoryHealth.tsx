@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { api, payload } from "./api"
 import { useAction, useRemote } from "./hooks"
+import { GeminiAccessHint, type AiAccess } from "./GeminiAccess"
 import { LiquidTabs } from "./LiquidTabs"
 import type { Repo, Snapshot } from "./types"
 import { Button, CodeLink, ErrorBox, Heading, Hint, Loading, Panel, utc } from "./ui"
@@ -26,7 +27,7 @@ type Remote = {
   changes?: { files: string[] }
 }
 export type Semantic = {
-  status: string; notice?: string; observations?: {
+  status: string; notice?: string; cached?: boolean; observations?: {
     status: string; category: string; priority: string; finding: string; recommendation: string;
     validation: string; evidence_ids: string[] }[]
   topic?: string; requested_model?: string; serving_model?: string; verified_at?: string
@@ -37,17 +38,17 @@ type Health = {
     coverage?: { eligible: number; analyzed: number; languages: Record<string, number> };
     recommendations: { priority: string; category: string; evidence: string; action: string }[] }
   remote: Remote | null; packages: Package[]; verified_packages: Verification[]; semantic: Semantic[]
-  review_components: string[]; semantic_topics?: string[]
+  ai_access?: AiAccess; review_components: string[]; semantic_topics?: string[]
   github_available: boolean; registry_available: boolean; manifest_inventory_available: boolean; semantic_available: boolean
 }
 const topics = ["architecture", "code quality", "performance", "testing", "documentation", "maintainability",
   "security review", "dependency updates", "change impact", "incident hypotheses"]
 
 export function SemanticPanel({ result }: { result: Semantic }) {
-  if (result.status !== "complete") return <Hint>{result.notice || "Semantic generation is incomplete."}</Hint>
+  if (result.status !== "complete") return <p role="status">{result.notice || "Semantic generation is incomplete."}</p>
   return <Panel title="Gemini observations" caption={result.topic}>
     <div className="panel-body page-stack">
-      <small>Requested {result.requested_model}. Serving model {result.serving_model ?? "unreported"}.
+      <small>{result.cached && "Cached interpretation · "}Requested {result.requested_model}. Serving model {result.serving_model ?? "unreported"}.
         Retrieved {result.verified_at && utc(result.verified_at)}.</small>
       {result.observations?.map((item, index) => <div className="inline-finding" key={index}>
         <strong>{item.category} · {item.priority} · {item.status}</strong>
@@ -183,8 +184,8 @@ export function RepositoryHealth({ snapshot, repo, refreshRepositories }: {
               {info.review_components.map(item => <option key={item}>{item}</option>)}
             </select></label>
             <Hint>Generation sends anonymous typed facts. Source code, question text, paths and logs stay local.</Hint>
-            <Button disabled={action.busy} onClick={() => void request({stage: "semantic", topic, component})}>Analyze with Gemini</Button>
-          </> : <Hint>Gemini requires an eligible repository and a live-verified provider configuration.</Hint>}
+            <Button disabled={action.busy} onClick={() => void request({stage: "semantic", topic, component})}>{action.busy ? "Analyzing…" : "Analyze with Gemini"}</Button>
+          </> : <GeminiAccessHint access={info.ai_access}/>}
         </div></Panel>
         {semantic && semantic.status !== "complete" && <SemanticPanel result={semantic}/>}
         {info.semantic.map((result, index) => <SemanticPanel key={index} result={result}/>)}

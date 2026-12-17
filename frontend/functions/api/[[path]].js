@@ -43,6 +43,10 @@ export async function onRequest({ request, env }) {
   }
   headers.set("x-impacttrace-proxy", env.PAGES_PROXY_SECRET)
   headers.set("x-impacttrace-client", address)
+  const country = request.cf?.country
+  if (typeof country === "string" && /^[A-Z]{2}$/.test(country)) {
+    headers.set("x-impacttrace-country", country)
+  }
   const session = incoming.pathname.startsWith("/api/v1/auth/") && request.headers.get("cookie")
     ?.split(";").map(value => value.trim()).find(value => value.startsWith("impacttrace_refresh="))
   if (session) headers.set("cookie", session)

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { ArrowRight, FileText, Sparkles, Trash2 } from "lucide-react"
+import { GeminiAccessHint, type AiAccess } from "./GeminiAccess"
 import { Orbit } from "./Orbit"
 import { SemanticPanel, type Semantic } from "./RepositoryHealth"
 import { SplitConfirm } from "./SplitConfirm"
@@ -17,6 +18,7 @@ export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo:
   const [question, setQuestion] = useState(query.get("q") || "")
   const [asked,setAsked] = useState("")
   const [external, setExternal] = useState(false)
+  const ai = useRemote<AiAccess>(repo.private ? null : "/ai-access")
   const [answer, setAnswer] = useState<Answer | null>(null)
   const action = useAction()
   return <div className="page-stack">
@@ -25,7 +27,7 @@ export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo:
       <form className="panel-body form" onSubmit={event => {
         event.preventDefault()
         void action.run(async () => {
-          const response=await api<Answer>("/assistant/" + snapshot.id, payload({ question, external }))
+          const response=await api<Answer>("/assistant/" + snapshot.id, payload({ question, external: external && ai.data?.status === "ready" }))
           setAsked(question)
           setAnswer(response)
         })
@@ -33,11 +35,12 @@ export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo:
       }}>
         <div className="row wrap">{examplePrompts.map(text => <Button key={text} type="button" onClick={() => setQuestion(text)}>{text}</Button>)}</div>
         <label>Your question<textarea value={question} onChange={event => setQuestion(event.target.value)} rows={4} maxLength={1000} required placeholder="Which API routes are affected by the pricing change?"/></label>
-        {!repo.private && <label className="row checkbox"><input type="checkbox" checked={external} onChange={event => setExternal(event.target.checked)}/>
+        {!repo.private && ai.data?.status !== "ready" && <GeminiAccessHint access={ai.data ?? undefined}/>}
+        {!repo.private && ai.data?.status === "ready" && <label className="row checkbox"><input type="checkbox" checked={external} onChange={event => setExternal(event.target.checked)}/>
           Let Gemini analyze the selected topic and anonymous facts when semantic generation is available.</label>}
         {repo.private && <Hint>This repository uses the local evidence engine.</Hint>}
         {action.error && <ErrorBox message={action.error}/>}
-        <Button variant="primary" disabled={action.busy}><Sparkles size={16}/>{action.busy ? "Finding evidence…" : "Ask assistant"}</Button>
+        <Button variant="primary" disabled={action.busy}><Sparkles size={16}/>{action.busy ? "Analyzing evidence…" : "Ask assistant"}</Button>
       </form>
     </Panel>
     {answer?.semantic && <SemanticPanel result={answer.semantic}/>}
