@@ -20,7 +20,7 @@ export async function onRequest({ request, env }) {
   let frontend
   try {
     upstream = exactOrigin(env.API_UPSTREAM, "onrender\\.com")
-    frontend = exactOrigin(env.API_PUBLIC_ORIGIN, "pages\\.dev")
+    frontend = exactOrigin(env.API_PUBLIC_ORIGIN, "(?:[a-z0-9-]+\\.)?pages\\.dev")
   } catch {
     return error("The API is unavailable on this deployment.")
   }

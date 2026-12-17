@@ -48,7 +48,31 @@ test("Pages forwards the route and only the ImpactTrace session cookie", async (
   assert.deepEqual(response.headers.getSetCookie(), ["impacttrace_refresh=renewed; Path=/api/v1/auth; HttpOnly; Secure; SameSite=Lax"])
 })
 
-test("Pages excludes preview hosts and refuses missing platform attribution", async (context) => {
+test("Pages proxies both protected APIs on the configured branch preview", async context => {
+  const upstream = context.mock.method(globalThis, "fetch", async () =>
+    Response.json({ detail: "Sign in to access this workspace." }, { status: 401 }))
+  const previewEnv = { ...env, API_PUBLIC_ORIGIN: "https://staging-gemini.portfolio.pages.dev" }
+  const paths = ["/api/v1/repositories", "/api/v1/ai-access"]
+
+  for (const path of paths) {
+    const request = new Request(previewEnv.API_PUBLIC_ORIGIN + path, { headers: { "cf-connecting-ip": "::1" } })
+    assert.equal((await onRequest({ request, env: previewEnv })).status, 401)
+  }
+  assert.deepEqual(upstream.mock.calls.map(call => call.arguments[0].pathname), paths)
+})
+
+test("Pages rejects other origins when a branch preview is configured", async context => {
+  const upstream = context.mock.method(globalThis, "fetch", () => assert.fail("Upstream should not be called"))
+  const previewEnv = { ...env, API_PUBLIC_ORIGIN: "https://staging-gemini.portfolio.pages.dev" }
+  for (const origin of [env.API_PUBLIC_ORIGIN, "https://other.portfolio.pages.dev",
+    "https://staging-gemini.other.pages.dev", "https://staging-gemini.portfolio.pages.dev:8443"]) {
+    const request = new Request(origin + "/api/v1/repositories", { headers: { "cf-connecting-ip": "::1" } })
+    assert.equal((await onRequest({ request, env: previewEnv })).status, 503)
+  }
+  assert.equal(upstream.mock.callCount(), 0)
+})
+
+test("Pages production origin rejects previews and requires platform attribution", async (context) => {
   const upstream = context.mock.method(globalThis, "fetch", () => assert.fail("Upstream should not be called"))
   const preview = new Request("https://abc.portfolio.pages.dev/api/v1/repositories", { headers: { "cf-connecting-ip": "::1" } })
   const unattributed = new Request("https://portfolio.pages.dev/api/v1/repositories", {
