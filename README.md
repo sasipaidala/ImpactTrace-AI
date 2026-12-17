@@ -1,5 +1,15 @@
 # ImpactTrace AI
 
+The [production website](https://impacttrace-ai.pages.dev/) uses the [Render API](https://impacttrace-ai.onrender.com/). The preserved submission baseline is commit `35dc7623914785554e7ad95710da0f847a23865e`, schema `0005), with Gemini disabled. Login and the public demo are the submission entry points. See [hosted evidence and limits](docs/release-readiness.md) and the [deploy and rollback guide](docs/deployment.md).
+
+## Submission recording
+
+1. Open the production site and enter the built-in checkout-service demo. Start in Architecture Intelligence, select a component, and open its source in Monaco. Keep the snapshot revision visible.
+2. Open Workflow Architect and step through a static business workflow. Switch to a supported API sequence or data view and open its source evidence. Describe playback as static reconstruction.
+3. Run a What-if pricing change, follow its dependency path, then open an incident and download an evidence report.
+4. Show both themes or narrow the viewport. For an authenticated import, use a prepared Python or Java ZIP. Hosted GitHub imports can hit anonymous rate limits. Present Gemini as a restricted optional capability.
+
+
 ImpactTrace AI links repository architecture, code changes and production incident evidence to an immutable revision. It helps an engineer answer what a function depends on, what a proposed change could affect, and which source locations an error actually points to.
 
 | Engine | Reads | Produces |

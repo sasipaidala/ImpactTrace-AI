@@ -1,5 +1,12 @@
 # ImpactTrace AI release readiness
 
+## Hosted submission checkpoint
+
+Production is preserved at `35dc7623914785554e7ad95710da0f847a23865e` with schema `0005` and Gemini disabled. The homepage returned HTTP 200, the same-origin anonymous repository route returned 401, and the direct protected Render route returned 403. Previous operator checks passed hosted OTP registration and recovery and Python and Java ZIP analysis. Today's check did not repeat live email delivery.
+
+The staging proxy fix `23573600a44ce66dc6f140473f5f1ec2babc7748` passed [GitHub Actions](https://github.com/sasipaidala/ImpactTrace-AI/actions/runs/50076489649). The failing preview response was reproduced while Cloudflare still showed an older preview build at `6cd104e`. Staging must independently pass readiness, same-origin anonymous 401s and controlled authenticated acceptance. Production migration requires separately recorded approval and a verified recovery point.
+
+
 ## Phase 13.3 review checkpoint
 
 This local candidate adds restricted Gemini access and schema `0006`. The hosted service remains on `35dc7623914785554e7ad95710da0f847a23865e`, schema `0005`, with Gemini disabled. All three CI jobs passed for the prior Phase 13.2 commit in run `50055592491`. Phase 13.3 exact-commit CI, approved staging ingress checks and operator review are activation gates. [Phase 13.3 configuration, migration and remaining gates](gemini-runtime.md)

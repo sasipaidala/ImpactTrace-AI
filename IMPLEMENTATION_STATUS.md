@@ -1,5 +1,10 @@
 # ImpactTrace AI implementation report
 
+## Submission baseline
+
+The hosted production baseline remains available in local evidence mode. The staged candidate adds restricted Gemini eligibility and the Pages preview-origin fix. See the [current hosted acceptance record](docs/release-readiness.md).
+
+
 ## Phase 13.3 restricted Gemini eligibility
 
 The provider boundary now requires an authenticated, verified, operator-approved developer, trusted eligible geography, current adult and professional consent and explicit request permission. Deferred imports remain static. The application retains deterministic evidence on denial and failure. Migration `0006` adds consent and durable quota accounting. Production Gemini remains disabled. [Phase 13.3 runbook and limitations](docs/gemini-runtime.md)
