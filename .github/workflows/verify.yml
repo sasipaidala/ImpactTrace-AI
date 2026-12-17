@@ -64,6 +64,90 @@ jobs:
           "$checks" -m ruff check app tests scripts alembic check_integrations.py
           "$checks" -m pytest -q
 
+  linux-gemini-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: impacttrace_ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d impacttrace_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      APP_ENV: development
+      ENABLE_AI: "false"
+      GEMINI_SEMANTIC_VERIFIED: "false"
+      DATABASE_URL: sqlite:///./ci-ai-migration.db
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: frontend/.node-version
+      - name: Install the locked syntax worker
+        run: npm ci --ignore-scripts --no-audit
+      - name: Verify the exact Linux AI runtime offline from Gemini
+        run: |
+          python -m venv "$RUNNER_TEMP/ai-runtime"
+          runtime="$RUNNER_TEMP/ai-runtime/bin/python"
+          "$runtime" -m pip install --require-hashes --only-binary=:all: -r requirements-linux-ai.lock
+          "$runtime" -m pip check
+          "$runtime" -m pip freeze > "$RUNNER_TEMP/ai-runtime-freeze.txt"
+          "$runtime" -m scripts.check_native_runtime
+          "$runtime" -m alembic upgrade head
+          "$runtime" -m alembic check
+          "$runtime" - <<'PY'
+          from importlib.metadata import version
+
+          from psycopg import pq
+          from app import config
+          from app.engines.polyglot import scripts
+          from app.integrations.gemini import sdk_client
+          from app.main import app
+
+          assert pq.__impl__ == "binary"
+          assert app.title == "ImpactTrace AI"
+          assert not config.AI and not config.GEMINI_SEMANTIC_VERIFIED
+          assert version("google-genai") == "1.75.0"
+          parsed = scripts({"fixture.ts": "export function answer(): number { return 42; }"})
+          assert not parsed["issues"]
+          assert any(node["label"] == "answer" and node["kind"] == "function" for node in parsed["nodes"])
+          # Construct and close the real SDK client without generating content.
+          client, _ = sdk_client("offline-ci-placeholder")
+          client.close()
+          PY
+      - name: Connect to disposable PostgreSQL through the application driver
+        env:
+          DATABASE_URL: postgresql+psycopg://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/impacttrace_ci
+        run: |
+          "$RUNNER_TEMP/ai-runtime/bin/python" - <<'PY'
+          from app import config
+          from app.database import create_database
+
+          with create_database(config.DATABASE_URL, runtime=True).connect() as connection:
+              assert connection.exec_driver_sql("SELECT 1").scalar_one() == 1
+          PY
+      - name: Audit the exact AI runtime
+        run: |
+          python -m venv "$RUNNER_TEMP/ai-auditor"
+          auditor="$RUNNER_TEMP/ai-auditor/bin/python"
+          "$auditor" -m pip install 'pip-audit==2.10.1'
+          "$auditor" -m pip_audit --strict --no-deps --disable-pip -r "$RUNNER_TEMP/ai-runtime-freeze.txt"
+
   browser-and-publication:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

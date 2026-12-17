@@ -109,7 +109,7 @@ On an approved empty target, an operator can add a developer through `python -m 
 
 ## Repository intelligence activation
 
-The current local schema head is `0005`. Manifest metadata uses existing JSON columns. GitHub, registry and OSV verification require outbound HTTPS and are bounded at the application. The backend needs both the locked Python runtime and the locked Node syntax worker. Leave `ENABLE_AI=false` until the connected provider check passes. Enabling semantic generation requires the server-side Gemini SDK, an approved free-quota model, `ENABLE_AI=true`, and `GEMINI_SEMANTIC_VERIFIED=true`. The default hashed runtime installation omits the optional SDK. Produce and verify a hashed Linux runtime for the SDK before activating it on Render. See [connected verification](intelligence-verification.md) and [native parser verification](native-runtime.md).
+The current schema head is `0005`. The Render Blueprint installs the non-AI lock and keeps `ENABLE_AI=false`. The optional AI lock is available for Phase 13.2 review. Native Linux CI, a separately approved connected check and server-side audience eligibility must pass before activation. [Proposed Render build command, settings and acceptance gates](gemini-runtime.md)
 
 ### Final candidate environment handoff
 

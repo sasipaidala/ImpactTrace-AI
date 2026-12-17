@@ -1,5 +1,9 @@
 # ImpactTrace AI release readiness
 
+## Phase 13.2 Gemini runtime readiness
+
+The current hosted release is `35dc7623914785554e7ad95710da0f847a23865e` at Alembic `0005`. The operator passed hosted OTP registration, password recovery and Python and Java ZIP analysis. Anonymous GitHub imports hit upstream rate limits. Phase 13.2 prepares the hash-locked Gemini runtime locally with production AI disabled. Exact-commit native Linux CI, a reviewed connected check and server-side eligibility safeguards remain open before activation. [Phase 13.2 verification and remaining gates](gemini-runtime.md)
+
 ## Workflow Architect refinement
 
 The refined presentation is limited to the Workflow Architect surface and its semantic overlay. Repository visibility, consent and quota controls remain in effect. The strengthened evidence contract rejects cross-workflow and fabricated step references. The schema remains at `0005`. Windows passed the updated 218 automated checks, five public repository imports and a live synthetic Gemini acceptance. **Not ready for hosted release.** Native Linux CI and hosted acceptance remain open. [Workflow Architect verification and limits](workflow-architect.md)

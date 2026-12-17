@@ -1,5 +1,9 @@
 # ImpactTrace AI implementation report
 
+## Phase 13.2 Gemini runtime
+
+The separate local review branch adds an optional hash-locked Linux Gemini runtime and secretless native CI. The base lock, hosted Blueprint, auth and Alembic `0005` are preserved. Windows verified the 47 target wheel digests and dependency closure and passed the application smoke on disposable PostgreSQL over TLS. Native Linux CI and audience eligibility remain activation gates. Production Gemini is disabled. [Phase 13.2 install, activation safeguards and verification](docs/gemini-runtime.md)
+
 ## Workflow Architect visual and semantic refinement
 
 The graph canvas now presents typed cards, compact graph controls, cited decisions and uncertainty, grouped system modules, a resizable inspector and improved static playback. Analytics use recorded component kinds, file coverage and dependency concentration. Gemini's versioned evidence contract includes bounded semantic categories and validates step references without transmitting source or literals. Alembic remains at `0005`. Local verification passed 146 backend, 14 frontend unit and 57 Chromium tests plus the restricted-signup smoke. Five public repositories imported successfully. The live synthetic interpretation returned three grounded step explanations and required one generation request. See the [Workflow Architect guide](docs/workflow-architect.md).
