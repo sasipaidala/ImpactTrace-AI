@@ -1,5 +1,25 @@
 # ImpactTrace AI release readiness
 
+## Verified public submission
+
+The [public demo](https://impacttrace-ai.pages.dev/) works in Local Evidence Mode. The recorded production release is `35dc7623914785554e7ad95710da0f847a23865e` on `enhancement/intelligence-closure`. Its readiness code requires Alembic `0005`. The GitHub production branch still points at that commit, its push workflow succeeded, and the hosted readiness check returned 200. The deploy dashboard SHA and direct database role grants were outside this check.
+
+| Hosted check | Observed result |
+| --- | --- |
+| Homepage, login and registration routes | HTTP 200. Invalid registration input returned 422 and invalid credentials returned 401. |
+| Render liveness and database readiness | HTTP 200. The initial batch took about 37 seconds, consistent with a cold start. Warm liveness and readiness took about 0.18 and 0.19 seconds. |
+| Protected API routes | Production same-origin request returned 401. Direct Render request returned 403. Both staging preview checks returned 401. |
+| Demo navigation | Browser opened Overview, Repository Health, Architecture Intelligence, Workflow Architect, Code Explorer, Impact Analysis, What-if Simulator, Pull Requests, Incidents, Log Explorer, AI Assistant, History, Reports and Settings. |
+| Interactive demo | Synthetic data label, theme toggle, linked architecture evidence, what-if analysis, synthetic log upload, incident correlation and a downloaded PDF with a valid signature. |
+| Session and ownership | Secure HttpOnly SameSite=Lax refresh cookie, cross-tab refresh, logout revocation and a 404 when a second demo session requested the first session's repository branches. |
+| Browser and HTTPS | TLS endpoints served the expected CSP, HSTS, content-type and referrer headers. The tested demo flow emitted zero browser page exceptions. The landing page fit a 390 px Chromium viewport. |
+
+An earlier operator check verified hosted Brevo OTP signup, recovery, and Python and Java ZIP imports. This pass used demo data and did not send email or repeat authenticated developer imports or a live PR analysis. Anonymous GitHub import can hit the hosted egress rate limit. TaskFlow and Gemini 3.1 Flash-Lite were verified against the local application API.
+
+Separate local development checks passed 170 backend tests, 17 frontend unit tests, ESLint, TypeScript and the production build. The local recording workspace and its data are excluded from this documentation branch. The hosted demo requires neither the recording workspace nor a provider key.
+
+The `0006` production migration remains pending separate approval and a verified recovery point. The public demo uses the existing release, and the production Gemini flags remain disabled. No new hosting services or billing changes were made during this verification.
+
 ## Workflow Architect refinement
 
 The refined presentation is limited to the Workflow Architect surface and its semantic overlay. Repository visibility, consent and quota controls remain in effect. The strengthened evidence contract rejects cross-workflow and fabricated step references. The schema remains at `0005`. Windows passed the updated 218 automated checks, five public repository imports and a live synthetic Gemini acceptance. **Not ready for hosted release.** Native Linux CI and hosted acceptance remain open. [Workflow Architect verification and limits](workflow-architect.md)

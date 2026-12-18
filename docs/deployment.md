@@ -1,6 +1,17 @@
 # Deploy ImpactTrace AI on free hosting
 
-The deployment candidate uses Cloudflare Pages and Pages Functions, one Render FastAPI worker and Neon PostgreSQL. The source repository remains private. The landing page and bounded demo are public, and workspace access requires an account or isolated demo session. See the [release checklist](release-checklist.md) for approvals and verification.
+## Maintain the live submission release
+
+The live submission uses [Cloudflare Pages](https://impacttrace-ai.pages.dev/), [Render](https://impacttrace-ai.onrender.com/) and Neon PostgreSQL. Use the production branch `enhancement/intelligence-closure` and recorded release commit `35dc7623914785554e7ad95710da0f847a23865e` when recovering the schema-`0005` release. The documentation branch records verification separately from the application release.
+
+1. Use the existing services and confirm their Free capacity in the provider dashboards. Use the existing encrypted Render and Pages settings and the pooled Neon runtime connection with TLS. Keep the production and staging proxy secrets and databases separate.
+2. For a compatible redeployment, verify CI for the selected SHA and confirm the database revision and recovery point first. Deploy the matching backend commit through Render and wait for [readiness](https://impacttrace-ai.onrender.com/ready). Deploy the matching frontend commit through Pages and recheck the public demo, anonymous same-origin 401 and direct API 403.
+3. For a schema change, obtain separate production database approval, verify the direct owner connection with certificate validation and verify the recovery plan. Coordinate the migration with the matching approved backend release. Keep Gemini disabled until the hosted eligibility, configuration and provider gates pass.
+4. Roll back frontend and backend together to a known-good pair compatible with the current database. Verify recovery on an isolated Neon branch before any separately authorized production restore.
+
+Render Free services can sleep after idle periods and lose local files on restart. Persistent state belongs in Neon. A cold API request may take tens of seconds. Avoid keeping the service awake with automated traffic. [Render Free limits](https://render.com/docs/free) · [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)
+
+The deployment candidate uses Cloudflare Pages and Pages Functions, one Render FastAPI worker and Neon PostgreSQL. The landing page and bounded demo are public, and workspace access requires an account or isolated demo session. See the [release checklist](release-checklist.md) for approvals and verification.
 
 ## Release and account capacity
 

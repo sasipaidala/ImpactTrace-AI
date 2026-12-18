@@ -1,5 +1,15 @@
 # ImpactTrace AI
 
+## Live demo
+
+Open the [ImpactTrace AI live demo](https://impacttrace-ai.pages.dev/) and select **Explore live demo**. This opens a temporary workspace with labeled, synthetic checkout-service data. Visitors can explore the architecture graph, open linked source in Monaco, replay static workflows, run a what-if analysis, investigate a sample incident, and export a PDF.
+
+Cloudflare Pages serves the React and TypeScript frontend. A same-origin Pages Function forwards authorized API requests to FastAPI on Render. Neon PostgreSQL stores sessions, snapshots and analysis history. The submission release runs in Local Evidence Mode. See the [hosted verification results](docs/release-readiness.md#verified-public-submission) and [deployment and rollback instructions](docs/deployment.md#maintain-the-live-submission-release).
+
+- [Backend API origin](https://impacttrace-ai.onrender.com/)
+- [API health](https://impacttrace-ai.onrender.com/health)
+- [API readiness](https://impacttrace-ai.onrender.com/ready)
+
 ImpactTrace AI links repository architecture, code changes and production incident evidence to an immutable revision. It helps an engineer answer what a function depends on, what a proposed change could affect, and which source locations an error actually points to.
 
 | Engine | Reads | Produces |
@@ -10,7 +20,7 @@ ImpactTrace AI links repository architecture, code changes and production incide
 
 RepoMind uses Python AST, the TypeScript syntax parser for JS/TS and JSX/TSX, and pinned Tree-sitter grammars for Java, C and C++. It builds qualified-symbol, module and dependency relationships using NetworkX. ImpactTrace follows dependency paths from a proposed change against the selected snapshot. IncidentBrain correlates redacted logs and traceback locations with that revision. Static analysis supports investigation and leaves runtime behavior for independent verification.
 
-The frontend uses React, TypeScript, Vite, React Flow, Monaco, Recharts and Motion. FastAPI and SQLAlchemy run with SQLite locally and PostgreSQL in the proposed hosted setup. Browser requests use a same-origin Pages Function in that setup. App sessions are revocable, refresh cookies are scoped to auth routes, repository access is owner-scoped, and analyses are bounded. Repository Health combines deterministic evidence with explicitly retrieved GitHub, PyPI, npm, Maven Central and OSV results. The Engineering Assistant can present separate Gemini semantic observations from anonymous facts after the provider is verified and enabled. Code Explorer can show a separate read-only Gemini proposal for verified, approved source. Connected synthetic verification passed with Gemini 3.1 Flash-Lite on Windows on 14 December 2026. Gemini remains disabled by default. See the [local acceptance guide](docs/intelligence-verification.md#start-the-verified-configuration-locally) for disposable SQLite startup and acceptance checks. Linux CI and hosted verification are pending.
+The frontend uses React, TypeScript, Vite, React Flow, Monaco, Recharts and Motion. FastAPI and SQLAlchemy run with SQLite locally and Neon PostgreSQL in the hosted deployment. App sessions are revocable, refresh cookies are scoped to auth routes, repository access is owner-scoped, and analyses are bounded. Repository Health combines deterministic evidence with explicitly retrieved GitHub, PyPI, npm, Maven Central and OSV results. The Engineering Assistant can present separate Gemini semantic observations from anonymous facts after the provider is verified and enabled. Code Explorer can show a separate read-only Gemini proposal for verified, approved source. Connected synthetic verification passed with Gemini 3.1 Flash-Lite on Windows on 14 December 2026. Gemini remains disabled by default. See the [local acceptance guide](docs/intelligence-verification.md#start-the-verified-configuration-locally) for disposable SQLite startup and acceptance checks. The hosted demo checks are recorded in the release-readiness guide.
 
 ## Explore the system
 
