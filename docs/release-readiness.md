@@ -2,7 +2,7 @@
 
 ## Verified public submission
 
-The [public demo](https://impacttrace-ai.pages.dev/) works in Local Evidence Mode. The recorded production release is `35dc7623914785554e7ad95710da0f847a23865e` on `enhancement/intelligence-closure`. Its readiness code requires Alembic `0005`. The GitHub production branch still points at that commit, its push workflow succeeded, and the hosted readiness check returned 200. The deploy dashboard SHA and direct database role grants were outside this check.
+The [public demo](https://impacttrace-ai.pages.dev/) works in Local Evidence Mode. The recorded production release is `35dc7623914785554e7ad95710da0f847a23865e` on `enhancement/intelligence-closure`. Its readiness code requires Alembic `0005`. The Cloudflare Pages and Render dashboards both show this exact production commit. Its GitHub push workflow succeeded. A read-only query on the Neon production database independently returned Alembic `0005`, and hosted readiness returned 200. Render and Neon show their Free plans. Direct production database role grants and point-in-time recovery remain separate release checks.
 
 | Hosted check | Observed result |
 | --- | --- |
@@ -16,7 +16,7 @@ The [public demo](https://impacttrace-ai.pages.dev/) works in Local Evidence Mod
 
 An earlier operator check verified hosted Brevo OTP signup, recovery, and Python and Java ZIP imports. This pass used demo data and did not send email or repeat authenticated developer imports or a live PR analysis. Anonymous GitHub import can hit the hosted egress rate limit. TaskFlow and Gemini 3.1 Flash-Lite were verified against the local application API.
 
-Separate local development checks passed 170 backend tests, 17 frontend unit tests, ESLint, TypeScript and the production build. The local recording workspace and its data are excluded from this documentation branch. The hosted demo requires neither the recording workspace nor a provider key.
+Separate local development checks passed 170 backend tests, 17 frontend unit tests, ESLint, TypeScript and the production build. Both release npm lockfile audits reported zero known vulnerabilities. The local recording workspace and its data are excluded from this documentation branch. The hosted demo requires neither the recording workspace nor a provider key.
 
 The `0006` production migration remains pending separate approval and a verified recovery point. The public demo uses the existing release, and the production Gemini flags remain disabled. No new hosting services or billing changes were made during this verification.
 
