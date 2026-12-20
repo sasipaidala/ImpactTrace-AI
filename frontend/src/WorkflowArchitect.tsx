@@ -28,6 +28,7 @@ type WorkspaceData = {
   frameworks: { name: string; evidence: Ref }[]
   analytics: { nodes: number; relationships: number; weak_components: number; strong_components: number; cycles: number;
     isolated: number; unresolved_sample: number; kinds: Record<string, number>; betweenness_sample: number; hotspots: { component: string; fan_in: number; fan_out: number; degree_centrality: number; betweenness: number | null; reachable: number }[] }
+  request_coverage?: { matched?: number; unsupported?: number; unmatched?: number; ambiguous?: number }
   ai_access?: AiAccess; semantic_available: boolean; interpretation: Interpretation | null
 }
 const views = [
@@ -180,9 +181,19 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
         {fullscreenAction.error && <ErrorBox message={fullscreenAction.error}/>}
         {view === "data" && <p>Partial flow · observed request targets and handler references. Payload lineage requires verification.</p>}
         {data.status === "partial" && <p>Partial source analysis. Some parser evidence or relationships were unavailable.</p>}
+        {view === "sequence" && !candidates.length && <p>No supported evidence links a client request to a unique
+          backend route. This view matches explicit HTTP methods and literal local paths. Runtime URLs,
+          request wrappers and external endpoints can be unavailable.</p>}
+        {view === "sequence" && !!data.request_coverage?.unsupported &&
+          <p>{data.request_coverage.unsupported} request references use dynamic, external or shadowed callees.</p>}
+        {view === "sequence" && !!data.request_coverage?.unmatched &&
+          <p>{data.request_coverage.unmatched} literal request references lack a matching route.</p>}
+        {view === "sequence" && !!data.request_coverage?.ambiguous &&
+          <p>{data.request_coverage.ambiguous} request references match multiple possible routes.</p>}
         {visible.length ? <WorkflowDiagram nodes={visible} edges={edges} view={view} layout={layout}
           direction={direction} spacing={spacing} selected={selected?.id} highlighted={highlighted}
           onSelect={node => setPicked(node.id)}/> :
+          (view !== "sequence" || candidates.length > 0) &&
           <p className="workflow-empty">{matched.length ? "Choose a different page." : "No supported evidence in this view or filter."}</p>}
         <div className="workflow-toolbar">
           <span>{visible.length} of {matched.length} components</span>

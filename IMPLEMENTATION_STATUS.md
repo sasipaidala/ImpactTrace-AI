@@ -366,3 +366,30 @@ repository-scoped read token. The patch uses the existing schema.
 Read the rate-limit deadline from GitHub's response. Upstream throttling pauses calls for the
 affected credential or anonymous host, and retries remain manual. Deploy with
 GITHUB_PUBLIC_READS_ENABLED=true only when Render stores an approved public-read GITHUB_TOKEN.
+
+## Monorepo analyzer regression
+
+The analyzer resolves local absolute Python imports from supported workspace roots and
+literal TypeScript aliases scoped to nested tsconfig.json files. FastAPI routes with
+empty decorator paths can resolve through literal router mounts; complete paths are
+shown when supported. Nested manifests record declarations and their source paths
+independently of graph relationships. API Sequence explains missing or unsupported
+request evidence. Existing snapshots retain their stored analysis.
+
+Measured with pinned public revisions and the same analyzer limits:
+
+| Repository | Files | Components before / after | Relationships before / after | Imports before / after | API routes before / after | Package declarations before / after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| HireTrack 5ac3dfe90214 | 47 | 384 / 386 | 179 / 615 | 0 / 207 | 39 / 41 | 0 / 27 |
+| TaskFlow 90534213e8d6 | 22 | 81 / 81 | 74 / 74 | 33 / 33 | 9 / 9 | 0 / 26 |
+| QR Generator 6a99e4a9f13c | 69 | 466 / 469 | 249 / 930 | 51 / 337 | 81 / 84 | 25 / 25 |
+
+The local candidate imported all three revisions with authenticated GitHub API reads
+into disposable SQLite. Each immediate repeat reused its snapshot with one REST call.
+A fresh application session reloaded all snapshots and verified QR's saved impact,
+simulation and PDF. QR's tested component had 27 direct and 25 indirect dependents.
+Its function-rename simulation removed 27 links and preserved the original source.
+HireTrack's two dynamic request references remain unsupported for API Sequence.
+
+Release preparation keeps the existing GitHub hotfix, Gemini authorization, and
+migration files. Production deployment and its schema are outside this analyzer change.

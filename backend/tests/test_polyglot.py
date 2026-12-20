@@ -103,11 +103,17 @@ def test_bound_aliases_and_no_dependencies_from_excluded_directories():
     assert repomind.analyze(a)["edges"] and not repomind.analyze(b)["edges"]
 
 
-def test_ambiguous_router_and_shadowed_fetch_are_conservative():
-    for code, request in [(API + 'app.include_router(router, prefix="/v2")', 'fetch("/v1/items/list")'),
-                          (API, 'function caller(fetch){fetch("/v1/items/list")}')]:
-        graph = repomind.analyze({"server.py": code, "client.js": request})
-        assert not any(e["kind"] == "request" for e in graph["edges"])
+def test_multiple_literal_mounts_are_resolved_and_shadowed_fetch_is_conservative():
+    graph = repomind.analyze({
+        "server.py": API + 'app.include_router(router, prefix="/v2")',
+        "client.js": 'function first() { fetch("/v1/items/list") } function second() { fetch("/v2/items/list") }',
+    })
+    assert {e["endpoint"] for e in graph["edges"] if e["kind"] == "request"} == {
+        "GET /v1/items/list", "GET /v2/items/list",
+    }
+    graph = repomind.analyze({"server.py": API, "client.js": 'function caller(fetch){fetch("/v1/items/list")}'})
+    assert graph["request_coverage"] == {"unsupported": 1}
+    assert not any(e["kind"] == "request" for e in graph["edges"])
 
 
 def test_cjs_export_and_react_classification():

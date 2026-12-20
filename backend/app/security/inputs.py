@@ -7,7 +7,6 @@ import zipfile
 from pathlib import PurePosixPath
 
 from ..languages import Archive, OTHER, language
-from ..integrations.manifests import NATIVE_INPUTS
 from ..integrations.registries import INPUTS, manifest_inventory
 
 IGNORED = {".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", "vendor", "coverage", "target", "out", "bower_components"}
@@ -66,6 +65,7 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
         seen = set()
         manifests = {}
         manifest_paths = set()
+        tsconfig_paths = set()
         manifest_bytes = 0
         source_size = 0
         for member in entries:
@@ -89,7 +89,7 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
                     or path.name.lower().endswith((".min.js", ".bundle.js", ".generated.ts", ".d.ts"))):
                 files.inventory["excluded"] += 1
                 continue
-            if (len(parts) == 1 and parts[0] in INPUTS) or parts[-1] in NATIVE_INPUTS:
+            if parts[-1] in INPUTS:
                 filename = "/".join(parts)
                 if filename.casefold() in manifest_paths:
                     raise ValueError("Archive contains duplicate dependency manifests.")
@@ -105,10 +105,16 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
                     except (ValueError, RuntimeError, zipfile.BadZipFile):
                         pass
                 continue
-            if parts == ("tsconfig.json",) and member.file_size <= 32768 and member.compress_type in (
-                zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED
-            ):
-                # Accept only literal, root-relative prefix aliases. Never keep the config itself.
+            if parts[-1] == "tsconfig.json" and len(tsconfig_paths) < 40:
+                filename = "/".join(parts).casefold()
+                if filename in tsconfig_paths:
+                    raise ValueError("Archive contains duplicate TypeScript configuration paths.")
+                tsconfig_paths.add(filename)
+                if member.file_size > 32768 or member.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                    files.inventory["excluded"] += 1
+                    continue
+                # Resolve literal prefix aliases relative to this config's workspace.
+                # Imported projects never supply executable resolver configuration.
                 try:
                     opts = json.loads(archive.read(member).decode("utf-8-sig"))["compilerOptions"]
                     if opts.get("baseUrl", ".") in (".", "./") and isinstance(opts.get("paths"), dict):
@@ -117,9 +123,17 @@ def read_archive(data: bytes, max_files: int, strip_root: bool = False) -> dict[
                             if (re.fullmatch(r"[@\w/-]{1,60}/\*", key, re.ASCII)
                                     and isinstance(values, list) and len(values) == 1
                                     and isinstance(values[0], str)
-                                    and re.fullmatch(r"(?:\./)?[\w/-]{1,100}/\*", values[0], re.ASCII)):
-                                aliases[key[:-1]] = values[0][:-1]
-                        files.inventory["aliases"] = aliases
+                                    and re.fullmatch(r"(?:\./)?[\w/-]{1,100}/\*", values[0], re.ASCII)
+                                    and not values[0].startswith("/")):
+                                relative = values[0][:-1]
+                                aliases[key[:-1]] = "/".join((*parts[:-1], relative))
+                        if aliases:
+                            if len(parts) == 1:
+                                files.inventory["aliases"] = aliases
+                            else:
+                                scopes = files.inventory.setdefault("alias_scopes", {})
+                                if len(scopes) < 40:
+                                    scopes["/".join(parts[:-1])] = aliases
                 except (ValueError, KeyError, AttributeError, TypeError, RecursionError, zipfile.BadZipFile):
                     pass
             lang = language(path)

@@ -201,7 +201,7 @@ def simulate(files, graph, path, proposed):
     diff = "\n".join(difflib.unified_diff(files[path].splitlines(), proposed.splitlines(),
                                          f"a/{path}", f"b/{path}", lineterm=""))
     new_graph = analyze({**files, path: proposed}, parsed=parsed,
-                        inventory={"aliases": graph.get("aliases", {})})
+                        inventory={field: graph[field] for field in ("aliases", "alias_scopes") if field in graph})
     issue = next((item for item in new_graph["issues"] if item["path"] == path), None)
     if issue:
         raise ValueError(f"Proposed source at line {issue['line']}: {issue['message']}")

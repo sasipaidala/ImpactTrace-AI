@@ -28,6 +28,12 @@
 
 ## Repository intelligence limitations
 
-Package inventory covers direct root npm dependencies and simple Python requirements. It does not resolve installations, transitive graphs, alternate lock formats or other ecosystems. GitHub metadata is sampled. Commit statuses and up to five check runs are sampled. An empty result leaves CI status unknown. Live intelligence is cache-scoped. Exports preserve the evidence available when produced.
+Package inventory covers bounded root and nested npm manifests, matching same-directory npm lockfiles and simple Python requirements. Environment-marked requirements are conditional declarations. Inventory does not establish installed packages, transitive dependencies, imports or runtime calls. GitHub metadata is sampled. Commit statuses and up to five check runs are sampled. An empty result leaves CI status unknown. Live intelligence is cache-scoped. Exports preserve the evidence available when produced.
 
 Gemini observations use anonymous structured facts. They cannot review arbitrary source text, produce repository-specific patches or verify runtime causes. The Engineering Assistant routes questions to supported topics and returns local references. Code-change previews remain available through the user-authored What-if Simulator.
+
+### Workspace resolution limits
+
+Python import resolution uses the current repository and supported same-workspace roots (`backend/`, `server/`, and `src/`, including the supported nested `src/` layout). Arbitrary runtime import roots, re-exports, loaders and external packages can remain unresolved. TypeScript resolves local files and bounded literal prefix aliases in the nearest supported `tsconfig.json`. Compiler inheritance, plugins, project references and dynamic module requests stay outside static resolution.
+
+FastAPI endpoint composition supports statically declared applications and routers, literal paths and prefixes, and top-level `include_router` calls. Dynamic mounts, factories and runtime configuration can leave paths incomplete. API Sequence relies on supported client syntax with a literal local path and a unique route match. Runtime URL construction and request wrappers remain unsupported. Existing snapshots retain the evidence they were created with.

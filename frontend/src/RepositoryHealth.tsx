@@ -7,6 +7,7 @@ import type { Repo, Snapshot } from "./types"
 import { Button, CodeLink, ErrorBox, Heading, Hint, Loading, Panel, utc } from "./ui"
 
 type Package = {
+  manifest: string; conditional?: boolean
   ecosystem: string; name: string; declared: string | null; resolved: string | null; pinned: string | null
 }
 type Verification = Package & {
@@ -41,6 +42,7 @@ type Health = {
   ai_access?: AiAccess; review_components: string[]; semantic_topics?: string[]
   github_available: boolean; registry_available: boolean; manifest_inventory_available: boolean; semantic_available: boolean
 }
+const packageId = (row: Package) => JSON.stringify([row.ecosystem, row.name, row.manifest])
 const topics = ["architecture", "code quality", "performance", "testing", "documentation", "maintainability",
   "security review", "dependency updates", "change impact", "incident hypotheses"]
 
@@ -77,7 +79,7 @@ export function RepositoryHealth({ snapshot, repo, refreshRepositories }: {
   const [packageKey, setPackageKey] = useState("")
   const [notice, setNotice] = useState("")
   const info = health.data
-  const selection = info?.packages.find(row => row.ecosystem + "/" + row.name === packageKey)
+  const selection = info?.packages.find(row => packageId(row) === packageKey)
   async function request(body: Record<string, unknown>) {
     await action.run(async () => {
       setNotice("")
@@ -147,17 +149,17 @@ export function RepositoryHealth({ snapshot, repo, refreshRepositories }: {
           {!info.registry_available && <Hint>External registry requests require an authorized public GitHub repository.</Hint>}
           {info.packages.length > 0 && <label>Dependency
             <select value={packageKey} onChange={event => setPackageKey(event.target.value)}>
-              <option value="">Select package</option>{Array.from(new Map(info.packages.map(row => [row.ecosystem + "/" + row.name, row])).values()).map(row =>
-                <option key={row.ecosystem + "/" + row.name}>{row.ecosystem}/{row.name}</option>)}
+              <option value="">Select package</option>{info.packages.map(row =>
+                <option value={packageId(row)} key={packageId(row)}>{row.ecosystem}/{row.name} · {row.manifest}{row.conditional ? " (conditional)" : ""}</option>)}
             </select></label>}
           {selection && <p>Declared {selection.declared ?? "unknown"} · Resolved {selection.resolved ?? "unknown"}
             · Declared pin {selection.pinned ?? "none"}</p>}
           {selection && !["npm", "PyPI", "Maven"].includes(selection.ecosystem) && <Hint>Local manifest evidence only.</Hint>}
           {selection && info.registry_available && ["npm", "PyPI", "Maven"].includes(selection.ecosystem) && <Button disabled={action.busy} onClick={() => {
-            void request({stage: "package", name: selection.name, ecosystem: selection.ecosystem})
+            void request({stage: "package", name: selection.name, ecosystem: selection.ecosystem, manifest: selection.manifest})
           }}>Check public registry and OSV</Button>}
-          {info.verified_packages.map(row => <div className="inline-finding" key={row.ecosystem + "/" + row.name}>
-            <strong>{row.name} · {row.ecosystem}</strong>
+          {info.verified_packages.map(row => <div className="inline-finding" key={packageId(row)}>
+            <strong>{row.name} · {row.ecosystem} · {row.manifest}</strong>
             <p>Registry version {row.registry.latest ?? "unavailable"} · Update {row.update ?? "unknown"}
               {row.registry.deprecated && " · Deprecated"}</p>
             {row.registry.runtime_constraint && <p>Runtime constraint {row.registry.runtime_constraint}</p>}

@@ -170,4 +170,4 @@ def discover(graph, files):
     return {"version": VERSION, "status": "partial" if graph.get("limited") or graph.get("issues") else "available",
             "workflows": result, "candidate_count": len(seeds),
             "frameworks": [{"name": name, "evidence": ref} for name, ref in sorted(frameworks.items())],
-            "entities": entities, "analytics": stats}
+            "entities": entities, "analytics": stats, "request_coverage": graph.get("request_coverage", {})}

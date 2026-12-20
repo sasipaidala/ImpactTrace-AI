@@ -153,6 +153,9 @@ def file_revision(files):
     aliases = getattr(files, "inventory", {}).get("aliases")
     if aliases:
         digest.update(b"tsconfig.paths\0" + json.dumps(aliases, sort_keys=True).encode() + b"\0")
+    scopes = getattr(files, "inventory", {}).get("alias_scopes")
+    if scopes:
+        digest.update(b"tsconfig.scopes\0" + json.dumps(scopes, sort_keys=True).encode() + b"\0")
     packages = getattr(files, "inventory", {}).get("packages")
     if packages:
         digest.update(b"package-inventory\0" + json.dumps(packages, sort_keys=True).encode() + b"\0")

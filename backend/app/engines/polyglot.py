@@ -78,6 +78,16 @@ def local_path(path, spec, modules, aliases):
         return base[:-3] + ".ts"
 
 
+def aliases_for(path, inventory):
+    scopes = inventory.get("alias_scopes", {})
+    parent = posixpath.dirname(path)
+    while parent:
+        if parent in scopes:
+            return scopes[parent]
+        parent = posixpath.dirname(parent)
+    return inventory.get("aliases", {})
+
+
 def join(files, python, node_limit, edge_limit, inventory=None):
     inventory = inventory or getattr(files, "inventory", {})
     batches = defaultdict(dict)
@@ -116,6 +126,7 @@ def join(files, python, node_limit, edge_limit, inventory=None):
     native_refs = [ref for ref in refs if ref.get("lookup") and ref["source"] in nodes]
     resolver = NativeLinks(nodes, native_refs, modules)
     seen = {(e["source"], e["target"], e["kind"]) for e in graph["edges"]}
+    request_coverage = Counter()
     for r in [*refs, *declarations]:
         src, kind, name = r["source"], r["kind"], r["target"]
         if src not in nodes:
@@ -132,10 +143,13 @@ def join(files, python, node_limit, edge_limit, inventory=None):
                 target = matches[0]
             elif matches:
                 status = "ambiguous"
+            reason = ("matched" if target else "ambiguous" if matches else
+                      "unsupported" if name in {"dynamic or external endpoint", "shadowed request"} else "unmatched")
+            request_coverage[reason] += 1
         elif r.get("ambiguous"):
             status = "ambiguous"
         elif kind == "import" or "spec" in r:
-            path = local_path(r["path"], r.get("spec", name), modules, inventory.get("aliases", {}))
+            path = local_path(r["path"], r.get("spec", name), modules, aliases_for(r["path"], inventory))
             mod = modules.get(path)
             target = mod if kind == "import" else exports.get((mod, r.get("symbol")))
         else:
@@ -174,6 +188,8 @@ def join(files, python, node_limit, edge_limit, inventory=None):
                              excluded=inventory.get("excluded", 0), unsupported=inventory.get("unsupported", {}))
     if "packages" in inventory:
         graph["packages"] = inventory["packages"]
-    if inventory.get("aliases"):
-        graph["aliases"] = inventory["aliases"]
+    for field in ("aliases", "alias_scopes"):
+        if inventory.get(field):
+            graph[field] = inventory[field]
+    graph["request_coverage"] = dict(request_coverage)
     return graph

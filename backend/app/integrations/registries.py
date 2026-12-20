@@ -39,39 +39,50 @@ def manifest_inventory(manifests):
         except (ValueError, RecursionError):
             return {}
 
-    packages = mapping("package-lock.json").get("packages")
-    packages = packages if isinstance(packages, dict) else {}
-    package = mapping("package.json")
-    root = packages.get("")
-    root = root if isinstance(root, dict) else {}
-    for field in ("dependencies", "optionalDependencies", "devDependencies", "peerDependencies"):
-        items = package.get(field)
-        if not isinstance(items, dict):
-            continue
-        for name, declared in items.items():
-            if not NPM.fullmatch(name) or ("npm", name, "package.json") in rows:
+    def npm_inventory(path):
+        packages = mapping(path.removesuffix("package.json") + "package-lock.json").get("packages")
+        packages = packages if isinstance(packages, dict) else {}
+        package = mapping(path)
+        root = packages.get("")
+        root = root if isinstance(root, dict) else {}
+        for field in ("dependencies", "optionalDependencies", "devDependencies", "peerDependencies"):
+            items = package.get(field)
+            if not isinstance(items, dict):
                 continue
-            locked_group = root.get(field)
-            locked = packages.get("node_modules/" + name) if isinstance(locked_group, dict) and (
-                locked_group.get(name) == declared
-            ) else None
-            version = locked.get("version") if isinstance(locked, dict) and not locked.get("link") else None
-            valid = isinstance(declared, str) and bool(RANGE.fullmatch(declared))
-            add("npm", name, declared if valid else None,
-                version if valid and isinstance(version, str) and VERSION.fullmatch(version) else None,
-                "package.json")
-    for raw in manifests.get("requirements.txt", "").splitlines():
-        line = raw.split("#", 1)[0].strip()
-        match = re.fullmatch(r"([a-zA-Z0-9_.-]+)(?:\[[a-zA-Z0-9_,.-]+\])?\s*([=<>!~][0-9a-zA-Z.+!*<>=~, -]*)?", line)
-        if not match or not PYPI.fullmatch(match[1]):
-            continue
-        spec = match[2]
-        if spec and not RANGE.fullmatch(spec):
-            continue
-        pin = spec[2:] if spec and spec.startswith("==") and VERSION.fullmatch(spec[2:]) else None
-        add("PyPI", normalized(match[1]), spec, None, "requirements.txt", pin)
+            for name, declared in items.items():
+                if not NPM.fullmatch(name) or ("npm", name, path) in rows:
+                    continue
+                locked_group = root.get(field)
+                locked = packages.get("node_modules/" + name) if isinstance(locked_group, dict) and (
+                    locked_group.get(name) == declared
+                ) else None
+                version = locked.get("version") if isinstance(locked, dict) and not locked.get("link") else None
+                valid = isinstance(declared, str) and bool(RANGE.fullmatch(declared))
+                add("npm", name, declared if valid else None,
+                    version if valid and isinstance(version, str) and VERSION.fullmatch(version) else None,
+                    path)
+
+    def python_inventory(path):
+        for raw in manifests[path].splitlines():
+            line, conditional, _ = raw.split("#", 1)[0].partition(";")
+            line = line.strip()
+            match = re.fullmatch(r"([a-zA-Z0-9_.-]+)(?:\[[a-zA-Z0-9_,.-]+\])?\s*([=<>!~][0-9a-zA-Z.+!*<>=~, -]*)?", line)
+            if not match or not PYPI.fullmatch(match[1]):
+                continue
+            spec = match[2]
+            if spec and not RANGE.fullmatch(spec):
+                continue
+            pin = spec[2:] if spec and spec.startswith("==") and VERSION.fullmatch(spec[2:]) else None
+            add("PyPI", normalized(match[1]), spec, None, path, None if conditional else pin)
+            if conditional and (row := rows.get(("PyPI", normalized(match[1]), path))):
+                row["conditional"] = True
+
     for path in sorted(manifests):
         basename = path.rsplit("/", 1)[-1]
+        if basename == "package.json":
+            npm_inventory(path)
+        elif basename == "requirements.txt":
+            python_inventory(path)
         if basename not in NATIVE_INPUTS:
             continue
         for ecosystem, name, version in dependencies(basename, manifests[path]):

@@ -132,10 +132,12 @@ def repository_health(db, user, request, data):
     ecosystem = string(data, "ecosystem", 10)
     if ecosystem not in {"npm", "PyPI", "Maven"}:
         fail(422, "This manifest ecosystem supports local inventory only.")
-    row = next((row for row in package_rows(snap) if row["name"] == name and row["ecosystem"] == ecosystem), None)
+    manifest = string(data, "manifest", 500, "", minimum=0)
+    row = next((row for row in package_rows(snap) if row["name"] == name and row["ecosystem"] == ecosystem
+                and (not manifest or row["manifest"] == manifest)), None)
     if row is None:
         fail(404, "Package is absent from the selected snapshot.")
-    cache_key = key_for(user, snap, stage, (ecosystem, name))
+    cache_key = key_for(user, snap, stage, (ecosystem, name, row["manifest"]))
     if (saved := cached(cache_key)) is not None:
         return saved
     if not PROVIDER_SLOT.acquire(blocking=False):
