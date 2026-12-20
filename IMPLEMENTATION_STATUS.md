@@ -393,3 +393,17 @@ HireTrack's two dynamic request references remain unsupported for API Sequence.
 
 Release preparation keeps the existing GitHub hotfix, Gemini authorization, and
 migration files. Production deployment and its schema are outside this analyzer change.
+
+## 0006 analyzer release candidate
+
+This branch carries analyzer checkpoint `1be7ce7` on top of the public GitHub
+hotfix and the existing Gemini eligibility, consent, and quota controls.
+The release audit checked import declarations, call sites, and target source
+locations against the pinned HireTrack and QR Generator archives. HireTrack's
+call view includes statically resolved JSX component references. They are
+source references and do not establish runtime execution or HTTP traffic.
+TaskFlow's import and call evidence was identical to the preceding 0006 candidate.
+
+The staging database already uses revision `0006`. Production remains on its
+separate hotfix at revision `0005` with Gemini disabled. The production upgrade
+requires its own coordinated migration and deployment approval.
