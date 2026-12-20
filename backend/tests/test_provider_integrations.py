@@ -1,5 +1,6 @@
 import json
 import io
+from collections import OrderedDict
 import socket
 import ssl
 from email.message import Message
@@ -114,6 +115,7 @@ def test_gemini_rejects_unknown_citations():
     (429, 429, "rate_limit"), (502, 502, "unavailable"),
 ])
 def test_github_errors_preserve_useful_status_without_leaking_upstream_body(monkeypatch, upstream, expected, kind):
+    monkeypatch.setattr(github, "COOLDOWNS", OrderedDict())
     headers = Message()
     if upstream == 429:
         headers["Retry-After"] = "23"
@@ -309,3 +311,95 @@ def test_neon_urls_require_one_database_and_encrypted_endpoints():
     for invalid in (direct.replace("require", "prefer"), direct.replace("project", "another"), direct + "&hostaddr=192.0.2.1"):
         with pytest.raises(ValueError, match="matching pooled and direct Neon"):
             neon_urls(pooled, invalid)
+
+
+def test_primary_cooldown_uses_server_clock_and_blocks_retries(monkeypatch):
+    monkeypatch.setattr(github, "COOLDOWNS", OrderedDict())
+    now = [100.0]
+    monkeypatch.setattr(github, "monotonic", lambda: now[0])
+    headers = Message()
+    headers["Date"] = "Thu, 01 Jan 1970 00:16:40 GMT"
+    headers["X-RateLimit-Remaining"] = "0"
+    headers["X-RateLimit-Reset"] = "1090"
+    calls = []
+
+    def upstream(request, timeout):
+        calls.append(request)
+        raise HTTPError(request.full_url, 403, "Throttle", headers, None)
+
+    monkeypatch.setattr(github.OPENER, "open", upstream)
+    for offset, expected in [(0, 90), (20, 70), (89, 1)]:
+        now[0] = 100 + offset
+        with pytest.raises(github.GitHubError) as failure:
+            github.api_json("repos/example/public")
+        assert failure.value.retry_after == expected
+    assert len(calls) == 1
+    now[0] = 190
+    with pytest.raises(github.GitHubError):
+        github.api_json("repos/example/public")
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize(("retry", "body", "seconds"), [
+    ("Thu, 01 Jan 1970 00:17:25 GMT", b"Secondary", 45),
+    (None, b'{"message":"You have exceeded a secondary rate limit."}', 60),
+])
+def test_secondary_403_is_distinguished_from_permission_denial(monkeypatch, retry, body, seconds):
+    monkeypatch.setattr(github, "COOLDOWNS", OrderedDict())
+    headers = Message()
+    headers["Date"] = "Thu, 01 Jan 1970 00:16:40 GMT"
+    headers["X-RateLimit-Remaining"] = "12"
+    headers["X-RateLimit-Reset"] = "4550"
+    if retry:
+        headers["Retry-After"] = retry
+
+    def upstream(request, timeout):
+        raise HTTPError(request.full_url, 403, "Throttle", headers, io.BytesIO(body))
+
+    monkeypatch.setattr(github.OPENER, "open", upstream)
+    with pytest.raises(github.GitHubError, match="temporarily throttled") as failure:
+        github.api_json("repos/example/public")
+    assert failure.value.retry_after == seconds
+
+
+def test_public_import_rechecks_visibility_and_uses_bounded_metadata_cache(monkeypatch):
+    token = "synthetic_operator_token"
+    monkeypatch.setattr(config, "GITHUB_TOKEN", token)
+    monkeypatch.setattr(config, "GITHUB_PUBLIC_READS_ENABLED", True)
+    monkeypatch.setattr(github, "TOKEN_CHECK", OrderedDict())
+    monkeypatch.setattr(github, "PUBLIC_REFS", OrderedDict())
+    calls = []
+    private = False
+
+    def upstream(path, token_used):
+        calls.append((path, token_used))
+        if path.startswith("user/repos?"):
+            return []
+        if path.endswith("/example/public"):
+            return {"full_name": "example/public", "default_branch": "main", "private": private}
+        if "commits?" in path:
+            return [{"sha": "a" * 40, "commit": {"message": "Initial", "committer": {"date": "2026-01-01"}}}]
+        assert "branches?" in path
+        return [{"name": "main"}]
+
+    monkeypatch.setattr(github, "api_json", upstream)
+    url = "https://github.com/example/public"
+    first = github.repository(url)
+    assert len(calls) == 4 and all(used == token for _, used in calls)
+    first["commits"].clear()
+    repeated = github.repository(url)
+    assert len(calls) == 5 and len(repeated["commits"]) == 1
+    private = True
+    with pytest.raises(github.GitHubError, match="repository-scoped"):
+        github.repository(url)
+    assert len(calls) == 6
+
+
+def test_operator_token_with_private_access_fails_closed(monkeypatch):
+    monkeypatch.setattr(config, "GITHUB_TOKEN", "synthetic_operator_token")
+    monkeypatch.setattr(config, "GITHUB_PUBLIC_READS_ENABLED", True)
+    monkeypatch.setattr(github, "TOKEN_CHECK", OrderedDict())
+    monkeypatch.setattr(github, "api_json", lambda path, token: [{"private": True}])
+    with pytest.raises(github.GitHubError, match="public-only") as failure:
+        github.repository("https://github.com/example/public")
+    assert failure.value.status == 503

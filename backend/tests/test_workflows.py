@@ -142,7 +142,7 @@ def test_public_import_can_opt_in_to_automatic_interpretation(client, monkeypatc
         "url": url, "name": "workflow", "branch": "main", "revision": "c" * 40,
         "commits": [], "branches": [], "private": False,
     })
-    monkeypatch.setattr(github, "archive", lambda *args, **kwargs: archive({"fixture/api.py": API}))
+    monkeypatch.setattr(github, "public_archive", lambda *args, **kwargs: archive({"fixture/api.py": API}))
     monkeypatch.setattr(github, "metadata", lambda *args: {"private": False})
     for key, value in {"AI": True, "GEMINI_SEMANTIC_VERIFIED": True, "GEMINI_API_KEY": "fixture"}.items():
         monkeypatch.setattr(main.config, key, value)

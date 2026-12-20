@@ -341,3 +341,15 @@ See [README.md](README.md) for exact Windows launch and test commands and [deplo
 - `backend/app` — HTTP service, authorization, immutable snapshots, persisted jobs, analysis engines, integration adapters and report generation.
 - `backend/tests`, `frontend/tests`, `frontend/e2e` — automated checks and browser specifications.
 - `docs`, `examples`, `render.yaml`, `.github/workflows` and `frontend/functions` — documentation, demo fixture links, deployment and CI.
+
+## GitHub public import hotfix
+
+URL-only imports can use an explicitly enabled server-only credential with public read access.
+The provider permission probe fails closed if the credential can enumerate a private repository.
+Visibility is checked before using the short-lived public branch and commit cache. Public archives
+use a pinned, credential-free codeload URL. Private repositories still require the caller's
+repository-scoped read token. The patch uses the existing schema.
+
+Read the rate-limit deadline from GitHub's response. Upstream throttling pauses calls for the
+affected credential or anonymous host, and retries remain manual. Deploy with
+GITHUB_PUBLIC_READS_ENABLED=true only when Render stores an approved public-read GITHUB_TOKEN.
