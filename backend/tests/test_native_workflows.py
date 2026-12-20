@@ -20,7 +20,7 @@ def test_native_github_import_through_application(client, monkeypatch, files, la
                 "branches": ["main"], "commits": []}
 
     monkeypatch.setattr(github, "repository", public_repository)
-    monkeypatch.setattr(github, "archive", lambda *_: archive({f"archive-root/{name}": text for name, text in files.items()}))
+    monkeypatch.setattr(github, "public_archive", lambda *_: archive({f"archive-root/{name}": text for name, text in files.items()}))
     client.login("register", {"email": "native@example.test", "name": "Native import", "password": PASSWORD})
     status, repo = client.request("POST", route("repositories/github"), {"url": URL})
     assert status == 200

@@ -139,7 +139,7 @@ def invoke(fn, request, data, authenticated):
     except RecursionError:
         fail(422, "The supplied data exceeds the supported nesting depth.")
     except GitHubError as error:
-        LOGGER.info("GitHub request failed (%s)", error.status)
+        LOGGER.info("GitHub request failed (HTTP %s, upstream %s, kind %s)", error.status, error.upstream_status, error.kind)
         headers = {"Retry-After": str(error.retry_after)} if error.retry_after else None
         raise HTTPException(error.status, str(error), headers=headers) from None
     except IntegrityError:

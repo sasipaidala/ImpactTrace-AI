@@ -120,3 +120,4 @@ GEMINI_ALLOWED_COUNTRIES = frozenset(os.getenv("GEMINI_ALLOWED_COUNTRIES", "").u
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
 GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite").strip()
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
+GITHUB_PUBLIC_READS_ENABLED = os.getenv("GITHUB_PUBLIC_READS_ENABLED", "false").lower() == "true"

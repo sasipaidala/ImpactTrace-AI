@@ -70,7 +70,11 @@ def connect(db, user, request, data):
         repo.private = 1
     cached = db.scalar(select(Snapshot).where(Snapshot.repo_id == repo.id, Snapshot.branch == details["branch"],
                                                Snapshot.revision == details["revision"]))
-    files = {} if cached else read_archive(github.archive(github.slug(url), details["revision"], token), config.MAX_FILES, strip_root=True)
+    files = {}
+    if not cached:
+        project, revision = github.slug(url), details["revision"]
+        archive = github.archive(project, revision, token) if token else github.public_archive(project, revision)
+        files = read_archive(archive, config.MAX_FILES, strip_root=True)
     history = details["commits"]
     for commit in history:
         commit["message"] = redact(commit["message"])
@@ -87,7 +91,7 @@ def branches(db, user, request, data):
         return []
     if repo.private:
         fail(403, "Use the scan form with your repository-scoped token to list private branches.")
-    project, token = github.slug(repo.url), github.credentials("")
+    project, token = github.slug(repo.url), github.public_token()
     github.metadata(project, token)
     rows = github.endpoint(project, "branches?per_page=100", token)
     return [row["name"] for row in rows]

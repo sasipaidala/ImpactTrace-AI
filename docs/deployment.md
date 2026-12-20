@@ -112,6 +112,13 @@ On an approved empty target, an operator can add a developer through `python -m 
 
 ## Repository intelligence activation
 
+Public GitHub imports can use Render's server-only GITHUB_TOKEN when GITHUB_PUBLIC_READS_ENABLED=true.
+Use a credential limited to public repository reads. The service checks that it cannot list private repositories,
+checks visibility before serving cached ref metadata, and fetches public archives without a token.
+Private imports still require a request-scoped repository token. Keep both settings out of Pages and Vite.
+The import hotfix works on revision 0005 and does not alter the 0006 schema or Gemini policy.
+
+
 Phase 13.3 requires schema `0006`. Keep both `ENABLE_AI=false` and `GEMINI_SEMANTIC_VERIFIED=false` in production. Separate approval is required for the migration and service rollout. [Proposed Render command, protected ingress and activation gates](gemini-runtime.md)
 
 ### Final candidate environment handoff
@@ -121,7 +128,7 @@ Windows live generation on 14 December 2026 used `gemini-3.1-flash-lite`. Follow
 | Location | Required release configuration |
 | --- | --- |
 | Neon | Approved Free project, branch and database. Save pooled TLS URL as `DATABASE_URL` for Render. Supply the direct TLS URL as `DIRECT_DATABASE_URL` only in the operator migration environment. Verify revision `0006` before enabling traffic for the Phase 13.3 candidate. |
-| Render | Use the verified candidate, backend root, exact Python and Node versions in the Blueprint, `APP_ENV=production`, `REGISTRATION_MODE=disabled`, `ENABLE_DEMO_MODE=true`, `MAX_DEMO_ACCOUNTS=24`, `ENABLE_AI=false`, `GEMINI_SEMANTIC_VERIFIED=false`, production `DATABASE_URL`, exact Pages URL in `ALLOWED_ORIGINS`, `JWT_SECRET_KEY` and a separate shared `PAGES_PROXY_SECRET`. Leave operator tokens and Gemini key unset. |
+| Render | Use the verified candidate, backend root, exact Python and Node versions in the Blueprint, `APP_ENV=production`, `REGISTRATION_MODE=disabled`, `ENABLE_DEMO_MODE=true`, `MAX_DEMO_ACCOUNTS=24`, `ENABLE_AI=false`, `GEMINI_SEMANTIC_VERIFIED=false`, production `DATABASE_URL`, exact Pages URL in `ALLOWED_ORIGINS`, `JWT_SECRET_KEY` and a separate shared `PAGES_PROXY_SECRET`. Leave the Gemini key unset. Retain the verified public-read GitHub credential and its explicit opt-in if hosted public imports use them. |
 | Cloudflare Pages | Build from `frontend` with `npm ci && npm run build` and publish `dist`. Set `VITE_REGISTRATION_MODE=disabled` and leave `VITE_API_BASE_URL` unset for the same-origin proxy. Set `API_UPSTREAM` to the exact HTTPS Render origin, `API_PUBLIC_ORIGIN` to the exact HTTPS Pages origin, and the matching secret `PAGES_PROXY_SECRET` in production Functions only. Verify Fail closed and separate preview settings. |
 
 Keep auto-deploy off. The publication and hosting steps require separately authorized execution after local acceptance.
