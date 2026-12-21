@@ -407,3 +407,10 @@ TaskFlow's import and call evidence was identical to the preceding 0006 candidat
 The staging database already uses revision `0006`. Production remains on its
 separate hotfix at revision `0005` with Gemini disabled. The production upgrade
 requires its own coordinated migration and deployment approval.
+
+## Production 0006 closure
+
+Production runs the verified analyzer candidate on Render and Cloudflare Pages.
+The approved Neon upgrade preserved existing application data. Hosted acceptance
+verified fresh analyses and snapshot reuse for HireTrack, QR Generator, and
+TaskFlow. See the [production closure and recovery record](docs/production-0006-closure.md).

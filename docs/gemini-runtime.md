@@ -1,6 +1,6 @@
 # Phase 13.3 Gemini runtime and rollout
 
-Phase 13.3 starts from `b2e1ca61c7e9d1a36fd4cbf16791e64d593d02b3`. GitHub Actions run `50055592491` passed the base, AI Linux and browser/publication jobs for that commit. The production release remains `35dc7623914785554e7ad95710da0f847a23865e`, on schema `0005` with Gemini disabled. The Phase 13.3 candidate requires schema `0006` even in local evidence mode.
+Phase 13.3 starts from `b2e1ca61c7e9d1a36fd4cbf16791e64d593d02b3`. GitHub Actions run `50055592491` passed the base, AI Linux and browser/publication jobs for that commit. Production now runs the verified `30c8b9ecd5fcd7155e0fc0a7a8ea95404f3bd3a6` release with schema `0006`. See the [production migration and acceptance record](production-0006-closure.md). Phase 13.3 requires schema `0006` even in Local Evidence Mode.
 
 ## Build and verify
 
