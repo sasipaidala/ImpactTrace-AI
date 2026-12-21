@@ -46,7 +46,7 @@ def review_request(db, user, snap, repo, request, data):
     if language not in LANGUAGES or len(excerpt.encode()) > 3000 or redact(excerpt) != excerpt or SENSITIVE_SOURCE.search(excerpt):
         return {"status": "local_only", "notice": "This component exceeds the review bounds or contains sensitive patterns."}
     try:
-        github.metadata(github.slug(repo.url), None)
+        github.metadata(github.slug(repo.url), github.public_token())
     except github.GitHubError:
         return {"status": "local_only", "notice": "Current public visibility could not be verified."}
     try:

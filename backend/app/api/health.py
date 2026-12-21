@@ -145,7 +145,7 @@ def repository_health(db, user, request, data):
     try:
         claim(user)
         # A repo imported as public may since have been made private.
-        github.metadata(github.slug(repo.url), None)
+        github.metadata(github.slug(repo.url), github.public_token())
         result = {**row, **registries.verify(row)}
         remember(cache_key, result, 900 if result["registry"].get("verified_at") else 60)
         return result

@@ -116,7 +116,7 @@ def interpret(db, access, snap, repo, static, configuration):
         cached = db.get(WorkflowInterpretation, snap.id)
         if cached and cached.configuration == configuration:
             return {**cached.result, "cached": True}
-        github.metadata(github.slug(repo.url), None)
+        github.metadata(github.slug(repo.url), github.public_token())
         candidates = static["workflows"][:6]
         references = {f"W{index}": row["id"] for index, row in enumerate(candidates, 1)}
         component_ids = {step["component"] for item in candidates for step in item["steps"][:workflow_evidence.LIMIT]}

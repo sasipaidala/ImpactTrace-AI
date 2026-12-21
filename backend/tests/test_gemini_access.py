@@ -1,6 +1,7 @@
 """End-to-end Gemini policy tests use authorized fixture accounts and offline SDK doubles."""
 import json
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -10,10 +11,11 @@ import pytest
 from app import main, services
 from app.database import GeminiConsent, GeminiQuota, Repository
 from app.engines import repomind
-from app.integrations import gemini, github
+from app.integrations import gemini, github, registries
 from app.security import gemini_access as policy
 from test_api import Client, PASSWORD, approve_ai, client, route  # noqa: F401
 from test_health import OBSERVATION
+from test_polyglot import bundle
 from test_provider_integrations import SDKError
 
 
@@ -192,3 +194,51 @@ def test_shared_global_budget_rejects_even_a_fresh_account(client, monkeypatch, 
     with pytest.raises(gemini.GeminiError) as error, permit.attempt():
         pytest.fail("The shared quota must apply before generation.")
     assert error.value.code == "rate_limit"
+
+
+
+def test_external_evidence_rechecks_visibility_with_public_operator_credential(client, monkeypatch):
+    account = developer(client, "public-visibility")
+    approve_ai(client, monkeypatch, account)
+    original = 'from fastapi import FastAPI\napp = FastAPI()\n@app.get("/items")\ndef items():\n    return 42\n'
+    sources = bundle({"api.py": original, "requirements.txt": "fastapi==0.115.14\n"})
+    with main.DB.begin() as db:
+        repo = Repository(user_id=account, name="Public fixture", origin="github", private=0,
+                          url="https://github.com/example/fixture")
+        db.add(repo)
+        db.flush()
+        graph = repomind.analyze(sources)
+        graph["metrics"] = repomind.graph_metrics(graph)
+        graph["workflows"] = services.discover_workflows(graph, sources)
+        identifier = services.store_snapshot(db, repo.id, sources, "main", "a" * 40, graph).id
+    token = "public_fixture_token_for_egress"
+    monkeypatch.setattr(main.config, "GITHUB_PUBLIC_READS_ENABLED", True)
+    monkeypatch.setattr(main.config, "GITHUB_TOKEN", token)
+    monkeypatch.setattr(github, "TOKEN_CHECK", {})
+    monkeypatch.setattr(main.config, "GEMINI_APPROVED_FILE_HASHES", {sha256(original.encode()).hexdigest()})
+    external = sdk(monkeypatch)
+    registry = Mock(side_effect=AssertionError("A private repository must not reach the package registry."))
+    monkeypatch.setattr(registries, "verify", registry)
+    visibility_reads = []
+
+    def github_response(path, credential):
+        assert credential == token
+        if path.startswith("user/repos?visibility=private"):
+            return []
+        assert path == "repos/example/fixture"
+        visibility_reads.append(path)
+        return {"private": True}
+
+    monkeypatch.setattr(github, "api_json", github_response)
+    health = route(f"repository-health/{identifier}")
+    status, response = client.request("POST", health, {
+        "stage": "review", "external": True, "topic": "code explanation", "component": "api.items",
+    })
+    assert status == 200 and response["status"] == "local_only"
+    assert client.request("POST", health, {
+        "stage": "package", "external": True, "name": "fastapi", "ecosystem": "PyPI",
+    })[0] == 403
+    assert client.request("POST", route(f"workflows/{identifier}"), {"external": True})[0] == 403
+    assert len(visibility_reads) == 3
+    external.assert_not_called()
+    registry.assert_not_called()
