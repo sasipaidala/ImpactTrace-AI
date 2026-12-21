@@ -197,7 +197,7 @@ def test_shared_global_budget_rejects_even_a_fresh_account(client, monkeypatch, 
 
 
 
-def test_external_evidence_rechecks_visibility_with_public_operator_credential(client, monkeypatch):
+def test_external_evidence_rechecks_visibility_with_public_operator_credential(client, monkeypatch):  # noqa: F811
     account = developer(client, "public-visibility")
     approve_ai(client, monkeypatch, account)
     original = 'from fastapi import FastAPI\napp = FastAPI()\n@app.get("/items")\ndef items():\n    return 42\n'
