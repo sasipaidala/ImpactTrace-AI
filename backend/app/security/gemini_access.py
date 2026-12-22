@@ -17,7 +17,7 @@ MODEL = "gemini-3.1-flash-lite"
 SUPPORTED = frozenset({"AU", "CA", "IN", "JP", "NZ", "SG", "US"})
 NOTICES = {
     "local": "Local evidence mode. Gemini is disabled.",
-    "restricted": "Gemini is limited to operator-approved, verified developer accounts.",
+    "restricted": "Gemini requires an active, email-verified developer account eligible for this rollout.",
     "region": "Gemini Free is unavailable in this region or the region could not be verified.",
     "consent": "Confirm eligibility and accept the current Gemini privacy notice before generating.",
     "ready": "Gemini is available for eligible evidence with your permission for each request.",
@@ -34,7 +34,9 @@ def status(db, user, request, *, require_consent=True):
     if not config.AI or not config.GEMINI_SEMANTIC_VERIFIED or not config.GEMINI_API_KEY:
         return "local"
     if (not user or user.demo or user.role != "developer" or user.account_status != "active"
-            or not user.email_verified_at or user.id not in config.GEMINI_APPROVED_ACCOUNT_IDS):
+            or not user.email_verified_at):
+        return "restricted"
+    if not config.GEMINI_ELIGIBLE_DEVELOPERS and user.id not in config.GEMINI_APPROVED_ACCOUNT_IDS:
         return "restricted"
     country = getattr(request.state, "impacttrace_country", None)
     if country not in SUPPORTED or country not in config.GEMINI_ALLOWED_COUNTRIES:

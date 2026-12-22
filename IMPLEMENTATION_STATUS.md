@@ -414,3 +414,7 @@ Production runs the verified analyzer candidate on Render and Cloudflare Pages.
 The approved Neon upgrade preserved existing application data. Hosted acceptance
 verified fresh analyses and snapshot reuse for HireTrack, QR Generator, and
 TaskFlow. See the [production closure and recovery record](docs/production-0006-closure.md).
+
+## Eligible developer Gemini rollout
+
+The production candidate carries the staged authenticated public-evidence checks. The optional eligible-developer rollout removes per-account approval while preserving verified accounts, trusted geography, consent, and quota enforcement.

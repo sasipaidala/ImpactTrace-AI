@@ -30,6 +30,7 @@ Keep the existing base installation with `requirements-linux.lock` for the curre
 | `ENABLE_AI`, `GEMINI_SEMANTIC_VERIFIED` | Keep both `false` for review and runtime-only rollout. A future approved pilot requires both `true`. |
 | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Set both to `gemini-3.1-flash-lite`. The provider boundary accepts only this model, with no paid fallback or grounding. |
 | `GEMINI_API_KEY` | Leave unset until an approved pilot. Use a Gemini Developer API restricted server secret from the Free project. Keep the key out of Pages and logs. |
+| `GEMINI_ELIGIBLE_DEVELOPERS` | Default false. Enable for the approved rollout to all active, email-verified developer accounts. The country gate, age and professional attestations, consent, and quotas still apply. |
 | `GEMINI_APPROVED_ACCOUNT_IDS` | Default empty. A pilot lists only operator-approved immutable developer account IDs, separated by spaces. The account must also be active and email-verified. |
 | `GEMINI_ALLOWED_COUNTRIES` | Default empty. A pilot lists only explicitly approved two-letter countries separated by spaces, within the built-in subset AU, CA, IN, JP, NZ, SG, US. |
 | `GEMINI_APPROVED_FILE_HASHES` | Default empty. Leave unset for typed evidence only. A future approval authorizes the exact reviewed full public file digest, with a separate per-request source disclosure confirmation. |

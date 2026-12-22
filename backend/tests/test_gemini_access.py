@@ -242,3 +242,25 @@ def test_external_evidence_rechecks_visibility_with_public_operator_credential(c
     assert len(visibility_reads) == 3
     external.assert_not_called()
     registry.assert_not_called()
+
+
+def test_verified_developer_rollout_preserves_eligibility(client, monkeypatch):  # noqa: F811
+    from app.database import User
+
+    access = route("ai-access")
+    account = developer(client, "rollout")
+    approve_ai(client, monkeypatch, account, consent=False)
+    monkeypatch.setattr(main.config, "GEMINI_APPROVED_ACCOUNT_IDS", set())
+    assert client.request("GET", access)[1]["status"] == "restricted"
+    monkeypatch.setattr(main.config, "GEMINI_ELIGIBLE_DEVELOPERS", True)
+    assert client.request("GET", access)[1]["status"] == "consent"
+    assert client.request("POST", access, CONSENT)[1]["status"] == "ready"
+    country = client.country
+    client.country = "DE"
+    assert client.request("GET", access)[1]["status"] == "region"
+    client.country = country
+    with main.DB.begin() as db:
+        db.get(User, account).email_verified_at = None
+    assert client.request("GET", access)[0] == 401
+    client.login("demo")
+    assert client.request("GET", access)[1]["status"] == "restricted"

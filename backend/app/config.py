@@ -112,6 +112,7 @@ GEMINI_APPROVED_FILE_HASHES = frozenset(
 )
 GEMINI_SEMANTIC_VERIFIED = os.getenv("GEMINI_SEMANTIC_VERIFIED", "false").lower() == "true"
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_ELIGIBLE_DEVELOPERS = os.getenv("GEMINI_ELIGIBLE_DEVELOPERS", "false").lower() == "true"
 GEMINI_APPROVED_ACCOUNT_IDS = frozenset(
     value for value in os.getenv("GEMINI_APPROVED_ACCOUNT_IDS", "").lower().split()
     if re.fullmatch(r"[0-9a-f]{32}", value)
