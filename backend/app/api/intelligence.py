@@ -211,8 +211,9 @@ def reports(db, user, request, data):
                 f"Advisory status: {advisory['status']}. Retrieved: {advisory.get('verified_at', 'unavailable')}",
                 *[f"{item['id']} {item['source']}" for item in advisory.get("observations", [])],
             ]))
-    if data.get("include_ai") is True:
-        can_read_ai = policy.public_repository(repo) and policy.status(db, user, request) == "ready"
+    if kind == "combined" or data.get("include_ai") is True:
+        can_read_ai = (data.get("include_ai") is True and policy.public_repository(repo)
+                       and policy.status(db, user, request) == "ready")
         analyses = (scoped_results(user, snap, "contextual") + scoped_results(user, snap, "semantic"))[:6] if can_read_ai else []
         sections.append(("Gemini observations and hypotheses", [
             line for result in analyses for line in [
