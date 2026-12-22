@@ -42,6 +42,7 @@ jobs:
           runtime="$RUNNER_TEMP/runtime/bin/python"
           "$runtime" -m pip install --require-hashes --only-binary=:all: -r requirements-linux.lock
           "$runtime" -m pip check
+          "$runtime" -c "from importlib.util import find_spec; assert find_spec('PIL') is None and find_spec('reportlab') is None"
           "$runtime" -m scripts.check_native_runtime
           "$runtime" -m pip freeze | tee "$RUNNER_TEMP/runtime-freeze.txt"
           "$runtime" -c "from psycopg import pq; assert pq.__impl__ == 'binary'; from app.main import app; assert app.title == 'ImpactTrace AI'"
@@ -112,6 +113,7 @@ jobs:
           "$runtime" -m alembic check
           "$runtime" - <<'PY'
           from importlib.metadata import version
+          from importlib.util import find_spec
 
           from psycopg import pq
           from app import config
@@ -123,6 +125,7 @@ jobs:
           assert app.title == "ImpactTrace AI"
           assert not config.AI and not config.GEMINI_SEMANTIC_VERIFIED
           assert version("google-genai") == "1.75.0"
+          assert find_spec("PIL") is None and find_spec("reportlab") is None
           parsed = scripts({"fixture.ts": "export function answer(): number { return 42; }"})
           assert not parsed["issues"]
           assert any(node["label"] == "answer" and node["kind"] == "function" for node in parsed["nodes"])
