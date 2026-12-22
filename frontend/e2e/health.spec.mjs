@@ -58,6 +58,7 @@ test("Contextual architecture explanation sends an explicit request and displays
   await run.click()
   await expect(page.getByText("Static fixture observation", {exact: true})).toBeVisible()
   await expect(page.getByText(/Serving model gemini-3\.1-flash-lite/)).toBeVisible()
-  await expect(page.getByRole("link", {name: /store\/api\.py:4/})).toHaveAttribute("href", /snapshot=/)
+  const observation = page.locator(".inline-finding").filter({hasText: "Static fixture observation"})
+  await expect(observation.getByRole("link", {name: /store\/api\.py:4/})).toHaveAttribute("href", /snapshot=/)
   expect(requests).toEqual([{stage: "semantic", context: {area: "architecture"}, external: true, regenerate: false}])
 })
