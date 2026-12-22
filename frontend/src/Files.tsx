@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react"
 import { ArrowRight, Braces, Copy, FileCode2, Search } from "lucide-react"
+import { ContextExplanation } from "./ContextExplanation"
 import { useAction, useRemote } from "./hooks"
 import type { Graph, Source } from "./types"
 import { Button, ErrorBox, Heading, Loading, NavLink, Panel } from "./ui"
@@ -12,6 +13,7 @@ export function Files({ graph, query, notify, demo }: { graph: Graph; query: URL
   const files = useRemote<string[]>("/sources/" + graph.snapshot.id)
   const [search, setSearch] = useState("")
   const [path, setPath] = useState(query.get("path") ?? "")
+  const [selectedLines, setSelectedLines] = useState<{ path: string; line: number; end: number } | null>(null)
   const [line, setLine] = useState(() => {
     const requested = Number(query.get("line"))
     return Number.isFinite(requested) && requested >= 1 ? requested : 1
@@ -25,6 +27,7 @@ export function Files({ graph, query, notify, demo }: { graph: Graph; query: URL
   }, [hasSource])
   const related = graph.nodes.filter(node => node.path === focused && node.kind !== "module")
   const reviewComponent = related.find(node => node.line === line && node.definition !== false)
+  const selection = selectedLines?.path === focused ? selectedLines : null
   const copy = useAction()
   return <div className="page-stack"><Heading title="Code explorer">Read source at revision <code>{graph.snapshot.revision.slice(0, 8)}</code>.</Heading>
     <div className="code-layout"><Panel title="Source files">
@@ -48,13 +51,17 @@ export function Files({ graph, query, notify, demo }: { graph: Graph; query: URL
           <option value="">{related.length ? "Select symbol" : "No indexed symbols"}</option>{related.map(node => <option key={node.id} value={node.id}>{node.label}</option>)}</select></label>
           <NavLink className="button small" to={"/app/simulator?path=" + encodeURIComponent(focused)}>Simulate edit <ArrowRight size={15}/></NavLink></div>
         <Suspense fallback={<Loading label="Loading source editor"/>}>
-          <SourceEditor path={source.data.path} key={source.data.path} source={source.data.source} line={line}/>
+          <SourceEditor path={source.data.path} key={source.data.path} source={source.data.source} line={line} onLines={setSelectedLines}/>
         </Suspense>
         {related.length > 0 && <div className="panel-body"><h3>Symbols in this file</h3><div className="row wrap">
           {related.slice(0, 30).map(node => <NavLink className="button small" key={node.id} to={"/app/architecture?node=" + encodeURIComponent(node.id) + "&snapshot=" + encodeURIComponent(graph.snapshot.id)}>{node.label}</NavLink>)}
         </div></div>}
       </>}
     </Panel></div>
+    {source.data && <ContextExplanation snapshot={graph.snapshot.id}
+      title={selection ? "Explain selected code" : reviewComponent ? "Explain selected symbol" : "Explain source line"}
+      context={selection ? { area: "code", ...selection } : reviewComponent ? { area: "code", component: reviewComponent.id }
+        : { area: "code", path: focused, line, end: line }}/>}
     {!demo && source.data && reviewComponent && <Suspense fallback={<Loading label="Loading component review"/>}>
       <ComponentReview key={reviewComponent.id} component={reviewComponent} source={source.data} snapshot={graph.snapshot.id}/>
     </Suspense>}

@@ -1,10 +1,12 @@
 import { useState } from "react"
+import { ContextExplanation } from "./ContextExplanation"
+import { SemanticPanel, type Semantic } from "./SemanticPanel"
 import { api, payload } from "./api"
 import { useAction, useRemote } from "./hooks"
 import { GeminiAccessHint, type AiAccess } from "./GeminiAccess"
 import { LiquidTabs } from "./LiquidTabs"
 import type { Repo, Snapshot } from "./types"
-import { Button, CodeLink, ErrorBox, Heading, Hint, Loading, Panel, utc } from "./ui"
+import { Button, ErrorBox, Heading, Hint, Loading, Panel, utc } from "./ui"
 
 type Package = {
   manifest: string; conditional?: boolean
@@ -27,13 +29,6 @@ type Remote = {
   check_runs?: { name: string; status: string; conclusion: string | null }[]
   changes?: { files: string[] }
 }
-export type Semantic = {
-  status: string; notice?: string; cached?: boolean; observations?: {
-    status: string; category: string; priority: string; finding: string; recommendation: string;
-    validation: string; evidence_ids: string[] }[]
-  topic?: string; requested_model?: string; serving_model?: string; verified_at?: string
-  evidence?: Record<string, { label: string; path?: string; line?: number; verified_at?: string; source?: string }>
-}
 type Health = {
   static: { components: number; relationships: number; cycles: number; parser_issues: number;
     coverage?: { eligible: number; analyzed: number; languages: Record<string, number> };
@@ -45,26 +40,6 @@ type Health = {
 const packageId = (row: Package) => JSON.stringify([row.ecosystem, row.name, row.manifest])
 const topics = ["architecture", "code quality", "performance", "testing", "documentation", "maintainability",
   "security review", "dependency updates", "change impact", "incident hypotheses"]
-
-export function SemanticPanel({ result }: { result: Semantic }) {
-  if (result.status !== "complete") return <p role="status">{result.notice || "Semantic generation is incomplete."}</p>
-  return <Panel title="Gemini observations" caption={result.topic}>
-    <div className="panel-body page-stack">
-      <small>{result.cached && "Cached interpretation · "}Requested {result.requested_model}. Serving model {result.serving_model ?? "unreported"}.
-        Retrieved {result.verified_at && utc(result.verified_at)}.</small>
-      {result.observations?.map((item, index) => <div className="inline-finding" key={index}>
-        <strong>{item.category} · {item.priority} · {item.status}</strong>
-        <p>{item.finding}</p><p>{item.recommendation}</p><p>Verification step · {item.validation}</p>
-        {item.evidence_ids.map(id => {
-          const ref = result.evidence?.[id]
-          return ref && <div key={id}>{ref.path ? <CodeLink path={ref.path} line={ref.line}/> : ref.label}
-            {ref.source && <a href={ref.source} target="_blank" rel="noreferrer"> Provider evidence</a>}
-            {ref.verified_at && <small> · {utc(ref.verified_at)}</small>}</div>
-        })}
-      </div>)}
-    </div>
-  </Panel>
-}
 
 export function RepositoryHealth({ snapshot, repo, refreshRepositories }: {
   snapshot: Snapshot; repo: Repo; refreshRepositories: () => void
@@ -90,6 +65,7 @@ export function RepositoryHealth({ snapshot, repo, refreshRepositories }: {
   }
   return <div className="page-stack">
     <Heading title="Repository Health">{repo.name} · {snapshot.branch} · {snapshot.revision}</Heading>
+    <ContextExplanation snapshot={snapshot.id} context={{ area: "health" }} title="Explain health"/>
     {health.error && <ErrorBox message={health.error}/>}
     {health.loading && <Loading/>}
     {action.error && <ErrorBox message={action.error}/>}
@@ -189,8 +165,8 @@ export function RepositoryHealth({ snapshot, repo, refreshRepositories }: {
             <Button disabled={action.busy} onClick={() => void request({stage: "semantic", topic, component})}>{action.busy ? "Analyzing…" : "Analyze with Gemini"}</Button>
           </> : <GeminiAccessHint access={info.ai_access}/>}
         </div></Panel>
-        {semantic && semantic.status !== "complete" && <SemanticPanel result={semantic}/>}
-        {info.semantic.map((result, index) => <SemanticPanel key={index} result={result}/>)}
+        {semantic && semantic.status !== "complete" && <SemanticPanel result={semantic} snapshot={snapshot.id}/>}
+        {info.semantic.map((result, index) => <SemanticPanel key={index} result={result} snapshot={snapshot.id}/>)}
       </>}
     </>}
   </div>

@@ -1,4 +1,5 @@
 import { Playback } from "./Playback"
+import { ContextExplanation } from "./ContextExplanation"
 import { Orbit } from "./Orbit"
 import { LogRow } from "./LogRow"
 import { useState } from "react"
@@ -38,6 +39,10 @@ function Investigation({ item, graph, refresh, notify }: { item: Incident; graph
       </div>
       {status.error && <ErrorBox message={status.error}/>}
     </Panel>
+    <ContextExplanation snapshot={graph.snapshot.id} title="Analyze incident" context={{ area: "incident", id: item.id }}/>
+    <NavLink className="text-link" to={"/app/assistant?" + new URLSearchParams({
+      snapshot: graph.snapshot.id, area: "incident", analysis: item.id, q: "How should I investigate this incident?",
+    })}>Ask assistant about this incident</NavLink>
     <IncidentEvidenceCharts item={item}/>
     <Panel title="Candidate causes" caption="Ranked by traceback and route evidence">
         {item.candidates.length ? <div className="record-list">{item.candidates.map(node => <div className="record" key={node.id}>

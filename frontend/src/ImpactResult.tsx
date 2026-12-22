@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { ContextExplanation } from "./ContextExplanation"
 import { Playback } from "./Playback"
 import { ArrowRight, Save } from "lucide-react"
 import { ImpactAnalytics } from "./AnalyticsPanels"
@@ -20,6 +21,8 @@ export function ImpactResult({ impact, graph }: { impact: Impact; graph?: Graph 
   const reached = new Set([...result.roots,...result.affected.filter(n=>n.distance<=wave)].map(n=>n.id))
   const rows = result.affected.slice(0, 80)
   const impactReport = impact.kind === "pull-request" ? "pull-request" : "impact"
+  const area = impact.kind === "simulation" ? "simulation" : ["pull-request", "commit", "compare"].includes(impact.kind) ? "pull-request" : "impact"
+  const action = { impact: "Explain impact", simulation: "Explain simulated change", "pull-request": "Review changes" }[area]
   return <div className="page-stack">
     <Panel title={impact.title} caption={utc(impact.created)} action={
       <NavLink className="button" to={"/app/reports?kind=" + impactReport + "&analysis=" + impact.id + "&snapshot=" + impact.snapshot_id}><Save size={16}/> Save PDF report</NavLink>}>
@@ -31,6 +34,10 @@ export function ImpactResult({ impact, graph }: { impact: Impact; graph?: Graph 
           <p className="muted">Heuristic indicator of review effort and blast radius.</p></div>
       </div>
     </Panel>
+    <ContextExplanation snapshot={impact.snapshot_id} title={action} context={{ area, id: impact.id }}/>
+    <NavLink className="text-link" to={"/app/assistant?" + new URLSearchParams({
+      snapshot: impact.snapshot_id, area, analysis: impact.id, q: "What should I verify for this change?",
+    })}>Ask assistant about this change</NavLink>
     <ImpactAnalytics result={result}/>
     {result.limitations?.map(text => <Hint key={text}>{text}</Hint>)}
     {result.git && <Panel title="Revision comparison" caption={result.git.author ? "Opened by " + result.git.author : undefined}><div className="panel-body">

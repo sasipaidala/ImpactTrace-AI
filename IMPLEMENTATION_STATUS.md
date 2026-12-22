@@ -4,6 +4,12 @@
 
 The hosted production baseline remains available in local evidence mode. The staged candidate adds restricted Gemini eligibility and the Pages preview-origin fix. See the [current hosted acceptance record](docs/release-readiness.md).
 
+## Context-aware Gemini workbench
+
+The contextual workbench resolves selection identifiers against the authorized snapshot before generating. It shares the existing consent, country, eligibility and quota checks. It sends anonymous typed evidence, leaves source, diffs and raw logs in the application, and rechecks public GitHub visibility before generating. Report authors can opt in to including saved eligible interpretations with their evidence references in the existing vector PDFs. Source-level context is limited to bounded static analysis and graph evidence. Fresh runtime behavior, technical root causes and exact implementation logic still require verification.
+
+The previously identified staging credential exposure is an accepted outstanding risk. Existing staging and production credentials are retained by operator instruction. The key value is excluded from this record.
+
 ## PDF runtime dependency reduction
 
 Report exports use the built-in vector PDF writer for text, pagination, and bar charts. Downloads retain the existing report types, snapshot evidence, redaction and access checks. Neither ReportLab nor Pillow is required. The AI runtime retains the existing hash-locked charset-normalizer pin for Requests.

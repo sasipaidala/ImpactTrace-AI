@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react"
+import { ContextExplanation } from "./ContextExplanation"
 import { api, payload } from "./api"
 import { GeminiAccessHint, type AiAccess } from "./GeminiAccess"
 import WorkflowDiagram from "./WorkflowDiagram"
@@ -288,6 +289,10 @@ export default function WorkflowArchitect({ graph }: { graph: Graph }) {
           {semanticWorkflow && <><strong>{semanticWorkflow.name}</strong><p>{semanticWorkflow.summary}</p>
             <p>{semanticWorkflow.verification}</p></>}
         </details>}
+        {workflow && <ContextExplanation snapshot={snapshot} title="Explain selected workflow"
+          context={{ area: "workflow", id: workflow.id }}/>}
+        {workflow && selectedEvidence && <ContextExplanation snapshot={snapshot} title="Explain selected workflow step"
+          context={{ area: "workflow", id: workflow.id, component: selectedEvidence.component }}/>}
       </aside>
     </div>
   </div>

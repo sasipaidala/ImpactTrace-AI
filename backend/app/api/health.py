@@ -6,6 +6,7 @@ from time import monotonic
 from sqlalchemy import func, select
 
 from .code_review import review_request
+from .context_evidence import selected_context
 from ..security import gemini_access as policy
 from .common import context, fail, route, string
 from .. import config
@@ -15,6 +16,7 @@ from ..security.inputs import redact
 
 CACHE = OrderedDict()
 CACHE_LOCK = Lock()
+SEMANTIC_IN_FLIGHT = set()
 PROVIDER_SLOT = BoundedSemaphore(1)
 EXTERNAL_BUDGET = gemini.GenerationBudget()
 
@@ -212,29 +214,50 @@ def build_evidence(db, user, snap, topic, selected=None):
     return evidence
 
 
-def semantic_request(db, user, snap, repo, request, data):
+def semantic_request(db, user, snap, repo, request, data, *, resolved=None):
     if not policy.public_repository(repo):
         fail(403, "This repository is eligible for local static analysis only.")
     access = policy.permit(db, user, request, data)
     if isinstance(access, dict):
         return access
-    topic = string(data, "topic", 30)
-    if topic not in semantic.TOPICS:
-        fail(422, "Choose a supported semantic topic.")
-    selected = string(data, "component", 1000, "", minimum=0)
-    evidence = build_evidence(db, user, snap, topic, selected)
-    if selected and not any(item.get("label") == selected for item in evidence):
-        fail(404, "Component is absent from the selected snapshot.")
-    cache_key = key_for(user, snap, "semantic", (policy.CONSENT_VERSION, topic, selected, config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL,
-                                               repr(evidence)))
-    if (saved := cached(cache_key)) is not None:
-        return {**saved, "cached": True}
+    focus = data.get("context")
+    if focus is not None:
+        topic, evidence = resolved or selected_context(db, snap, focus, scoped_results(user, snap, "package"))
+        target, generator = "contextual", semantic.analyze_context
+    else:
+        topic = string(data, "topic", 30)
+        if topic not in semantic.TOPICS:
+            fail(422, "Choose a supported semantic topic.")
+        selected = string(data, "component", 1000, "", minimum=0)
+        evidence = build_evidence(db, user, snap, topic, selected)
+        if selected and not any(item.get("label") == selected for item in evidence):
+            fail(404, "Component is absent from the selected snapshot.")
+        target, generator = "semantic", semantic.analyze
+    cache_key = key_for(user, snap, target, (policy.CONSENT_VERSION, topic, config.GEMINI_MODEL,
+                                            config.GEMINI_FALLBACK_MODEL, repr(evidence)))
+    with CACHE_LOCK:
+        saved = CACHE.get(cache_key)
+        if data.get("regenerate") is not True and saved and saved[0] > monotonic():
+            return {**saved[1], "cached": True}
+        if cache_key in SEMANTIC_IN_FLIGHT:
+            return {"status": "incomplete", "reason": "busy", "notice": "This evidence is already being interpreted."}
+        SEMANTIC_IN_FLIGHT.add(cache_key)
     try:
-        result = semantic.analyze(topic, evidence, access)
+        if focus is not None:
+            try:
+                metadata = github.metadata(github.slug(repo.url), github.public_token())
+                if metadata.get("private") is not False:
+                    return policy.state("local_only")
+            except github.GitHubError:
+                return {"status": "local_only", "notice": "Current public visibility could not be verified. Use local evidence."}
+        result = generator(topic, evidence, access)
+        result.update(topic=topic, verified_at=registries.timestamp(),
+                      evidence={f"E{index + 1}": {key: value for key, value in row.items() if key != "facts"}
+                                for index, row in enumerate(evidence)})
+        remember(cache_key, result, 3600)
+        return result
     except gemini.GeminiError as error:
         return {"status": "incomplete", "reason": error.code, "notice": str(error)}
-    result.update(topic=topic, verified_at=registries.timestamp(),
-                  evidence={f"E{index + 1}": {key: value for key, value in row.items() if key != "facts"}
-                            for index, row in enumerate(evidence)})
-    remember(cache_key, result, 3600)
-    return result
+    finally:
+        with CACHE_LOCK:
+            SEMANTIC_IN_FLIGHT.discard(cache_key)

@@ -6,6 +6,7 @@ from starlette.responses import Response
 
 from .workflow import static_result
 from .common import context, fail, route, string
+from .context_evidence import selected_context
 from .health import cached, key_for, scoped_results, semantic_request
 from .. import services
 from ..security import gemini_access as policy
@@ -21,7 +22,14 @@ def assistant(db, user, request, data):
     graph = services.graph(db, snap)
     words = set(re.findall(r"[\w/]{3,}", question.lower())) - {"what", "how", "does", "the", "for", "can", "tell", "this", "are"}
     suggested = []
-    if words.intersection({"incident", "cause", "error", "failure", "traceback"}):
+    focus = data.get("context")
+    resolved = selected_context(db, snap, focus, scoped_results(user, snap, "package")) if focus is not None else None
+    if resolved:
+        for index, entry in enumerate(resolved[1][:7], 1):
+            facts = ", ".join(f"{key.replace('_', ' ')}: {value}" for key, value in entry["facts"].items() if value is not None)
+            suggested.append({"id": f"selected-{index}", "path": entry["path"], "line": entry["line"], "end": entry["line"],
+                              "description": f"{entry['label']}. {facts}"})
+    if not resolved and words.intersection({"incident", "cause", "error", "failure", "traceback"}):
         rows = db.scalars(select(Incident).where(Incident.snapshot_id == snap.id)
                           .order_by(Incident.created.desc(), Incident.id).limit(2))
         for row in rows:
@@ -30,7 +38,7 @@ def assistant(db, user, request, data):
                                   "line": entry["line"], "end": entry["line"],
                                   "kind": "incident", "facts": {"traceback_location_matches_component": True},
                                   "description": f"{row.details['title']}: event {entry['record']} points to {entry['component']}."})
-    if words.intersection({"impact", "risk", "change", "affected", "tests"}):
+    if not resolved and words.intersection({"impact", "risk", "change", "affected", "tests"}):
         rows = db.scalars(select(Impact).where(Impact.snapshot_id == snap.id)
                           .order_by(Impact.created.desc(), Impact.id).limit(2))
         for entry in rows:
@@ -89,7 +97,8 @@ def assistant(db, user, request, data):
         focus_component = next((node["id"] for node in ranked if node["id"].casefold() in question.casefold() and
                                 len(node["id"]) >= 6 and len(node["id"]) <= 1000), "")
         semantic = semantic_request(db, user, snap, repo, request, {"external": True, "topic": topic,
-                                                                    "component": focus_component})
+                                                                    "component": focus_component, "context": focus},
+                                    resolved=resolved)
         notice = semantic.get("notice", "")
     elif data.get("external") is True:
         notice = policy.NOTICES["local_only"]
@@ -202,14 +211,18 @@ def reports(db, user, request, data):
                 f"Advisory status: {advisory['status']}. Retrieved: {advisory.get('verified_at', 'unavailable')}",
                 *[f"{item['id']} {item['source']}" for item in advisory.get("observations", [])],
             ]))
+    if data.get("include_ai") is True:
         can_read_ai = policy.public_repository(repo) and policy.status(db, user, request) == "ready"
-        analyses = scoped_results(user, snap, "semantic") if can_read_ai else []
+        analyses = (scoped_results(user, snap, "contextual") + scoped_results(user, snap, "semantic"))[:6] if can_read_ai else []
         sections.append(("Gemini observations and hypotheses", [
             line for result in analyses for line in [
                 f"{result['topic']} | {result['verified_at']} | requested {result['requested_model']} | "
                 f"serving {result['serving_model'] or 'unreported'}",
                 *[f"{item['status']}: {item['finding']} {item['recommendation']} Verify: {item['validation']}"
                   for item in result["observations"]],
+                *[f"{key}: {ref['label']}" + (f" ({ref['path']}:{ref.get('line') or 1})" if ref.get("path") else "")
+                  for key, ref in result.get("evidence", {}).items()
+                  if any(key in row["evidence_ids"] for row in result["observations"])],
             ]
         ] or ["No completed semantic analysis was available when this report was generated."]))
     sections.append(("Limitations", [

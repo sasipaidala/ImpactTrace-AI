@@ -20,6 +20,27 @@ NATIVE_SIGNALS = {"structured_resource_management", "exception_handler", "explic
 NATIVE_LANGUAGES = {"Java", "C", "C++", "C/C++ header"}
 NATIVE_KINDS = {"module", "package", "class", "interface", "record", "enum", "struct", "union", "namespace",
                 "method", "constructor", "destructor", "function", "macro", "typedef", "global", "api"}
+CONTEXT_KINDS = {"architecture", "code", "component", "relationship", "dependencies", "health", "package",
+                 "workflow", "change", "incident"}
+CONTEXT_COUNTS = {
+    "line_count", "conditions", "calls", "loops", "returns", "exception_boundaries", "outgoing", "incoming", "indirect",
+    "score", "direct", "depth", "unresolved", "changes", "changed_files", "additions", "deletions", "links_added",
+    "links_removed", "distance", "event_count", "traceback_location_matches", "candidate_count", "deployment_count",
+    "step_count", "request_count", "database_count", "call_count", "files", "components", "endpoints", "data_models",
+    "ui_components", "cyclic_clusters", "manifest_count", "parser_issues", "verified_packages", "advisory_count",
+}
+CONTEXT_CATEGORIES = {
+    "role": {"endpoint", "user interface", "data model", "module", "function", "method", "class", "component"},
+    "operation": {"retrieve", "metadata", "submit", "replace", "update", "remove", "capability inquiry"},
+    "direction": {"outgoing", "incoming"},
+    "relationship": {"imports", "import", "calls", "call", "handles", "request", "database", "inherits", "service", "contains"},
+    "analysis_kind": {"component", "diff", "simulation", "pull-request", "commit", "compare"},
+    "severity": {"error", "critical"},
+    "update": {"major", "available", "none", "unknown"},
+}
+CONTEXT_TOPICS = frozenset(TOPICS) | {"dependency relationships", "code explanation", "execution logic",
+                                      "beginner explanation", "component relationships", "repository health",
+                                      "workflow explanation"}
 
 
 def native_evidence(label, entry):
@@ -113,6 +134,30 @@ def analyze(topic, evidence, actor):
         "C and C++ signals can guide ownership, lifetime, RAII, bounds and synchronization review. "
         "An isolated signal cannot establish a defect. Recommend safe refactors and regression tests. "
         "Security advice is limited to defensive review and mitigation."
+    ))
+    result["observations"] = result.pop("result")
+    return result
+
+
+def analyze_context(topic, evidence, actor):
+    if topic not in CONTEXT_TOPICS or not 1 <= len(evidence) <= 12:
+        raise ValueError("Choose a supported topic and available evidence.")
+    shaped = []
+    for index, row in enumerate(evidence, 1):
+        facts = row["facts"]
+        safe = {key: value for key, value in facts.items()
+                if (key in CONTEXT_COUNTS and type(value) is int and 0 <= value <= 100_000)
+                or (key in {"in_cycle", "inferred", "selected_step"} and type(value) is bool)
+                or (key in CONTEXT_CATEGORIES and isinstance(value, str) and value in CONTEXT_CATEGORIES[key])}
+        shaped.append({"id": f"E{index}", "kind": row["kind"] if row["kind"] in CONTEXT_KINDS else "other", "facts": safe})
+    result = generate(json.dumps({"topic": topic, "evidence": shaped}, sort_keys=True), actor, Analysis,
+                      lambda body: parse(body, {row["id"] for row in shaped}), max_tokens=1200, instructions=(
+        "Explain the selected engineering evidence in one to three observations. Cite supplied evidence IDs and "
+        "suggest a concrete verification step and a safe improvement for each. Use plain language for beginner topics. "
+        "These are anonymous static facts, selected change results, or bounded diagnostic counts. Do not infer the exact "
+        "code, execution order, runtime behavior, attack, package identity, version, CVE, or root cause. Mark uncertainty "
+        "as a hypothesis. A simulated change is not an observed outcome. Discuss safe remediation and regression tests. "
+        "For dependency facts, distinguish source relationships from external package checks."
     ))
     result["observations"] = result.pop("result")
     return result

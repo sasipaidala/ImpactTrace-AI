@@ -2,7 +2,8 @@ import { useState } from "react"
 import { ArrowRight, FileText, Sparkles, Trash2 } from "lucide-react"
 import { GeminiAccessHint, type AiAccess } from "./GeminiAccess"
 import { Orbit } from "./Orbit"
-import { SemanticPanel, type Semantic } from "./RepositoryHealth"
+import type { ExplanationContext } from "./ContextExplanation"
+import { SemanticPanel, type Semantic } from "./SemanticPanel"
 import { SplitConfirm } from "./SplitConfirm"
 import { DownloadButton } from "./Transfers"
 import { api, payload } from "./api"
@@ -21,19 +22,27 @@ export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo:
   const ai = useRemote<AiAccess>(repo.private ? null : "/ai-access")
   const [answer, setAnswer] = useState<Answer | null>(null)
   const action = useAction()
+  const component = query.get("component")
+  const analysis = query.get("analysis")
+  const area = query.get("area")
+  const context: ExplanationContext | undefined = component ? { area: "architecture", component }
+    : analysis && (area === "impact" || area === "simulation" || area === "pull-request" || area === "incident")
+      ? { area, id: analysis } : undefined
   return <div className="page-stack">
     <Heading title="Engineering assistant">Ask about components, dependency paths, impacts and incident evidence in the selected revision.</Heading>
     <Panel title="Ask about this repository" action={<div className="feature-icon purple"><Sparkles size={19}/></div>}>
       <form className="panel-body form" onSubmit={event => {
         event.preventDefault()
         void action.run(async () => {
-          const response=await api<Answer>("/assistant/" + snapshot.id, payload({ question, external: external && ai.data?.status === "ready" }))
+          const response=await api<Answer>("/assistant/" + snapshot.id,
+            payload({ question, context, external: external && ai.data?.status === "ready" }))
           setAsked(question)
           setAnswer(response)
         })
         setExternal(false)
       }}>
         <div className="row wrap">{examplePrompts.map(text => <Button key={text} type="button" onClick={() => setQuestion(text)}>{text}</Button>)}</div>
+        {context && <Flag>Selected {component ? "component" : "analysis"}</Flag>}
         <label>Your question<textarea value={question} onChange={event => setQuestion(event.target.value)} rows={4} maxLength={1000} required placeholder="Which API routes are affected by the pricing change?"/></label>
         {!repo.private && ai.data?.status !== "ready" && <GeminiAccessHint access={ai.data ?? undefined}/>}
         {!repo.private && ai.data?.status === "ready" && <label className="row checkbox"><input type="checkbox" checked={external} onChange={event => setExternal(event.target.checked)}/>
@@ -43,7 +52,7 @@ export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo:
         <Button variant="primary" disabled={action.busy}><Sparkles size={16}/>{action.busy ? "Analyzing evidence…" : "Ask assistant"}</Button>
       </form>
     </Panel>
-    {answer?.semantic && <SemanticPanel result={answer.semantic}/>}
+    {answer?.semantic && <SemanticPanel result={answer.semantic} snapshot={snapshot.id}/>}
     {answer && <Panel title="Evidence summary" caption={answer.model ?? "From the selected snapshot and recorded evidence"}
       action={<Flag tone={answer.engine === "Gemini" ? "purple" : "cyan"}>{answer.engine === "Gemini" ? "Gemini-ranked evidence" : "Local evidence"}</Flag>}><div className="panel-body form">
       {answer.notice && <Hint>{answer.notice}</Hint>}<p className="answer-text">{answer.answer}</p>
@@ -54,7 +63,7 @@ export function Assistant({ snapshot, repo, query }: { snapshot: Snapshot; repo:
       </div>}
       <h3>Source references</h3>
       {answer.evidence.map((item,i) => <div tabIndex={-1} id={"reference-"+i} className="inline-finding" key={item.id}>
-        {item.path ? <CodeLink path={item.path} line={item.line ?? undefined}/> : <code>{item.id}</code>}
+        {item.path ? <CodeLink path={item.path} line={item.line ?? undefined} snapshot={snapshot.id}/> : <code>{item.id}</code>}
         <p>{item.description}</p>
         {item.path && <NavLink to={"/app/architecture?" + new URLSearchParams({ snapshot: snapshot.id, scope: "symbols", path: item.path })}
           className="text-link">Inspect file dependencies</NavLink>}
@@ -86,9 +95,10 @@ export function Reports({ snapshot, query, notify }: { snapshot: Snapshot; query
     <Panel title="Generate report" caption={snapshot.branch + " · " + snapshot.revision.slice(0, 8)}>
       <form className="panel-body form" onSubmit={event => {
         event.preventDefault()
+        const includeAi = new FormData(event.currentTarget).has("include_ai")
         void generate.run(async () => {
           const next = await api<Report>("/reports/" + snapshot.id, payload({
-            kind, analysis_id: query.get("analysis"), incident_id: query.get("incident"),
+            kind, analysis_id: query.get("analysis"), incident_id: query.get("incident"), include_ai: includeAi,
           }))
           reportData.refresh()
           setPreview(next.id)
@@ -99,6 +109,7 @@ export function Reports({ snapshot, query, notify }: { snapshot: Snapshot; query
           {reportKinds.map(item => <option key={item} value={item}>{item.replace("-", " ")}</option>)}
         </select></label>
         {query.has("analysis") && <Flag>Linked change analysis</Flag>}{query.has("incident") && <Flag>Linked incident</Flag>}
+        <label className="row checkbox"><input name="include_ai" type="checkbox"/>Include saved eligible Gemini interpretations for this snapshot</label>
         {generate.error && <ErrorBox message={generate.error}/>}
         <Button variant="primary" disabled={generate.busy}>{generate.busy ? <Orbit/> : <FileText size={16}/>}{generate.busy ? "Assembling evidence…" : "Generate report"}</Button>
       </form>

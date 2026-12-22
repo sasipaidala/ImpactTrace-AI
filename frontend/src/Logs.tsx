@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { ContextExplanation } from "./ContextExplanation"
 import { Activity, ArrowRight, FileText, Search } from "lucide-react"
 import { FileWell, DownloadButton, UploadButton, useTransfer } from "./Transfers"
 import { api, payload } from "./api"
@@ -9,6 +10,21 @@ import { Button, Disclosure, Empty, ErrorBox, Heading, Loading, NavLink, Panel }
 import { LogRow } from "./LogRow"
 
 type LogResponse = { records: LogRecord[]; offset: number; more: boolean }
+
+function SavedIncidentExplanation({ snapshot }: { snapshot: string }) {
+  const incidents = useRemote<Incident[]>("/incidents/" + snapshot)
+  const [selected, setSelected] = useState("")
+  const active = incidents.data?.find(row => row.id === selected) ?? incidents.data?.[0]
+  if (incidents.error) return <ErrorBox message={incidents.error} retry={incidents.refresh}/>
+  if (incidents.loading) return <Loading label="Loading recorded incidents"/>
+  if (!active) return <p className="muted">No incident groups are available to explain.</p>
+  return <div className="panel-body form">
+    <label>Recorded incident<select value={active.id} onChange={event => setSelected(event.target.value)}>
+      {incidents.data?.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}
+    </select></label>
+    <ContextExplanation snapshot={snapshot} title="Analyze this incident" context={{ area: "incident", id: active.id }}/>
+  </div>
+}
 
 export function Logs({ snapshot, graph, demo, notify }: { snapshot: Snapshot; graph: Graph; demo: boolean; notify: (value: string) => void }) {
   const [filters, setFilters] = useState(new URLSearchParams())
@@ -75,6 +91,9 @@ export function Logs({ snapshot, graph, demo, notify }: { snapshot: Snapshot; gr
     </Panel>
     {result && <div className="notice" role="status"><Activity size={17}/><span>Processed {result.records} {result.records === 1 ? "record" : "records"} and found {result.incidents.length} incident {result.incidents.length === 1 ? "group" : "groups"}.
       {result.truncated && " The record cap was reached."}</span><NavLink className="text-link" to="/app/incidents">View incidents <ArrowRight size={15}/></NavLink></div>}
+    <Disclosure title="Analyze recorded incident evidence" className="compact-details" defer>
+      <SavedIncidentExplanation snapshot={snapshot.id}/>
+    </Disclosure>
     <Panel title="Log records">
       <form className="filters" onSubmit={event => {
         event.preventDefault()

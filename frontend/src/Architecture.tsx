@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from "react"
+import { ContextExplanation } from "./ContextExplanation"
 import * as m from "motion/react-m"
 import { ArrowRight, FileDown, GitFork, LayoutGrid, Network, Maximize, Search } from "lucide-react"
 import { RepoMindAnalytics } from "./AnalyticsPanels"
@@ -43,6 +44,8 @@ function Relations({ entries, incoming, choose, snapshot }: {
         <NavLink className="relation-proof" to={"/app/code?" + new URLSearchParams({ path: edge.path, line: String(edge.line), snapshot })}>
           {edge.certainty === "static" ? "Resolved" : edge.certainty === "inferred" ? "Inferred" : "Unverified"} · {edge.path}:{edge.line}
         </NavLink>
+        <ContextExplanation snapshot={snapshot} title="Explain this dependency"
+          context={{ area: "dependencies", component: edge.source, peer: edge.target }}/>
       </li>
     })}</ul>
     {entries.length > count && <Button onClick={() => setCount(count + 12)}>Show more links</Button>}
@@ -196,7 +199,8 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
             <small>This file has no source text.</small>)}
           <div className="row wrap"><NavLink to={"/app/impact?component=" + encodeURIComponent(selection.id) + "&snapshot=" + encodeURIComponent(snapshot)} className="button small"><GitFork size={15}/> Analyze impact</NavLink>
             <NavLink to={"/app/simulator?path=" + encodeURIComponent(selection.path) + "&snapshot=" + encodeURIComponent(snapshot)} className="button small">Simulate edit</NavLink>
-            <NavLink to={"/app/assistant?q=" + encodeURIComponent("Explain " + selection.id) + "&snapshot=" + encodeURIComponent(snapshot)} className="button small">Ask assistant</NavLink></div>
+            <NavLink to={"/app/assistant?" + new URLSearchParams({ q: "Explain " + selection.id, component: selection.id,
+              snapshot })} className="button small">Ask assistant</NavLink></div>
           {scope === "modules" && <small>One source example per module pair and link type.</small>}
           {!evidence.incoming.length && !evidence.outgoing.length && <small>Runtime connections can be missing from static analysis.</small>}
           <h3>Incoming dependencies</h3>
@@ -228,6 +232,8 @@ export function Architecture({ graph, memory, query }: { graph: Graph; memory: G
         </div>
       </Panel>
     </div>
+    <ContextExplanation snapshot={snapshot} title="Explain architecture" context={{ area: "architecture" }}/>
+    {selection && <ContextExplanation snapshot={snapshot} title="Explain dependencies" context={{ area: "dependencies", component: selection.id }}/>}
     <RepoMindAnalytics graph={graph}/>
   </div>
 }
