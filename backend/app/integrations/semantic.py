@@ -24,7 +24,7 @@ CONTEXT_KINDS = {"architecture", "code", "component", "relationship", "dependenc
                  "workflow", "change", "incident"}
 CONTEXT_COUNTS = {
     "line_count", "conditions", "calls", "loops", "returns", "exception_boundaries", "outgoing", "incoming", "indirect",
-    "score", "direct", "depth", "unresolved", "changes", "changed_files", "additions", "deletions", "links_added",
+    "score", "direct", "depth", "structural_changes", "changed_files", "additions", "deletions", "links_added",
     "links_removed", "distance", "event_count", "traceback_location_matches", "candidate_count", "deployment_count",
     "step_count", "request_count", "database_count", "call_count", "files", "components", "endpoints", "data_models",
     "ui_components", "cyclic_clusters", "manifest_count", "parser_issues", "verified_packages", "advisory_count",
@@ -147,7 +147,7 @@ def analyze_context(topic, evidence, actor):
         facts = row["facts"]
         safe = {key: value for key, value in facts.items()
                 if (key in CONTEXT_COUNTS and type(value) is int and 0 <= value <= 100_000)
-                or (key in {"in_cycle", "inferred", "selected_step"} and type(value) is bool)
+                or (key in {"in_cycle", "inferred", "selected_step", "python_syntax_changed"} and type(value) is bool)
                 or (key in CONTEXT_CATEGORIES and isinstance(value, str) and value in CONTEXT_CATEGORIES[key])}
         shaped.append({"id": f"E{index}", "kind": row["kind"] if row["kind"] in CONTEXT_KINDS else "other", "facts": safe})
     result = generate(json.dumps({"topic": topic, "evidence": shaped}, sort_keys=True), actor, Analysis,
@@ -157,7 +157,11 @@ def analyze_context(topic, evidence, actor):
         "These are anonymous static facts, selected change results, or bounded diagnostic counts. Do not infer the exact "
         "code, execution order, runtime behavior, attack, package identity, version, CVE, or root cause. Mark uncertainty "
         "as a hypothesis. A simulated change is not an observed outcome. Discuss safe remediation and regression tests. "
-        "For dependency facts, distinguish source relationships from external package checks."
+        "For dependency facts, distinguish source relationships from external package checks. "
+        "Do not report unresolved references or confirmed defects from impact counts. Use structural_changes and "
+        "link deltas only for the changes actually recorded. Zero structural changes does not mean zero code edits. "
+        "Direct and indirect counts and risk scores are static estimates, not observed regressions. "
+        "Do not infer the author's intent, an automated fix, or a dependency update from a simulation."
     ))
     result["observations"] = result.pop("result")
     return result

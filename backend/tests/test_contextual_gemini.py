@@ -24,10 +24,11 @@ def selected(client, monkeypatch):  # noqa: F811
         analyses = {}
         for kind in ("component", "simulation", "pull-request"):
             row = Impact(snapshot_id=snap, kind=kind, title="Private analysis note", result={
-                "score": 8, "direct": 1, "indirect": 1, "depth": 2, "unresolved": 0,
+                "score": 8, "direct": 1, "indirect": 1, "depth": 2, "unresolved": 250,
                 "affected": [{"id": "api.items", "distance": 2}],
                 "diff": "Never send this proposed source",
                 "git": {"files": [{"path": "private-name.py", "additions": 2, "deletions": 0}]},
+                "python_syntax_changed": True if kind == "simulation" else None,
             })
             db.add(row)
             db.flush()
@@ -79,8 +80,51 @@ def test_context_generates_only_typed_evidence_and_reuses_cache(client, monkeypa
     if choice == "code":
         assert result["evidence"]["E1"]["path"] == "api.py"
         assert result["evidence"]["E1"]["line"] == 4
+    if choice == "simulation":
+        facts = payload["evidence"][0]["facts"]
+        assert facts["python_syntax_changed"] is True
+        assert facts["structural_changes"] == 0
+        assert not {"unresolved", "additions", "deletions"} & facts.keys()
+        rules = provider.call_args.kwargs["config"]["system_instruction"]
+        assert "not observed regressions" in rules and "Do not infer the author's intent" in rules
     assert client.request("POST", endpoint, request)[1]["cached"]
     provider.assert_called_once()
+
+
+def test_comment_only_python_simulation_never_generates(client, monkeypatch, selected):  # noqa: F811
+    snap, _ = selected
+    provider = sdk(monkeypatch)
+    path = "api.py"
+    status, source = client.request("GET", route(f"sources/{snap}?path={path}"))
+    assert status == 200
+    status, simulation = client.request("POST", route(f"simulations/{snap}"), {
+        "path": path, "proposed": source["source"] + "# Explain the example route.\n",
+    })
+    assert status == 200
+    assert simulation["result"]["python_syntax_changed"] is False
+    assert simulation["result"]["changes"] == []
+    endpoint = route(f"repository-health/{snap}")
+    context = {"area": "simulation", "id": simulation["id"]}
+    for selection in ({"context": context}, {"topic": "simulation review"}):
+        status, reply = client.request("POST", endpoint, {"stage": "semantic", "external": True, **selection})
+        assert status == 200 and reply["status"] == "local_only"
+        assert "Python syntax tree is unchanged" in reply["notice"]
+    provider.assert_not_called()
+
+
+def test_legacy_simulation_without_structural_evidence_stays_local(client, monkeypatch, selected):  # noqa: F811
+    snap, choices = selected
+    provider = sdk(monkeypatch)
+    focus = choices["simulation"]
+    with main.DB.begin() as db:
+        row = db.get(Impact, focus["id"])
+        row.result = {field: value for field, value in row.result.items() if field != "python_syntax_changed"}
+    status, reply = client.request("POST", route(f"repository-health/{snap}"), {
+        "stage": "semantic", "external": True, "context": focus,
+    })
+    assert status == 200 and reply["status"] == "local_only"
+    assert "no recorded syntax or dependency change" in reply["notice"]
+    provider.assert_not_called()
 
 
 def test_context_cannot_cross_snapshot_or_lie_about_kind(client, monkeypatch, selected):  # noqa: F811

@@ -210,5 +210,14 @@ def simulate(files, graph, path, proposed):
         return {(e["source"], e["kind"], e["target"]) for e in data["edges"]}
 
     before, after = links(graph), links(new_graph)
+    python_syntax_changed = None
+    if path in parsed:
+        try:
+            original = ast.parse(files[path], type_comments=True)
+            candidate = ast.parse(proposed, type_comments=True)
+            python_syntax_changed = ast.dump(original) != ast.dump(candidate)
+        except (SyntaxError, ValueError, RecursionError):
+            # Type-comment parsing is optional evidence, not a condition for a valid simulation.
+            pass
     return {**result, "diff": diff, "linksAdded": sorted(after - before)[:50],
-            "linksRemoved": sorted(before - after)[:50]}
+            "linksRemoved": sorted(before - after)[:50], "python_syntax_changed": python_syntax_changed}

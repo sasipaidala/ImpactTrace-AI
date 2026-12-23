@@ -6,6 +6,8 @@ The hosted production baseline remains available in local evidence mode. The sta
 
 ## Context-aware Gemini workbench
 
+What-if omits sampled unresolved references from Gemini evidence. A Python edit with an unchanged syntax tree stays in Local Evidence Mode. Older or unsupported-language simulations also stay local when no structural or dependency changes were recorded. The deterministic diff and impact estimate remain visible.
+
 The contextual workbench resolves selection identifiers against the authorized snapshot before generating. It shares the existing consent, country, eligibility and quota checks. It sends anonymous typed evidence, leaves source, diffs and raw logs in the application, and rechecks public GitHub visibility before generating. Report authors can opt in to including saved eligible interpretations with their evidence references in the existing vector PDFs. Source-level context is limited to bounded static analysis and graph evidence. Fresh runtime behavior, technical root causes and exact implementation logic still require verification.
 
 The previously identified staging credential exposure is an accepted outstanding risk. Existing staging and production credentials are retained by operator instruction. The key value is excluded from this record.

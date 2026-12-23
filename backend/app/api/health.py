@@ -195,10 +195,10 @@ def build_evidence(db, user, snap, topic, selected=None):
                                   "latest": row["registry"].get("latest"), "checked_version": row.get("resolved") or row.get("pinned"),
                                   "fixed_versions": [version for match in advisory.get("observations", [])[:5]
                                                      for version in match.get("fixed", [])[:3]]}})
-    if topic in {"change impact", "pull request review", "simulation review"}:
+    if topic in {"change impact", "pull request review"}:
         query = select(Impact).where(Impact.snapshot_id == snap.id)
         if topic != "change impact":
-            query = query.where(Impact.kind == {"pull request review": "pull-request", "simulation review": "simulation"}[topic])
+            query = query.where(Impact.kind == "pull-request")
         impact = db.scalar(query.order_by(Impact.created.desc()).limit(1))
         if impact:
             evidence.append({"kind": "impact", "label": "Latest recorded change analysis",
@@ -221,8 +221,23 @@ def semantic_request(db, user, snap, repo, request, data, *, resolved=None):
     if isinstance(access, dict):
         return access
     focus = data.get("context")
+    if focus is None and data.get("topic") == "simulation review":
+        latest = db.scalar(select(Impact.id).where(Impact.snapshot_id == snap.id, Impact.kind == "simulation")
+                           .order_by(Impact.created.desc(), Impact.id.desc()).limit(1))
+        if latest is None:
+            return {"status": "local_only", "notice": "Run a What-if simulation before requesting an explanation."}
+        focus = {"area": "simulation", "id": latest}
     if focus is not None:
         topic, evidence = resolved or selected_context(db, snap, focus, scoped_results(user, snap, "package"))
+        if topic == "simulation review":
+            facts = evidence[0]["facts"]
+            changed = facts["python_syntax_changed"]
+            if changed is False:
+                return {"status": "local_only", "notice": "The Python syntax tree is unchanged. This edit stays in "
+                        "Local Evidence Mode. The affected paths are a static estimate, not a confirmed behavior change."}
+            if changed is None and not any(facts[key] for key in ("structural_changes", "links_added", "links_removed")):
+                return {"status": "local_only", "notice": "This simulation has no recorded syntax or dependency change "
+                        "to explain. Review the local diff and static impact estimate."}
         target, generator = "contextual", semantic.analyze_context
     else:
         topic = string(data, "topic", 30)

@@ -116,12 +116,17 @@ def analysis_evidence(db, snap, area, query):
     if not record or record.snapshot_id != snap.id or record.kind not in IMPACT_KINDS[area]:
         fail(404, "Matching change analysis not found in this snapshot.")
     item = record.result
-    fields = {key: item.get(key) for key in ("score", "direct", "indirect", "depth", "unresolved")}
+    fields = {key: item.get(key) for key in ("score", "direct", "indirect", "depth")}
     git = item.get("git") or {}
     files = git.get("files", [])
-    fields.update(analysis_kind=record.kind, changes=len(item.get("changes", [])), changed_files=len(files) or len(item.get("paths", [])),
-                  additions=sum(row.get("additions", 0) for row in files), deletions=sum(row.get("deletions", 0) for row in files),
+    fields.update(analysis_kind=record.kind, structural_changes=len(item.get("changes", [])),
+                  changed_files=len(files) or len(item.get("paths", [])),
                   links_added=len(item.get("linksAdded", [])), links_removed=len(item.get("linksRemoved", [])))
+    if area == "pull-request" and files:
+        fields.update(additions=sum(row.get("additions", 0) for row in files),
+                      deletions=sum(row.get("deletions", 0) for row in files))
+    if area == "simulation":
+        fields["python_syntax_changed"] = item.get("python_syntax_changed")
     affected = item.get("affected", [])[:5]
     selected = component_refs(db, snap, [row["id"] for row in affected])
     return [reference("change", "Selected deterministic change analysis", fields), *[
